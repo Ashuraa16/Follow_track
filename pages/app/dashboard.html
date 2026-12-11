@@ -8279,10 +8279,7 @@
       catch (e) { console.warn(`Legacy data "${key}" could not be parsed:`, e); return null }
     }
     function shareLinkUrl(code) {
-      const local = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-      return local
-        ? `${window.location.origin}/pages/share.html?c=${encodeURIComponent(code)}`
-        : `${window.location.origin}/s/${encodeURIComponent(code)}`;
+      return `https://followtrack-henna.vercel.app/s/${encodeURIComponent(code)}`;
     }
     function syncShareHeader() {
       const activeTrack = availableTracks.find(row => row.track_id === activeTrackId);
