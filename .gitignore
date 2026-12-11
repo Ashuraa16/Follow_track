@@ -9,6 +9,12 @@ node_modules/
 # Build output
 dist/
 build/
+coverage/
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
 
 # Vercel
 .vercel/
