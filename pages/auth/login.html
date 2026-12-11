@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-ft-page="login" data-ft-auth-mode="login" class="ft-loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b13">
+  <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
+  <link rel="stylesheet" href="../../assets/css/pages/public.css">
+  <title>Sign in — Follow Track</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/supabase-client.js"></script>
+  <script src="../../assets/js/core/shared-track-import.js"></script>
+  <script src="../../assets/js/core/auth-manager.js"></script>
+  <script src="../../assets/js/core/access-manager.js"></script>
+  <script src="../../assets/js/core/route-guard.js"></script>
+</head>
+<body>
+  <main class="public-shell">
+    <header class="public-top">
+      <a class="public-brand" href="../../index.html"><img src="../../assets/images/app-icon.png" alt=""><span><strong>FOLLOW TRACK</strong><small>YOUR PERSONAL LEARNING SPACE</small></span></a>
+      <nav class="public-nav" data-public-nav></nav>
+    </header>
+    <section class="auth-main">
+      <div class="auth-card">
+        <div style="color:#74dce5;font-size:11px;font-weight:800;letter-spacing:1.4px">FOLLOW TRACK</div>
+        <h1 id="auth-title">Welcome back</h1>
+        <p id="auth-description">Sign in to open your tracks and continue learning.</p>
+        <form class="auth-form" data-auth-form>
+          <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+          <label>Password
+            <span class="password-row"><input name="password" type="password" autocomplete="current-password" minlength="8" required><button class="text-button" type="button" data-password-toggle='[name="password"]'>Show</button></span>
+          </label>
+          <label data-recovery-confirm hidden>Confirm new password
+            <span class="password-row"><input name="confirm_password" type="password" autocomplete="new-password"><button class="text-button" type="button" data-password-toggle='[name="confirm_password"]'>Show</button></span>
+          </label>
+          <p class="auth-error" data-auth-error role="alert" aria-live="polite"></p>
+          <button class="ft-button primary" type="submit">Sign in</button>
+          <div class="auth-links"><a href="./forgot-password.html">Forgot password?</a><a href="./signup.html">Create account</a></div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="../../assets/js/components/notifications.js"></script>
+  <script src="../../assets/js/components/public-nav.js"></script>
+  <script src="../../assets/js/pages/auth-pages.js"></script>
+</body>
+</html>

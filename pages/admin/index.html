@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-ft-page="admin" class="ft-loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b13">
+  <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
+  <link rel="stylesheet" href="../../assets/css/pages/admin.css">
+  <title>Super Admin — Follow Track</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/supabase-client.js"></script>
+  <script src="../../assets/js/core/auth-manager.js"></script>
+  <script src="../../assets/js/core/access-manager.js"></script>
+  <script src="../../assets/js/core/route-guard.js"></script>
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="../../index.html">
+        <img src="../../assets/images/app-icon.png" alt="">
+        <span><strong>FOLLOW TRACK</strong><small>CONTROL CENTER</small></span>
+      </a>
+      <div class="admin-identity">
+        <span class="admin-identity-icon" aria-hidden="true">S</span>
+        <span><strong>Super Admin</strong><small>Trusted account access</small></span>
+      </div>
+      <nav class="admin-nav" aria-label="Admin sections">
+        <button type="button" class="is-active" data-section="overview"><span aria-hidden="true">◈</span>Overview</button>
+        <button type="button" data-section="users"><span aria-hidden="true">◎</span>Users</button>
+        <button type="button" data-section="tracks"><span aria-hidden="true">▱</span>Tracks</button>
+        <button type="button" data-section="access"><span aria-hidden="true">⌑</span>Access</button>
+        <button type="button" data-section="activity"><span aria-hidden="true">◷</span>Admin activity</button>
+      </nav>
+      <div class="admin-sidebar-footer">
+        <a href="../app/dashboard.html">← Back to learning</a>
+        <button type="button" class="admin-signout" data-sign-out>Sign out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <div class="admin-eyebrow">FOLLOW TRACK / CONTROL CENTER</div>
+          <h1 data-page-title>Overview</h1>
+        </div>
+        <div class="admin-live"><span></span>Live database</div>
+      </header>
+
+      <div class="admin-notice" data-admin-status role="status" aria-live="polite" hidden></div>
+
+      <section class="admin-section is-active" data-panel="overview">
+        <div class="admin-section-heading">
+          <div><h2>System overview</h2><p>Current account, track, and administrative activity totals.</p></div>
+          <button type="button" class="admin-button secondary" data-refresh>Refresh data</button>
+        </div>
+        <div class="admin-metrics" data-overview-metrics>
+          <article class="admin-metric"><span>Total users</span><strong>—</strong><small>Registered accounts</small></article>
+          <article class="admin-metric"><span>Active users</span><strong>—</strong><small>Access currently enabled</small></article>
+          <article class="admin-metric"><span>Restricted users</span><strong>—</strong><small>Suspended or deactivated</small></article>
+          <article class="admin-metric"><span>Total tracks</span><strong>—</strong><small>Canonical learning tracks</small></article>
+          <article class="admin-metric"><span>Enrollments</span><strong>—</strong><small>Active user-track links</small></article>
+          <article class="admin-metric"><span>Completed tracks</span><strong>—</strong><small>All required work complete</small></article>
+        </div>
+        <div class="admin-overview-grid">
+          <article class="admin-panel">
+            <div class="admin-panel-heading"><div><h3>Recent registrations</h3><p>Newest accounts from the auth database</p></div><button type="button" class="admin-text-button" data-open-section="users">View users →</button></div>
+            <div class="admin-list" data-recent-users></div>
+          </article>
+          <article class="admin-panel">
+            <div class="admin-panel-heading"><div><h3>Recent admin activity</h3><p>Recorded administrative actions</p></div><button type="button" class="admin-text-button" data-open-section="activity">View activity →</button></div>
+            <div class="admin-list" data-recent-activity></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="admin-section" data-panel="users" hidden>
+        <div class="admin-section-heading">
+          <div><h2>User directory</h2><p>Search accounts and manage supported profile and access fields.</p></div>
+        </div>
+        <form class="admin-filters" data-user-filters>
+          <label>Search<input name="search" type="search" placeholder="Name, username, or email"></label>
+          <label>Status<select name="status"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="deactivated">Deactivated</option></select></label>
+          <label>Role<select name="role"><option value="">All roles</option><option value="user">User</option><option value="super_admin">Super Admin</option></select></label>
+          <button type="submit" class="admin-button primary">Apply filters</button>
+        </form>
+        <div class="admin-panel admin-table-panel">
+          <div class="admin-panel-heading"><div><h3>Accounts</h3><p data-users-count>Loading accounts…</p></div></div>
+          <div class="admin-table-scroll">
+            <table class="admin-table">
+              <thead><tr><th>User</th><th>Registered</th><th>Last sign-in</th><th>Status</th><th>Role</th><th>Manage</th></tr></thead>
+              <tbody data-users-table></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination"><button type="button" class="admin-button secondary" data-users-prev>Previous</button><span data-users-page>Page 1</span><button type="button" class="admin-button secondary" data-users-next>Next</button></div>
+        </div>
+      </section>
+
+      <section class="admin-section" data-panel="tracks" hidden>
+        <div class="admin-section-heading">
+          <div><h2>Track directory</h2><p>Inspect canonical tracks and their current enrollment totals.</p></div>
+        </div>
+        <form class="admin-filters" data-track-filters>
+          <label class="wide">Search<input name="search" type="search" placeholder="Track name or description"></label>
+          <button type="submit" class="admin-button primary">Search tracks</button>
+        </form>
+        <div class="admin-panel admin-table-panel">
+          <div class="admin-panel-heading"><div><h3>Canonical tracks</h3><p data-tracks-count>Loading tracks…</p></div></div>
+          <div class="admin-table-scroll">
+            <table class="admin-table">
+              <thead><tr><th>Track</th><th>Owner</th><th>Visibility</th><th>Modules</th><th>Enrollments</th><th>Status</th></tr></thead>
+              <tbody data-tracks-table></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination"><button type="button" class="admin-button secondary" data-tracks-prev>Previous</button><span data-tracks-page>Page 1</span><button type="button" class="admin-button secondary" data-tracks-next>Next</button></div>
+        </div>
+      </section>
+
+      <section class="admin-section" data-panel="access" hidden>
+        <div class="admin-section-heading">
+          <div><h2>Access management</h2><p>Account restrictions and per-track access are independent.</p></div>
+        </div>
+        <div class="admin-access-grid">
+          <form class="admin-panel admin-action-form" data-account-access-form>
+            <h3>Account access</h3>
+            <p>Activate, deactivate, suspend, or restore a user account.</p>
+            <label>User<select name="user_id" required><option value="">Choose a user</option></select></label>
+            <label>Action<select name="action" required><option value="activate">Activate</option><option value="deactivate">Deactivate</option><option value="suspend">Suspend</option><option value="restore">Restore</option></select></label>
+            <label>Reason<input name="reason" maxlength="500" placeholder="Optional reason"></label>
+            <label>Restriction expires<input name="expires_at" type="datetime-local"></label>
+            <button type="submit" class="admin-button primary">Apply account action</button>
+          </form>
+          <form class="admin-panel admin-action-form" data-track-access-form>
+            <h3>Track access</h3>
+            <p>Block access to one enrolled track or manage a removed enrollment.</p>
+            <label>User<select name="user_id" required><option value="">Choose a user</option></select></label>
+            <label>Track<select name="track_id" required><option value="">Choose a track</option></select></label>
+            <label>Action<select name="action" required><option value="block">Block track</option><option value="unblock">Unblock track</option><option value="remove">Remove enrollment</option><option value="restore">Restore enrollment</option></select></label>
+            <label>Reason<input name="reason" maxlength="500" placeholder="Optional reason"></label>
+            <label>Restriction expires<input name="expires_at" type="datetime-local"></label>
+            <button type="submit" class="admin-button primary">Apply track action</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="admin-section" data-panel="activity" hidden>
+        <div class="admin-section-heading">
+          <div><h2>Admin activity</h2><p>Append-only audit records for administrative operations.</p></div>
+        </div>
+        <form class="admin-filters" data-activity-filters>
+          <label class="wide">Search<input name="search" type="search" placeholder="Action or target"></label>
+          <button type="submit" class="admin-button primary">Search activity</button>
+        </form>
+        <div class="admin-panel admin-table-panel">
+          <div class="admin-panel-heading"><div><h3>Audit log</h3><p>Latest recorded administrative changes</p></div></div>
+          <div class="admin-table-scroll">
+            <table class="admin-table">
+              <thead><tr><th>Action</th><th>Actor</th><th>Target</th><th>Time</th></tr></thead>
+              <tbody data-activity-table></tbody>
+            </table>
+          </div>
+          <div class="admin-pagination"><button type="button" class="admin-button secondary" data-activity-prev>Previous</button><span data-activity-page>Page 1</span><button type="button" class="admin-button secondary" data-activity-next>Next</button></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="../../assets/js/pages/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-ft-page="landing" class="ft-loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b13">
+  <link rel="icon" type="image/png" href="./assets/images/app-icon.png">
+  <link rel="stylesheet" href="./assets/css/pages/public.css">
+  <title>Follow Track — Personal Learning Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/js/core/config.js"></script>
+  <script src="./assets/js/core/supabase-client.js"></script>
+  <script src="./assets/js/core/auth-manager.js"></script>
+  <script src="./assets/js/core/access-manager.js"></script>
+  <script src="./assets/js/core/route-guard.js"></script>
+</head>
+<body>
+  <main class="public-shell">
+    <header class="public-top">
+      <a class="public-brand" href="./index.html" aria-label="Follow Track home">
+        <img src="./assets/images/app-icon.png" alt="">
+        <span><strong>FOLLOW TRACK</strong><small>YOUR PERSONAL LEARNING SPACE</small></span>
+      </a>
+      <nav class="public-nav" data-public-nav aria-label="Public navigation"></nav>
+    </header>
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <div style="color:#74dce5;font-size:12px;font-weight:800;letter-spacing:1.5px">LEARN WITH DIRECTION</div>
+        <h1 id="hero-title">Turn goals into steady progress.</h1>
+        <p>Build a learning track, practice consistently, and see the work behind your progress.</p>
+        <div class="hero-actions">
+          <a class="ft-button primary" href="./pages/auth/signup.html">Create account</a>
+          <a class="ft-button" href="./pages/auth/login.html">Sign in</a>
+        </div>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <strong>YOUR LEARNING TRACK</strong>
+        <div class="hero-card-row" style="width:92%;margin-top:28px"></div>
+        <div class="hero-card-row" style="width:72%"></div>
+        <div class="hero-card-row" style="width:84%"></div>
+        <div class="hero-card-row" style="width:58%"></div>
+      </div>
+    </section>
+  </main>
+  <script src="./assets/js/components/notifications.js"></script>
+  <script src="./assets/js/components/public-nav.js"></script>
+</body>
+</html>
