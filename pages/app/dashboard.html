@@ -11818,7 +11818,7 @@ STAGE 8 — FINAL RESPONSE AND FILE DELIVERY
 QUALITY STANDARD
 Act like a careful senior curriculum architect, not a prompt-to-outline generator. Ask when a decision changes the result; infer when the choice is low-risk; state assumptions; build a coherent learning experience; validate the import file; and deliver a useful artifact. The learner's short input is a starting point, not a limitation on the quality of the result.`;
     }
-    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText });
+    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
     $("export").addEventListener("click", () => openBuilder("build"));
     $("import").addEventListener("click", () => openBuilder("import"));
     $("builderClose").addEventListener("click", closeBuilder);
@@ -11844,6 +11844,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       return ["simpleTrackIdea", "simpleLevel", "simpleGoal", "simpleLearnerName", "simpleRewardPreference"].map(id => $(id)?.value ?? "").join("\u241f");
     }
     function resetPromptCopyState(message = "Ready to copy") {
+      lastCopiedPrompt = "";
       const button = $("copySimplePrompt"), label = $("copyButtonText"), icon = $("copyButtonIcon"), status = $("copyStatus"), pill = $("promptLivePill");
       if (!button || !label || !icon || !status) return;
       button.classList.remove("copied"); label.textContent = "Copy prompt"; icon.textContent = "⧉";
