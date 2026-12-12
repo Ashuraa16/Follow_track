@@ -11584,7 +11584,13 @@
     function closeBuilder() { builderOverlay.classList.remove("open"); builderOverlay.setAttribute("aria-hidden", "true"); document.body.style.overflow = "" }
     function switchBuilderTab(tab) {
       document.querySelectorAll(".builder-tab").forEach(b => b.classList.toggle("active", b.dataset.builderTab === tab));
-      $("builderBuild").classList.toggle("active", tab === "build"); $("builderImport").classList.toggle("active", tab === "import");
+      $("builderBuild").classList.toggle("active", tab === "build");
+      $("builderImport").classList.toggle("active", tab === "import");
+      $("builderTitle").textContent = tab === "import" ? "Import a learning track" : "Create or export a learning track";
+      const description = document.querySelector(".builder-head p");
+      if (description) description.textContent = tab === "import"
+        ? "Choose a Follow Track file. We’ll validate it before adding it to your account, without replacing your existing tracks or progress."
+        : "Chat with Follow Track to find a suitable path or create a custom one. Export a track or progress backup whenever you need a portable copy.";
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
