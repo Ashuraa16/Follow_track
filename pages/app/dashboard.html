@@ -7374,6 +7374,7 @@
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
           <button class="builder-secondary" id="importQuest" type="button">Import a track</button>
+          <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Export current track</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
       </header>
@@ -8925,6 +8926,7 @@
       const hasTrack = Boolean(activeTrackId);
       $("editTrack").hidden = !hasTrack;
       $("export").hidden = !hasTrack;
+      $("trackHomeExport").hidden = !hasTrack;
       $("reset").hidden = !hasTrack;
       $("trackSwitcher").hidden = !availableTracks.length;
       $("duplicateTrack").hidden = !hasTrack;
@@ -9158,6 +9160,7 @@
     });
     $("createQuest").addEventListener("click", createBlankQuest);
     $("importQuest").addEventListener("click", () => openBuilder("import"));
+    $("trackHomeExport").addEventListener("click", () => $("export").click());
     $("returnToTrack").addEventListener("click", closeTrackHome);
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
@@ -12045,7 +12048,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
         $("loadingCaption").textContent = kind === "progress"
           ? "Saving your progress to your account…"
-          : "Saving the track, loading its syllabus and refreshing your library…";
+          : "Saving the track and refreshing your library…";
         if (kind === "progress") {
           const nextState = normalizeProgressState({ ...state, ...x.state });
           state = nextState;
@@ -12058,19 +12061,16 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("Supabase did not return a valid track ID after import.");
           importedTrackId = trackId;
-          const loaded = await loadCloudData(importedTrackId);
-          if (!loaded) throw new Error("The track was saved, but its syllabus could not be loaded. Refresh your library and retry.");
           const refreshed = await refreshAvailableTracks(authUser.id, authLifecycle.generation);
           if (!refreshed || !availableTracks.some(row => row.track_id === importedTrackId)) {
-            throw new Error("The track was saved, but it is not visible in your library. Check track membership and access policies.");
+            throw new Error("The track was saved, but Supabase did not return it in your library. Check membership and track access.");
           }
-          applyTrackBranding();
         }
         $("builderLoading").hidden = true;
         closeBuilder();
         if (kind === "content") {
           openTrackHome();
-          toast("Track imported. It is now in your library.");
+          toast("Track imported. It is now visible in your library.");
         } else {
           toast("Progress restored successfully");
         }
@@ -12088,7 +12088,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
             if (refreshed && availableTracks.some(row => row.track_id === importedTrackId)) {
               closeBuilder();
               openTrackHome();
-              toast("The track was saved and is visible in your library. Its preview could not be opened yet.");
+              toast("The track was saved and is visible in your library. Open it from the track list.");
               return;
             }
           } catch (refreshError) {
