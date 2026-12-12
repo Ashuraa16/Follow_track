@@ -52,8 +52,8 @@
     "backend","frontend","ai","machine","data","sql","cloud","aws","api","apis",
     "beginner","intermediate","advanced","basics","experience","experience"
   ]);
-  const LEVEL_CUES = /\b(beginner|intermediate|advanced|new to|no experience|no prior|starting from scratch|know the basics|basic knowledge|comfortable with|familiar with|worked with|built|years? of experience|professional experience|already know)\b/i;
-  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance)\b/i;
+  const LEVEL_CUES = /\b(beginner|intermediate|advanced|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know the basics|basic knowledge|comfortable with|familiar with|worked with|built|studied|student|college|university|self-taught|professional experience|already know|years? of experience)\b/i;
+  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work)\b/i;
 
   let messages = [];
   let turns = 0;
