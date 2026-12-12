@@ -206,7 +206,8 @@ async function createUser(
   context: Awaited<ReturnType<typeof authorizedContext>>,
   body: Record<string, unknown>,
 ) {
-  if (!validEmail(body.email) || !validPassword(body.password)) {
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!validEmail(email) || !validPassword(body.password)) {
     throw new Error("A valid email and password of at least 8 characters are required.");
   }
   const displayName = typeof body.display_name === "string"
@@ -227,12 +228,16 @@ async function createUser(
 
   const { data: created, error: createError } =
     await context.serviceClient.auth.admin.createUser({
-      email: body.email,
+      email,
       password: body.password,
       email_confirm: true,
       user_metadata: { display_name: displayName, username },
     });
   if (createError || !created.user) {
+    const errorMessage = createError instanceof Error ? createError.message : "";
+    if (/already (?:been )?registered|already exists|duplicate key/i.test(errorMessage)) {
+      throw new Error("This email already exists in Supabase Authentication. Search the Users directory; accounts without a profile are shown as Needs setup.");
+    }
     throw createError ?? new Error("The user could not be created.");
   }
 
@@ -261,7 +266,7 @@ async function createUser(
       context.callerClient,
       "user_created",
       created.user.id,
-      { email: body.email },
+      { email },
     );
     return { user_id: created.user.id };
   } catch (error) {
@@ -319,12 +324,13 @@ async function updateEmail(
   context: Awaited<ReturnType<typeof authorizedContext>>,
   body: Record<string, unknown>,
 ) {
-  if (!validUuid(body.target_user) || !validEmail(body.email)) {
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (!validUuid(body.target_user) || !validEmail(email)) {
     throw new Error("A valid target user and email are required.");
   }
   const { error } = await context.serviceClient.auth.admin.updateUserById(
     body.target_user,
-    { email: body.email, email_confirm: true },
+    { email, email_confirm: true },
   );
   if (error) throw error;
   await recordAuthAction(
@@ -784,6 +790,32 @@ async function deleteUser(
   return { user_id: body.target_user };
 }
 
+async function repairUserProfile(
+  context: Awaited<ReturnType<typeof authorizedContext>>,
+  body: Record<string, unknown>,
+) {
+  if (!validUuid(body.target_user)) {
+    throw new Error("A valid target user is required.");
+  }
+  const { data, error } = await context.callerClient.rpc(
+    "admin_repair_user_profile",
+    { p_user: body.target_user },
+  );
+  if (error) throw error;
+  const { error: auditError } = await context.serviceClient
+    .from("admin_audit_logs")
+    .insert({
+      actor_id: context.caller.id,
+      action: "user_profile_repaired",
+      target_user_id: body.target_user,
+      target_type: "user",
+      target_id: body.target_user,
+      metadata: { source: "admin-auth" },
+    });
+  if (auditError) throw auditError;
+  return data;
+}
+
 async function getUserDetails(
   context: Awaited<ReturnType<typeof authorizedContext>>,
   body: Record<string, unknown>,
@@ -846,6 +878,9 @@ Deno.serve(async (request) => {
     if (action === "reactivate_user") return jsonResponse(await reactivateUser(context, body));
     if (action === "revoke_sessions") return jsonResponse(await revokeSessions(context, body));
     if (action === "delete_user") return jsonResponse(await deleteUser(context, body));
+    if (action === "repair_user_profile") {
+      return jsonResponse(await repairUserProfile(context, body));
+    }
     if (action === "get_user_details") return jsonResponse(await getUserDetails(context, body));
     return errorResponse("Unsupported action.", 400);
   } catch (error) {
