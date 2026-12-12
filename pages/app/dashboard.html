@@ -8539,7 +8539,7 @@
         toast("Sharing details could not load. Try again.");
       }
       syncShareHeader();
-      if (!$("trackHomePage").hidden) renderTrackHome(availableTracks);
+      renderTrackHome(availableTracks);
       if (shareTrackId && !$("shareControls").hidden) {
         syncShareControls();
         if (shareLoadError) $("shareStatus").textContent = "Sharing status could not be refreshed.";
@@ -9141,6 +9141,14 @@
     });
     window.addEventListener("resize", positionSharePanel, { passive: true });
     $("trackHomeSearch").addEventListener("input", () => renderTrackHome());
+    window.addEventListener("focus", () => {
+      if (authUser) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && authUser) {
+        void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
+      }
+    });
     $("createQuest").addEventListener("click", createBlankQuest);
     $("importQuest").addEventListener("click", () => openBuilder("import"));
     $("returnToTrack").addEventListener("click", closeTrackHome);
