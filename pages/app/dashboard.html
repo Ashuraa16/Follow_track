@@ -8890,7 +8890,7 @@
       if (error) throw error;
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       availableTracks = (data || []).filter(row => row && !row.archived_at);
-      if (!$("trackHomePage").hidden) renderTrackHome(availableTracks);
+      renderTrackHome(availableTracks);
       syncTrackActions();
       return true;
     }
