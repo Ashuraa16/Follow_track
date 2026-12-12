@@ -21,8 +21,8 @@
 
   if (!welcome || !session || !thread || !composer || !answerInput || !sendButton) return;
 
-  const MAX_TURNS = 6;
-  const SESSION_LIMIT_MS = 5 * 60 * 1000;
+  const MAX_TURNS = 12;
+  const SESSION_LIMIT_MS = 10 * 60 * 1000;
   const REQUIRED_FIELDS = ["goal", "level", "mainGoal"];
   const profile = {
     goal: "",
@@ -314,6 +314,7 @@
     busy = true;
     renderThread();
     let reply = getFallbackReply();
+    await new Promise(resolve => window.setTimeout(resolve, 380));
     currentField = nextField();
     if (!currentField) {
       busy = false;
