@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
   <link rel="apple-touch-icon" href="../../assets/images/app-icon.png">
   <link rel="stylesheet" href="../../assets/css/pages/share-controls.css">
+  <link rel="stylesheet" href="../../assets/css/pages/learning-track-builder.css">
   <title>Follow Track — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
@@ -7589,21 +7590,21 @@
       <header class="builder-head">
         <div>
           <div class="builder-eyebrow">FOLLOW TRACK</div>
-          <h2 id="builderTitle">Manage your learning track</h2>
-          <p>Create a track with AI, bring in a track file, or save a copy of your work.</p>
+          <h2 id="builderTitle">Create a learning track</h2>
+          <p>Tell Follow Track what you want to achieve. We’ll check your library first, then help you open a matching track or start a custom one.</p>
         </div>
         <button class="builder-close" id="builderClose" aria-label="Close">×</button>
       </header>
       <nav class="builder-tabs" aria-label="Choose an action">
-        <button class="builder-tab active" data-builder-tab="build">Create or save</button>
+        <button class="builder-tab active" data-builder-tab="build">Create a track</button>
         <button class="builder-tab" data-builder-tab="import">Import a file</button>
       </nav>
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
           <section class="simple-create learning-guide-create">
-            <div class="simple-section-kicker">YOUR PERSONAL LEARNING GUIDE</div>
-            <h3>Let's build your learning path together.</h3>
-            <p>Have a natural conversation with your guide. Answer one question at a time—type or speak, share as much detail as you need, and edit anything before creating your prompt.</p>
+            <div class="simple-section-kicker">FOLLOW TRACK · LEARNING SETUP</div>
+            <h3>Start with the goal. We’ll find the right track.</h3>
+            <p>A focused guide asks about your goal, starting point and target outcome. It only helps with learning-track creation, checks the existing catalogue first, and finishes after six messages or five minutes.</p>
 
             <div class="learning-guide-chat" id="learningGuideChat">
               <div class="learning-guide-topbar">
@@ -7611,40 +7612,40 @@
                   <span class="learning-guide-agent-avatar" aria-hidden="true">F</span>
                   <span><b>Follow Track Guide</b><small><i></i> Ready to help you plan</small></span>
                 </div>
-                <span class="learning-guide-step-count" id="learningGuideStepCount">5 QUESTIONS</span>
+                <span class="learning-guide-step-count" id="learningGuideStepCount">INSTANT GUIDE</span>
               </div>
 
               <div class="learning-guide-welcome" id="learningGuideWelcome">
                 <div class="learning-guide-welcome-icon" aria-hidden="true">✦</div>
                 <div class="learning-guide-welcome-copy">
-                  <span class="learning-guide-eyebrow">LET'S GET TO KNOW YOUR GOAL</span>
-                  <h4>Hi! What would you like to achieve?</h4>
-                  <p>I'll guide you through five simple questions about what you want to learn, where you're starting from, what success looks like, and what keeps you motivated.</p>
+                  <span class="learning-guide-eyebrow">A SHORT, FOCUSED SETUP</span>
+                  <h4>What do you want to learn or become?</h4>
+                  <p>Share your goal in plain language. We’ll capture your current level and target outcome, then look for an existing track before creating anything new.</p>
                   <div class="learning-guide-welcome-points">
                     <span>Type or speak</span><span>Use your own words</span><span>Edit answers anytime</span>
                   </div>
                   <div class="learning-guide-ai-option" id="learningGuideAIOption">
                     <div class="learning-guide-ai-option-head">
                       <span class="learning-guide-ai-spark" aria-hidden="true">✦</span>
-                      <div><b>Smart on-device agent</b><small>Natural, adaptive conversation</small></div>
-                      <span class="learning-guide-private-tag">PRIVATE AI</span>
+                      <div><b>Optional private AI enhancement</b><small>Runs locally on a compatible device</small></div>
+                      <span class="learning-guide-private-tag">NO API BILLING</span>
                     </div>
-                    <p>Let a local AI understand your answers and ask relevant follow-up questions. It runs on your device—no AI API, account or per-message billing.</p>
+                    <p>The main guide works immediately without downloading a model. You can optionally enable a small open model for more natural follow-up wording; it runs on your device and does not use a paid AI API.</p>
                     <div class="learning-guide-ai-facts">
-                      <span>One-time large model download</span>
-                      <span>About 1.6 GB GPU memory</span>
-                      <span>Requires WebGPU</span>
+                      <span>Optional one-time model download</span>
+                      <span>About 945 MB estimated GPU memory</span>
+                      <span>Requires WebGPU · Apache 2.0 model</span>
                     </div>
                     <button class="builder-primary learning-guide-ai-enable" id="learningGuideEnableAI" type="button">
-                      <span id="learningGuideAIButtonLabel">Load private AI agent</span><span aria-hidden="true">↗</span>
+                      <span id="learningGuideAIButtonLabel">Enable optional local AI</span><span aria-hidden="true">↗</span>
                     </button>
                     <div class="learning-guide-ai-load" id="learningGuideAILoad" hidden>
                       <div class="learning-guide-ai-load-track"><span id="learningGuideAIProgressBar"></span></div>
-                      <span id="learningGuideAIStatus" role="status" aria-live="polite">Preparing your on-device agent…</span>
+                      <span id="learningGuideAIStatus" role="status" aria-live="polite">Optional only. The instant guide does not wait for this download.</span>
                     </div>
-                    <p class="learning-guide-ai-note">The model is downloaded from a public model host and then runs locally. Your typed conversation is not sent to an AI server. Voice dictation is handled by your browser; some browsers may process microphone audio through an online speech service. Compatible devices only.</p>
+                    <p class="learning-guide-ai-note">The optional model is downloaded from a public model host and then runs locally. There is no per-message fee, but the download uses data and WebGPU-capable hardware. If it fails or takes too long, keep using the instant guide. Voice typing is handled by your browser.</p>
                   </div>
-                  <button class="builder-secondary learning-guide-start learning-guide-quick-start" id="learningGuideStart" type="button">Use the quick guide instead</button>
+                  <button class="builder-primary learning-guide-start learning-guide-quick-start" id="learningGuideStart" type="button">Start now — no model download <span aria-hidden="true">→</span></button>
                 </div>
               </div>
 
@@ -7685,7 +7686,7 @@
 
               <div class="learning-guide-complete" id="learningGuideComplete" hidden>
                 <div class="learning-guide-complete-mark" aria-hidden="true">✓</div>
-                <div><b>Your learning brief is ready.</b><p>Your answers have been added to the prompt below. You can edit any response in the conversation and the prompt preview will update automatically.</p></div>
+                <div><b>Your learning brief is ready.</b><p>We’ve checked the Follow Track catalogue first. Open a suitable match or create an editable custom starter track from your brief.</p></div>
                 <button class="builder-secondary learning-guide-restart" id="learningGuideRestart" type="button">Start over</button>
               </div>
             </div>
@@ -7707,15 +7708,17 @@
               <div id="validationErrors"></div>
             </div>
 
+            <section class="learning-guide-recommendations" id="learningGuideRecommendations" hidden aria-live="polite"></section>
+
             <div class="conversation-prompt-actions" id="conversationPromptActions" hidden>
               <div class="prompt-action">
                 <div class="prompt-action-head">
-                  <div><b>Your ready-to-use ChatGPT prompt</b><span>Generated from your conversation. Copy it into ChatGPT to create your downloadable learning track.</span></div>
+                  <div><b>Need a more detailed custom curriculum?</b><span>Copy this brief into an AI assistant you already use, then import the completed .learningquest or .json track file here. This optional step is separate from Follow Track.</span></div>
                   <span class="prompt-live-pill" id="promptLivePill">Up to date</span>
                 </div>
                 <button class="builder-primary simple-copy" id="copySimplePrompt" type="button"><span
                     class="copy-button-icon" id="copyButtonIcon">⧉</span><span id="copyButtonText">Copy
-                    prompt</span></button>
+                    custom brief</span></button>
                 <span class="copy-status" id="copyStatus" role="status" aria-live="polite">Ready to copy</span>
               </div>
               <details class="learning-guide-prompt-preview" id="learningGuidePromptPreview">
@@ -7723,11 +7726,11 @@
                 <textarea id="learningGuidePromptPreviewText" rows="9" readonly aria-label="Generated ChatGPT prompt preview"></textarea>
               </details>
               <div class="prompt-next">
-                <div class="prompt-next-title">WHAT HAPPENS NEXT</div>
+                <div class="prompt-next-title">CUSTOM TRACK WORKFLOW</div>
                 <div class="prompt-steps">
-                  <div><i>1</i><span>Copy the prompt and paste it into ChatGPT</span></div>
-                  <div><i>2</i><span>Review the learning plan and ask ChatGPT for the downloadable .learningquest file</span></div>
-                  <div><i>3</i><span>Return here, import the file and start learning</span></div>
+                  <div><i>1</i><span>Copy the brief into an AI assistant you already have access to</span></div>
+                  <div><i>2</i><span>Ask it to return a valid .learningquest or JSON track file</span></div>
+                  <div><i>3</i><span>Import the file into Follow Track</span></div>
                 </div>
               </div>
             </div>
@@ -12336,6 +12339,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
 
   </script>
   <script src="../../assets/js/components/learning-track-local-agent.js"></script>
+  <script src="../../assets/js/components/learning-track-catalogue.js"></script>
   <script src="../../assets/js/components/learning-track-conversation.js"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
 
