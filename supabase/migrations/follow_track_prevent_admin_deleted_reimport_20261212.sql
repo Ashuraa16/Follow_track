@@ -1,53 +1,44 @@
--- Prevent an administrator-permanently-deleted imported track from being
--- recreated by importing the same owner/content fingerprint again.
--- Uses the immutable before-snapshot already written to admin_audit_logs.
--- No learner data, progress, or existing track rows are modified.
+-- Stop a deleted imported track from being recreated with the same owner/content fingerprint.
+-- admin_delete_track already stores the complete deleted row in admin_audit_logs.before.
+-- This guard is additive and does not alter existing learner data or progress.
 
 begin;
 
-do $migration$
-declare
-  v_definition text;
-  v_marker constant text := $marker$  v_key := md5(jsonb_build_object(
-    'name', btrim(v_track_obj->>'name'),
-    'modules', coalesce(p_pack->'modules', '[]'::jsonb)
-  )::text);$marker$;
-  v_guard constant text := $guard$
-  if exists (
-    select 1
-      from public.admin_audit_logs as audit
-     where audit.action = 'track_deleted'
-       and audit."before"->>'owner_id' = v_user::text
-       and audit."before"->>'import_key' = v_key
-  ) then
+create or replace function public.prevent_admin_deleted_track_reimport()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if new.source = 'ai_import'
+     and new.import_key is not null
+     and exists (
+       select 1
+         from public.admin_audit_logs as audit
+        where audit.action = 'track_deleted'
+          and audit."before"->>'owner_id' = new.owner_id::text
+          and audit."before"->>'import_key' = new.import_key
+     )
+  then
     raise exception using
       errcode = '55000',
       message = 'This learning track was permanently deleted by an administrator and cannot be imported again.';
   end if;
-$guard$;
-begin
-  v_definition := pg_catalog.pg_get_functiondef(
-    'public.import_learningquest_v1(jsonb)'::pg_catalog.regprocedure
-  );
 
-  if pg_catalog.position(v_marker in v_definition) = 0 then
-    if pg_catalog.position(
-      'This learning track was permanently deleted by an administrator' in v_definition
-    ) > 0 then
-      return;
-    end if;
-    raise exception
-      'Could not safely patch import_learningquest_v1: expected fingerprint block was not found.';
-  end if;
-
-  v_definition := pg_catalog.replace(
-    v_definition,
-    v_marker,
-    v_marker || E'\n\n' || v_guard
-  );
-
-  execute v_definition;
+  return new;
 end;
-$migration$;
+$function$;
+
+drop trigger if exists prevent_admin_deleted_track_reimport
+  on public.learning_tracks;
+
+create trigger prevent_admin_deleted_track_reimport
+before insert on public.learning_tracks
+for each row
+execute function public.prevent_admin_deleted_track_reimport();
+
+revoke all on function public.prevent_admin_deleted_track_reimport()
+  from public, anon, authenticated;
 
 commit;
