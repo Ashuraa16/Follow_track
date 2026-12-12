@@ -82,7 +82,7 @@
   }
 
   function stopVoiceInput() {
-    window.FollowTrackVoiceInput?.stop?.();
+    return window.FollowTrackVoiceInput?.stop?.() || Promise.resolve();
   }
 
   function speakQuestion(step) {
@@ -187,7 +187,6 @@
 
   function renderThread() {
     stopSpeaking();
-    stopVoiceInput();
     thread.replaceChildren();
 
     for (let index = 0; index < currentStep && index < steps.length; index += 1) {
@@ -223,9 +222,9 @@
     requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
   }
 
-  function editAnswer(index) {
+  async function editAnswer(index) {
     if (index < 0 || index >= steps.length) return;
-    stopVoiceInput();
+    await stopVoiceInput();
     draftAnswer = answers[steps[index].key] || "";
     for (let cursor = index; cursor < steps.length; cursor += 1) answers[steps[cursor].key] = "";
     currentStep = index;
@@ -265,10 +264,11 @@
     renderThread();
   }
 
-  function submitAnswer(event) {
+  async function submitAnswer(event) {
     if (event) event.preventDefault();
-    stopVoiceInput();
     if (currentStep < 0 || currentStep >= steps.length) return;
+    sendButton.disabled = true;
+    await stopVoiceInput();
 
     const step = steps[currentStep];
     const value = answerInput.value.trim();
@@ -277,6 +277,7 @@
       answerInput.reportValidity();
       answerInput.setCustomValidity("");
       answerInput.focus();
+      sendButton.disabled = false;
       return;
     }
 
@@ -297,10 +298,10 @@
   $("learningGuideStart")?.addEventListener("click", startConversation);
   $("learningGuideRestart")?.addEventListener("click", resetConversation);
   composer.addEventListener("submit", submitAnswer);
-  skipButton?.addEventListener("click", () => {
+  skipButton?.addEventListener("click", async () => {
     if (currentStep < 0 || currentStep >= steps.length || !steps[currentStep].optional) return;
     answerInput.value = "";
-    submitAnswer();
+    await submitAnswer();
   });
 
   answerInput.addEventListener("input", () => {
