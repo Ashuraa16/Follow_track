@@ -289,3 +289,5 @@ body {
   .admin-track-controls .admin-button { width: 100%; }
   .admin-json-editor { min-height: 220px; }
 }
+
+.admin-form-grid .admin-field-wide { grid-column: 1 / -1; }
