@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const textarea = document.getElementById("simpleTrackIdea");
+  const textarea = document.getElementById("conversationAnswer");
   const button = document.getElementById("learningGoalVoiceButton");
   const buttonText = document.getElementById("learningGoalVoiceButtonText");
   const status = document.getElementById("learningGoalVoiceStatus");
@@ -42,8 +42,8 @@
 
   function buildValue() {
     let spoken = finalTranscript + interimTranscript;
-    if (spoken && prefix && !/\\s$/.test(prefix)) spoken = " " + spoken;
-    if (spoken && suffix && !/^\\s/.test(suffix)) spoken += " ";
+    if (spoken && prefix && !/\s$/.test(prefix)) spoken = " " + spoken;
+    if (spoken && suffix && !/^s/.test(suffix)) spoken += " ";
     return prefix + spoken + suffix;
   }
 
@@ -68,7 +68,7 @@
       "language-unavailable": "The on-device English speech pack is unavailable. The browser may still offer its standard speech service.",
       "bad-grammar": "The browser could not process this speech request. Try again."
     };
-    return messages[code] || "Voice typing stopped unexpectedly. Try again or type your learning goal.";
+    return messages[code] || "Voice typing stopped unexpectedly. Try again or type your your answer.";
   }
 
   function finishRecognition() {
@@ -77,7 +77,7 @@
     recognition = null;
     if (hadError) setStatus(lastError, "error");
     else if ((finalTranscript + interimTranscript).trim()) {
-      setStatus("Voice text added. Review and edit your learning goal before copying the prompt.");
+      setStatus("Voice text added. Review and edit your your answer before copying the prompt.");
     } else {
       setStatus("No speech was captured. Tap Speak and try again.");
     }
