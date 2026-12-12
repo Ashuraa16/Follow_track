@@ -25,6 +25,8 @@
   let updatingFromSpeech = false;
   let insertedCursor = 0;
   let preferredLocal = false;
+  let stopPromise = null;
+  let stopResolver = null;
 
   function setButtonState(active) {
     listening = active;
@@ -83,6 +85,10 @@
     }
     textarea.focus();
     try { textarea.setSelectionRange(insertedCursor, insertedCursor); } catch (_) {}
+    const resolveStop = stopResolver;
+    stopResolver = null;
+    stopPromise = null;
+    if (resolveStop) resolveStop();
   }
 
   function startRecognition() {
@@ -151,18 +157,28 @@
   button.addEventListener("click", () => {
     if (listening && recognition) {
       setStatus("Finishing your voice input…", "listening");
-      recognition.stop();
+      void stopRecognition();
       return;
     }
     startRecognition();
   });
 
   function stopRecognition() {
-    if (!recognition || !listening) return;
-    lastError = "";
-    try { recognition.stop(); } catch (_) {
-      try { recognition.abort(); } catch (_) {}
-    }
+    if (!recognition || !listening) return Promise.resolve();
+    if (stopPromise) return stopPromise;
+    stopPromise = new Promise(resolve => {
+      stopResolver = resolve;
+      lastError = "";
+      try { recognition.stop(); } catch (_) {
+        try { recognition.abort(); } catch (_) {
+          const done = stopResolver;
+          stopResolver = null;
+          stopPromise = null;
+          if (done) done();
+        }
+      }
+    });
+    return stopPromise;
   }
 
   window.FollowTrackVoiceInput = Object.freeze({ stop: stopRecognition });
