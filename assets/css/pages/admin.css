@@ -291,3 +291,66 @@ body {
 }
 
 .admin-form-grid .admin-field-wide { grid-column: 1 / -1; }
+
+
+/* Bulk account selection */
+.admin-bulk-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-top: 1px solid #252e40;
+  border-bottom: 1px solid #252e40;
+  background: #111a29;
+}
+.admin-select-visible, .admin-record-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #bdc8d9;
+  font-size: 11px;
+  cursor: pointer;
+}
+.admin-select-visible input, .admin-record-select input {
+  width: 16px;
+  height: 16px;
+  accent-color: #8e7ce8;
+  cursor: pointer;
+}
+.admin-bulk-count {
+  margin-left: auto;
+  color: var(--admin-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-bulk-toolbar .admin-button { min-height: 38px; }
+.admin-bulk-toolbar .admin-danger {
+  border-color: #75404d;
+  background: #2b1920;
+  color: #ffc0ca;
+}
+.admin-record-identity-with-select {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.admin-record-select {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid #354158;
+  border-radius: 8px;
+  background: #0b121f;
+}
+.admin-record-select span { white-space: nowrap; }
+.admin-record-select input:disabled { cursor: not-allowed; opacity: .5; }
+.admin-record-identity-text { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .admin-bulk-toolbar { align-items: stretch; padding: 11px; }
+  .admin-select-visible { flex: 1 1 100%; }
+  .admin-bulk-count { margin-left: 0; align-self: center; }
+  .admin-bulk-toolbar .admin-button { flex: 1 1 100%; width: 100%; }
+  .admin-record-identity-with-select { align-items: flex-start; }
+  .admin-record-select { padding: 7px; }
+}

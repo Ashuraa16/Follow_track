@@ -14,6 +14,7 @@
   let activeSuperAdminCount = 0;
   let eligibleSuccessors = [];
   let allActiveUsers = [];
+  const selectedUsers = new Map();
 
 
   function showMessage(message, kind = "info") {
@@ -258,12 +259,54 @@
       accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
       if (accountUsers.some(user => user.user_id === selected)) select.value = selected;
     });
-    document.querySelectorAll('[data-track-access-form] select[name="track_id"], [data-assign-track-form] select[name="track_id"], [data-create-user-form] select[name="track_id"]').forEach(select => {
-      const selected = select.value, optional = Boolean(select.closest("[data-create-user-form]"));
+
+    const availableTracks = tracks.filter(track => !track.archived_at);
+    document.querySelectorAll('[data-assign-track-form] select[name="track_id"], [data-create-user-form] select[name="track_id"]').forEach(select => {
+      const selected = select.value;
+      const optional = Boolean(select.closest("[data-create-user-form]"));
       select.replaceChildren(new Option(optional ? "Do not assign now" : "Choose a track", ""));
-      tracks.forEach(track => select.add(new Option(track.name || track.id, track.id)));
+      availableTracks.forEach(track => select.add(new Option(track.name || track.id, track.id)));
+      if (availableTracks.some(track => track.id === selected)) select.value = selected;
+    });
+
+    // Track-access restrictions may need to be lifted from archived tracks,
+    // so keep those visible only in the dedicated access-management selector.
+    document.querySelectorAll('[data-track-access-form] select[name="track_id"]').forEach(select => {
+      const selected = select.value;
+      select.replaceChildren(new Option("Choose a track", ""));
+      tracks.forEach(track => select.add(new Option(
+        `${track.name || track.id}${track.archived_at ? " (archived)" : ""}`,
+        track.id
+      )));
       if (tracks.some(track => track.id === selected)) select.value = selected;
     });
+  }
+
+  function updateBulkSelectionUI() {
+    const countNode = document.querySelector("[data-selected-user-count]");
+    const deleteButton = document.querySelector("[data-bulk-delete-users]");
+    const selectVisible = document.querySelector("[data-select-visible-users]");
+    const visibleUsers = users.filter(user => user.user_id !== currentUserId);
+    const selectedVisible = visibleUsers.filter(user => selectedUsers.has(user.user_id)).length;
+
+    const tooManySelected = selectedUsers.size > 50;
+    if (countNode) {
+      countNode.textContent = tooManySelected
+        ? `${selectedUsers.size} selected — maximum 50 per batch`
+        : `${selectedUsers.size} selected`;
+    }
+    if (deleteButton) {
+      deleteButton.disabled = selectedUsers.size === 0 || tooManySelected;
+      deleteButton.textContent = tooManySelected
+        ? "Select 50 accounts or fewer"
+        : selectedUsers.size
+          ? `Delete selected accounts (${selectedUsers.size})`
+          : "Delete selected accounts";
+    }
+    if (selectVisible) {
+      selectVisible.checked = visibleUsers.length > 0 && selectedVisible === visibleUsers.length;
+      selectVisible.indeterminate = selectedVisible > 0 && selectedVisible < visibleUsers.length;
+    }
   }
 
   function renderUsers(items) {
@@ -271,6 +314,7 @@
     list.replaceChildren();
     if (!items.length) {
       setDirectoryMessage(list, "No accounts match these filters.");
+      updateBulkSelectionUI();
       return;
     }
 
@@ -283,11 +327,29 @@
       header.className = "admin-record-header";
       const identity = document.createElement("div");
       identity.className = "admin-record-identity";
+      identity.classList.add("admin-record-identity-with-select");
+      const selectorLabel = document.createElement("label");
+      selectorLabel.className = "admin-record-select";
+      selectorLabel.title = user.user_id === currentUserId
+        ? "Your current Super Admin account cannot be deleted."
+        : "Select this account for bulk deletion.";
+      const selector = document.createElement("input");
+      selector.type = "checkbox";
+      selector.dataset.selectUser = user.user_id;
+      selector.checked = selectedUsers.has(user.user_id);
+      selector.disabled = user.user_id === currentUserId;
+      selector.setAttribute("aria-label", `Select ${user.email || user.username || "account"} for bulk deletion`);
+      const selectorText = document.createElement("span");
+      selectorText.textContent = "Select";
+      selectorLabel.append(selector, selectorText);
+      const identityText = document.createElement("div");
+      identityText.className = "admin-record-identity-text";
       const name = document.createElement("strong");
       name.textContent = user.display_name || user.username || "Unnamed account";
       const email = document.createElement("small");
       email.textContent = user.email || user.user_id;
-      identity.append(name, email);
+      identityText.append(name, email);
+      identity.append(selectorLabel, identityText);
 
       const badges = document.createElement("div");
       badges.className = "admin-record-badges";
@@ -386,7 +448,7 @@
       const assignForm = document.createElement("form");
       assignForm.className = "admin-form-grid";
       assignForm.dataset.rowAssignTrack = user.user_id;
-      const trackOptions = [["Choose a track", ""]].concat(tracks.map(track => [track.name || "Untitled track", track.id]));
+      const trackOptions = [["Choose a track", ""]].concat(tracks.filter(track => !track.archived_at).map(track => [track.name || "Untitled track", track.id]));
       assignForm.append(createField("Track to assign", "track_id", "", { options: trackOptions, required: true }));
       const assignTrackButton = createAdminButton("Assign track", "admin-button secondary", "submit");
       assignTrackButton.disabled = profileMissing;
@@ -456,6 +518,7 @@
       card.append(header, meta, details);
       list.append(card);
     });
+    updateBulkSelectionUI();
   }
 
   async function loadUsers() {
@@ -706,6 +769,7 @@
   document.querySelector("[data-user-filters]").addEventListener("submit", event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    selectedUsers.clear();
     filters.users = { search: String(values.get("search") || "").trim(), status: String(values.get("status") || ""), role: String(values.get("role") || "") };
     pages.users = 0;
     void loadUsers();
@@ -827,6 +891,81 @@
     if (saved) { form.reset(); await Promise.all([loadUsers(), loadOverview()]); }
   });
 
+  document.querySelector("[data-users-table]").addEventListener("change", event => {
+    const checkbox = event.target.closest("[data-select-user]");
+    if (!checkbox) return;
+    const user = users.find(item => item.user_id === checkbox.dataset.selectUser);
+    if (!user || user.user_id === currentUserId) {
+      checkbox.checked = false;
+      return;
+    }
+    if (checkbox.checked) {
+      selectedUsers.set(user.user_id, {
+        user_id: user.user_id,
+        email: user.email || "",
+        username: user.username || null
+      });
+    } else {
+      selectedUsers.delete(user.user_id);
+    }
+    updateBulkSelectionUI();
+  });
+
+  document.querySelector("[data-select-visible-users]").addEventListener("change", event => {
+    users.forEach(user => {
+      if (user.user_id === currentUserId) return;
+      if (event.currentTarget.checked) {
+        selectedUsers.set(user.user_id, {
+          user_id: user.user_id,
+          email: user.email || "",
+          username: user.username || null
+        });
+      } else {
+        selectedUsers.delete(user.user_id);
+      }
+    });
+    renderUsers(users);
+  });
+
+  document.querySelector("[data-bulk-delete-users]").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const targets = Array.from(selectedUsers.values());
+    if (!targets.length) return;
+
+    setButtonBusy(button, true, `Deleting ${targets.length} accounts…`);
+    clearMessage();
+    try {
+      const result = await authAction("delete_users_bulk", { targets });
+      const deleted = Array.isArray(result?.deleted) ? result.deleted : [];
+      const failed = Array.isArray(result?.failed) ? result.failed : [];
+      deleted.forEach(item => selectedUsers.delete(item.user_id));
+      const removedFileCount = deleted.reduce(
+        (sum, item) => sum + Number(item.storage_files_removed || 0), 0
+      );
+      if (failed.length) {
+        const failureText = failed.slice(0, 3)
+          .map(item => `${item.email}: ${item.error}`)
+          .join(" | ");
+        showMessage(
+          `Deleted ${deleted.length} of ${targets.length} selected accounts. ${failed.length} failed. ${failureText}`,
+          deleted.length ? "info" : "error"
+        );
+      } else {
+        showMessage(
+          `Deleted all ${deleted.length} selected accounts and removed ${removedFileCount} avatar file(s).`,
+          "success"
+        );
+      }
+      await Promise.all([loadUsers(), loadOverview(), loadActivity()]);
+    } catch (error) {
+      showRpcError("Bulk account deletion failed", error);
+      await loadUsers();
+    } finally {
+      setButtonBusy(button, false);
+      updateBulkSelectionUI();
+    }
+  });
+
   document.querySelector("[data-users-table]").addEventListener("click", async event => {
     const toggle = event.target.closest("[data-toggle-user-details]");
     if (toggle) {
@@ -883,7 +1022,11 @@
     const remove = event.target.closest("[data-delete-user]");
     if (remove) {
       if (!window.confirm("Delete this user account permanently?")) return;
-      if (window.prompt("Type the exact account email to confirm deletion:") !== remove.dataset.deleteEmail) { showMessage("Deletion cancelled because the email confirmation did not match.", "info"); return; }
+      const typedEmail = window.prompt("Type the account email to confirm deletion:");
+      if ((typedEmail || "").trim().toLowerCase() !== (remove.dataset.deleteEmail || "").trim().toLowerCase()) {
+        showMessage("Deletion cancelled because the email confirmation did not match.", "info");
+        return;
+      }
       setButtonBusy(remove, true, "Deleting…");
       try { await authAction("delete_user", { target_user: remove.dataset.deleteUser }); showMessage("User account deleted.", "success"); await Promise.all([loadUsers(), loadOverview()]); }
       catch (error) { showRpcError("Could not delete user", error); }

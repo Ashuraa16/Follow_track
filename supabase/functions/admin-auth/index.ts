@@ -210,6 +210,7 @@ async function createUser(
   if (!validEmail(email) || !validPassword(body.password)) {
     throw new Error("A valid email and password of at least 8 characters are required.");
   }
+
   const displayName = typeof body.display_name === "string"
     ? body.display_name.trim()
     : "";
@@ -222,6 +223,14 @@ async function createUser(
   if (!displayName || !username) {
     throw new Error("Display name and username are required.");
   }
+  const { data: usernameExists, error: usernameCheckError } =
+    await context.callerClient.rpc("admin_username_exists", {
+      p_username: username,
+    });
+  if (usernameCheckError) throw usernameCheckError;
+  if (usernameExists === true) {
+    throw new Error("That username is already assigned to another account. Choose a unique username.");
+  }
   if (body.track_id !== undefined && !validUuid(body.track_id)) {
     throw new Error("A valid track ID is required.");
   }
@@ -233,14 +242,19 @@ async function createUser(
       email_confirm: true,
       user_metadata: { display_name: displayName, username },
     });
+
   if (createError || !created.user) {
     const errorMessage = createError instanceof Error ? createError.message : "";
-    if (/already (?:been )?registered|already exists|duplicate key/i.test(errorMessage)) {
-      throw new Error("This email already exists in Supabase Authentication. Search the Users directory; accounts without a profile are shown as Needs setup.");
+    if (/already (?:been )?registered|already exists|email_exists|duplicate key/i.test(errorMessage)) {
+      throw new Error("This email is already registered in Supabase Authentication. Search the Users directory before trying another email.");
+    }
+    if (/username|profiles_username/i.test(errorMessage)) {
+      throw new Error("This username is already taken. Choose a different username.");
     }
     throw createError ?? new Error("The user could not be created.");
   }
 
+  let setupStage = "saving the application profile";
   try {
     const { error: profileError } = await context.serviceClient
       .from("profiles")
@@ -252,7 +266,9 @@ async function createUser(
         is_active: true,
       }, { onConflict: "id" });
     if (profileError) throw profileError;
+
     if (body.track_id) {
+      setupStage = "assigning the selected learning track";
       const { error: linkError } = await context.callerClient.rpc(
         "admin_link_user_track",
         {
@@ -262,16 +278,32 @@ async function createUser(
       );
       if (linkError) throw linkError;
     }
+
+    setupStage = "writing the admin audit record";
     await recordAuthAction(
       context.callerClient,
       "user_created",
       created.user.id,
       { email },
     );
-    return { user_id: created.user.id };
+    return { user_id: created.user.id, email, username };
   } catch (error) {
-    await context.serviceClient.auth.admin.deleteUser(created.user.id);
-    throw error;
+    const originalMessage = error instanceof Error ? error.message : String(error);
+    const { error: rollbackError } = await context.serviceClient.auth.admin.deleteUser(created.user.id);
+    console.error("admin-auth create_user post-auth setup failed", {
+      user_id: created.user.id,
+      setup_stage: setupStage,
+      error: originalMessage,
+      rollback_error: rollbackError?.message ?? null,
+    });
+    if (rollbackError) {
+      throw new Error(
+        `The Auth account was created, but ${setupStage} failed: ${originalMessage}. Automatic cleanup also failed: ${rollbackError.message}. Check the Auth Users list before retrying.`,
+      );
+    }
+    throw new Error(
+      `Account setup failed while ${setupStage}: ${originalMessage}. The incomplete Auth account was removed; you can retry after fixing the reported issue.`,
+    );
   }
 }
 
@@ -749,6 +781,91 @@ async function revokeSessions(
   return { user_id: body.target_user };
 }
 
+async function removeUserStorage(
+  serviceClient: ReturnType<typeof createClient>,
+  userId: string,
+) {
+  const storage = serviceClient.storage.from(avatarBucket);
+  const filePaths: string[] = [];
+
+  async function collectFolder(prefix: string): Promise<void> {
+    let offset = 0;
+    const pageSize = 100;
+    while (true) {
+      const { data, error } = await storage.list(prefix, {
+        limit: pageSize,
+        offset,
+        sortBy: { column: "name", order: "asc" },
+      });
+      if (error) throw error;
+      const entries = data ?? [];
+      for (const entry of entries) {
+        const path = `${prefix}/${entry.name}`;
+        if (!entry.id) {
+          await collectFolder(path);
+        } else {
+          filePaths.push(path);
+        }
+      }
+      if (entries.length < pageSize) break;
+      offset += entries.length;
+    }
+  }
+
+  await collectFolder(userId);
+  for (let offset = 0; offset < filePaths.length; offset += 100) {
+    const batch = filePaths.slice(offset, offset + 100);
+    const { error } = await storage.remove(batch);
+    if (error) throw error;
+  }
+  return { removed_files: filePaths.length };
+}
+
+async function prepareAndDeleteAuthUser(
+  context: Awaited<ReturnType<typeof authorizedContext>>,
+  userId: string,
+) {
+  const { error: prepareError } = await context.callerClient.rpc(
+    "admin_prepare_user_deletion",
+    { p_user: userId },
+  );
+  if (prepareError) throw prepareError;
+
+  const storageResult = await removeUserStorage(context.serviceClient, userId);
+  const { data: authUser, error: getError } =
+    await context.serviceClient.auth.admin.getUserById(userId);
+  if (getError && getError.message !== "User not found") throw getError;
+  if (!authUser?.user) {
+    throw new Error("The Auth account could not be found after deletion preparation.");
+  }
+
+  const { error: deleteError } =
+    await context.serviceClient.auth.admin.deleteUser(userId);
+  if (deleteError) throw deleteError;
+
+  let auditWarning: string | null = null;
+  try {
+    await recordAuthAction(
+      context.callerClient,
+      "user_deleted",
+      userId,
+      { storage_files_removed: storageResult.removed_files },
+    );
+  } catch (error) {
+    auditWarning = error instanceof Error ? error.message : String(error);
+    console.error("Account deleted but the final audit call failed", {
+      user_id: userId,
+      error: auditWarning,
+    });
+  }
+
+  return {
+    user_id: userId,
+    storage_files_removed: storageResult.removed_files,
+    audit_warning: auditWarning,
+  };
+}
+
 async function deleteUser(
   context: Awaited<ReturnType<typeof authorizedContext>>,
   body: Record<string, unknown>,
@@ -759,61 +876,105 @@ async function deleteUser(
   if (body.target_user === context.caller.id) {
     throw new Error("You cannot delete your own account.");
   }
-
-  const { error: prepareError } = await context.callerClient.rpc(
-    "admin_prepare_user_deletion",
-    { p_user: body.target_user },
-  );
-  if (prepareError) throw prepareError;
-
-  const { data: authUser, error: getError } =
-    await context.serviceClient.auth.admin.getUserById(body.target_user);
-  if (getError && getError.message !== "User not found") throw getError;
-  if (authUser?.user) {
-    const { error: deleteError } =
-      await context.serviceClient.auth.admin.deleteUser(body.target_user);
-    if (deleteError) throw deleteError;
-  } else {
-    const { error: profileDeleteError } = await context.serviceClient
-      .from("profiles")
-      .delete()
-      .eq("id", body.target_user);
-    if (profileDeleteError) throw profileDeleteError;
-  }
-
-  await recordAuthAction(
-    context.callerClient,
-    "user_deleted",
-    body.target_user,
-    {},
-  );
-  return { user_id: body.target_user };
+  return await prepareAndDeleteAuthUser(context, body.target_user);
 }
 
-async function repairUserProfile(
+type BulkDeleteTarget = {
+  user_id: string;
+  email: string;
+  username: string | null;
+};
+
+async function bulkDeleteUsers(
   context: Awaited<ReturnType<typeof authorizedContext>>,
   body: Record<string, unknown>,
 ) {
-  if (!validUuid(body.target_user)) {
-    throw new Error("A valid target user is required.");
+  if (!Array.isArray(body.targets) || body.targets.length === 0 || body.targets.length > 50) {
+    throw new Error("Select between 1 and 50 accounts to delete in one batch.");
   }
-  const { data, error } = await context.callerClient.rpc(
-    "admin_repair_user_profile",
-    { p_user: body.target_user },
-  );
-  if (error) throw error;
-  const { error: auditError } = await context.serviceClient
-    .from("admin_audit_logs")
-    .insert({
-      actor_id: context.caller.id,
-      action: "user_profile_repaired",
-      target_user_id: body.target_user,
-      target_type: "user",
-      target_id: body.target_user,
-      metadata: { source: "admin-auth" },
-    });
-  if (auditError) throw auditError;
-  return data;
+
+  const targets: BulkDeleteTarget[] = [];
+  const seen = new Set<string>();
+  for (const value of body.targets) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("Every selected account must include its account identity.");
+    }
+    const target = value as Record<string, unknown>;
+    if (!validUuid(target.user_id) || target.user_id === context.caller.id) {
+      throw new Error("Your own Super Admin account cannot be included in bulk deletion.");
+    }
+    const email = typeof target.email === "string" ? target.email.trim().toLowerCase() : "";
+    const username = typeof target.username === "string"
+      ? target.username.trim().toLowerCase()
+      : null;
+    if (!validEmail(email)) {
+      throw new Error("Every selected account must have a valid login email.");
+    }
+    if (seen.has(target.user_id)) {
+      throw new Error("A selected account was included more than once.");
+    }
+    seen.add(target.user_id);
+    targets.push({ user_id: target.user_id, email, username });
+  }
+
+  // Verify every selected identity before performing the first deletion.
+  // This protects against stale checkboxes or account IDs being substituted.
+  for (const target of targets) {
+    const authUser = await getAuthUser(context.serviceClient, target.user_id);
+    const actualEmail = (authUser.email ?? "").trim().toLowerCase();
+    const { data: profile, error: profileError } = await context.serviceClient
+      .from("profiles")
+      .select("username")
+      .eq("id", target.user_id)
+      .maybeSingle();
+    if (profileError) throw profileError;
+    const actualUsername = String(
+      profile?.username ?? authUser.user_metadata?.username ?? "",
+    ).trim().toLowerCase() || null;
+
+    if (actualEmail !== target.email || actualUsername !== target.username) {
+      throw new Error(
+        `Account identity changed for ${target.email}. Refresh the Users list and select the account again.`,
+      );
+    }
+  }
+
+  const deleted: Array<{
+    user_id: string;
+    email: string;
+    username: string | null;
+    storage_files_removed: number;
+    audit_warning: string | null;
+  }> = [];
+  const failed: Array<{ user_id: string; email: string; username: string | null; error: string }> = [];
+
+  for (const target of targets) {
+    try {
+      const result = await prepareAndDeleteAuthUser(context, target.user_id);
+      deleted.push({
+        user_id: target.user_id,
+        email: target.email,
+        username: target.username,
+        storage_files_removed: result.storage_files_removed,
+        audit_warning: result.audit_warning,
+      });
+    } catch (error) {
+      failed.push({
+        user_id: target.user_id,
+        email: target.email,
+        username: target.username,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  return {
+    deleted,
+    failed,
+    total_requested: targets.length,
+    total_deleted: deleted.length,
+    total_failed: failed.length,
+  };
 }
 
 async function getUserDetails(
@@ -878,6 +1039,9 @@ Deno.serve(async (request) => {
     if (action === "reactivate_user") return jsonResponse(await reactivateUser(context, body));
     if (action === "revoke_sessions") return jsonResponse(await revokeSessions(context, body));
     if (action === "delete_user") return jsonResponse(await deleteUser(context, body));
+    if (action === "delete_users_bulk") {
+      return jsonResponse(await bulkDeleteUsers(context, body));
+    }
     if (action === "repair_user_profile") {
       return jsonResponse(await repairUserProfile(context, body));
     }
