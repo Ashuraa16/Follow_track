@@ -52,8 +52,8 @@
     "backend","frontend","ai","machine","data","sql","cloud","aws","api","apis",
     "beginner","intermediate","advanced","basics","experience","experience"
   ]);
-  const LEVEL_CUES = /\b(beginner|intermediate|advanced|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know the basics|basic knowledge|comfortable with|familiar with|worked with|built|studied|student|college|university|self-taught|professional experience|already know|years? of experience)\b/i;
-  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work)\b/i;
+  const LEVEL_CUES = /\b(beginner|intermediate|advanced|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know|used|have used|tried|know the basics|basic knowledge|comfortable with|familiar with|worked with|worked as|built|studied|studying|student|college|university|self-taught|professional experience|already know|years? of experience)\b/i;
+  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work|practice|promotion|qualify|transition|solve|perform)\b/i;
 
   let messages = [];
   let turns = 0;
@@ -112,14 +112,17 @@
     if (!hasField("goal")) {
       return /\b(i want to become|i would like to become|i'd like to become|i want to be|i would like to be|i'd like to be|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project)\b/i.test(text);
     }
-    if (currentField === "level" && LEVEL_CUES.test(text)) return true;
-    if (currentField === "outcome" && OUTCOME_CUES.test(text)) return true;
+    // Each answer must address the field currently being asked. A mention of
+    // the goal's keyword alone is not enough to legitimise an unrelated query.
+    if (currentField === "level") {
+      return LEVEL_CUES.test(text);
+    }
+    if (currentField === "outcome") {
+      return OUTCOME_CUES.test(text) || /\b(so i can|to be able to|for my career|for my work|my target is)\b/i.test(text);
+    }
     const words = tokens(text);
     if (!words.length) return false;
-    if (words.some(word => ON_TOPIC_WORDS.has(word))) return true;
-    const goalWords = new Set(tokens(profile.goal));
-    if (words.some(word => goalWords.has(word))) return true;
-    return false;
+    return words.some(word => ON_TOPIC_WORDS.has(word));
   }
 
   function nextField() {
