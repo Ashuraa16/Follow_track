@@ -44,10 +44,10 @@
     "exam","certification","practice","course","roadmap","technology","tech",
     "python","java","javascript","typescript","react","angular","node","spring",
     "backend","frontend","ai","machine","data","sql","cloud","aws","api","apis",
-    "beginner","intermediate","advanced","basics","experience","experience"
+    "beginner","intermediate","advanced","basics","experience","experience","upsc","ssc","gate","cat","jee","neet","aws","azure","certification","test","placement"
   ]);
   const LEVEL_CUES = /\b(beginner|intermediate|advanced|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know|used|have used|tried|know the basics|basic knowledge|comfortable with|familiar with|worked with|worked as|built|studied|studying|student|college|university|self-taught|professional experience|already know|years? of experience)\b/i;
-  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work|practice|promotion|qualify|transition|solve|perform)\b/i;
+  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|clear|crack|prepare|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work|practice|promotion|qualify|transition|solve|perform)\b/i;
 
   let messages = [];
   let turns = 0;
@@ -88,7 +88,7 @@
 
   function inferOutcome(value) {
     const text = cleanText(value);
-    const explicit = text.match(/\b(?:so i can|so that i can|to be able to|my target is to|my target is|success looks like|by the end i want to|i want to build|i want to create|i want to develop|i need to pass|i want to pass|prepare for)\s+(.+)/i);
+    const explicit = text.match(/\b(?:so i can|so that i can|to be able to|my target is to|my target is|success looks like|by the end i want to|i want to build|i want to create|i want to develop|i need to pass|i want to pass|i want to clear|i want to crack|prepare for)\s+(.+)/i);
     if (explicit) return cleanText(explicit[1].replace(/[.!?]+$/, ""), 1200);
     if (/\b(build and deploy|design and build|pass the|clear the|ship a|launch a|develop and deploy|implement and test)\b/i.test(text)) {
       return text;
@@ -102,7 +102,7 @@
       if (/^(who|when|where|why|what is|what was|define|explain|calculate|translate|tell me a joke|tell me about|what's the weather|what is the weather)\b/i.test(text)) {
         return false;
       }
-      return /\b(i want to become|i would like to become|i'd like to become|i want to be|i would like to be|i'd like to be|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project|cybersecurity|devops|product manager|ux|ui|cloud|accounting|biology|chemistry|physics|mathematics|spanish|french)\b/i.test(text);
+      return /\b(i want to become|i would like to become|i'd like to become|i want to be|i would like to be|i'd like to be|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project|cybersecurity|devops|product manager|interview|job|prepare|clear|crack|upsc|ssc|gate|cat|jee|neet|aws|azure|ux|ui|cloud|accounting|biology|chemistry|physics|mathematics|spanish|french)\b/i.test(text);
     }
     // Each answer must address the field currently being asked. A mention of
     // the goal's keyword alone is not enough to legitimise an unrelated query.
