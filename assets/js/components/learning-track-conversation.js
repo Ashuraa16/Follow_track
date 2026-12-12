@@ -490,6 +490,8 @@
       if (!isInitial) {
         const last = smartMessages[smartMessages.length - 1];
         if (last?.role === "user") smartMessages.pop();
+        const historyLast = smartHistory[smartHistory.length - 1];
+        if (historyLast?.role === "user") smartHistory.pop();
       }
       renderThread();
       if (isInitial) {
@@ -513,7 +515,9 @@
     welcome.hidden = true;
     session.hidden = false;
     if (progressLabel) progressLabel.textContent = "Getting to know your goal";
-    runSmartAgent("Start the conversation. Greet me naturally and ask what I want to achieve. Keep it warm, concise and ask only one open question.", true);
+    const opening = "Start the conversation. Greet me naturally and ask what I want to achieve. Keep it warm, concise and ask only one open question.";
+    smartHistory.push({ role: "user", content: opening });
+    runSmartAgent(opening, true);
   }
 
   async function startLocalAgent() {
@@ -655,7 +659,6 @@
     submitQuickAnswer();
   });
 
-  $("learningGuideRestart")?.addEventListener("click", resetConversation);
   answerInput.addEventListener("input", () => {
     draftAnswer = answerInput.value;
   });
