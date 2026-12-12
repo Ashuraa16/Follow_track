@@ -374,7 +374,7 @@
       return;
     }
     try {
-      const matches = await window.FollowTrackCatalogue.recommend(profile, 6);
+      const matches = await window.FollowTrackCatalogue.recommend(profile, 10);
       recommendations.replaceChildren(heading);
       if (!matches.length) {
         recommendations.appendChild(make("p", "learning-guide-catalogue-status",
