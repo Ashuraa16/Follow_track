@@ -110,7 +110,10 @@
   function messageIsOnTopic(value) {
     const text = cleanText(value);
     if (!hasField("goal")) {
-      return /\b(i want to become|i would like to become|i'd like to become|i want to be|i would like to be|i'd like to be|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project)\b/i.test(text);
+      if (/^(who|when|where|why|what is|what was|define|explain|calculate|translate|tell me a joke|tell me about|what's the weather|what is the weather)\\b/i.test(text)) {
+        return false;
+      }
+      return /\\b(i want to become|i would like to become|i'd like to become|i want to be|i would like to be|i'd like to be|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project|cybersecurity|devops|product manager|ux|ui|cloud|accounting|biology|chemistry|physics|mathematics|spanish|french)\\b/i.test(text);
     }
     // Each answer must address the field currently being asked. A mention of
     // the goal's keyword alone is not enough to legitimise an unrelated query.
