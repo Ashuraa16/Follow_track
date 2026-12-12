@@ -76,8 +76,24 @@
 
       <section class="admin-section" data-panel="users" hidden>
         <div class="admin-section-heading">
-          <div><h2>User directory</h2><p>Search accounts and manage supported profile and access fields.</p></div>
+          <div><h2>User directory</h2><p>Manage identity, access, learning assignments, and administrator privileges.</p></div>
+          <button type="button" class="admin-button primary" data-focus-create-user>Add user</button>
         </div>
+        <details class="admin-panel admin-create-panel" data-create-user-panel>
+          <summary>Create a user account</summary>
+          <form class="admin-create-grid" data-create-user-form>
+            <label>Display name<input name="display_name" maxlength="100" required placeholder="Learner name"></label>
+            <label>Username<input name="username" maxlength="30" required placeholder="unique_username"></label>
+            <label>Email<input name="email" type="email" autocomplete="off" required placeholder="name@example.com"></label>
+            <label>Temporary password<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
+            <label>Assign a learning track <span class="admin-optional">Optional</span><select name="track_id"><option value="">Do not assign now</option></select></label>
+            <div class="admin-create-actions"><button type="submit" class="admin-button primary">Create account</button><small>Creates a confirmed account. The temporary password should be shared securely.</small></div>
+          </form>
+        </details>
+        <article class="admin-panel admin-role-summary">
+          <div><h3>Super Admin roster</h3><p data-role-roster-count>Loading active administrators…</p></div>
+          <small>Role changes are audited. When you are the only active Super Admin, the system requires an explicit handover to another active user before your access can be removed.</small>
+        </article>
         <form class="admin-filters" data-user-filters>
           <label>Search<input name="search" type="search" placeholder="Name, username, or email"></label>
           <label>Status<select name="status"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option><option value="deactivated">Deactivated</option></select></label>
@@ -98,8 +114,18 @@
 
       <section class="admin-section" data-panel="tracks" hidden>
         <div class="admin-section-heading">
-          <div><h2>Track directory</h2><p>Inspect canonical tracks and their current enrollment totals.</p></div>
+          <div><h2>Track directory</h2><p>Create, edit, assign, archive, restore, and inspect canonical learning tracks.</p></div>
         </div>
+        <details class="admin-panel admin-create-panel">
+          <summary>Create a learning track</summary>
+          <form class="admin-create-grid" data-create-track-form>
+            <label>Track name<input name="name" maxlength="160" required placeholder="Track name"></label>
+            <label>Subtitle<input name="subtitle" maxlength="240" placeholder="Short description"></label>
+            <label class="admin-field-wide">Description<textarea name="description" rows="3" maxlength="4000" placeholder="What will learners achieve?"></textarea></label>
+            <label>Visibility<select name="visibility"><option value="private">Private</option><option value="public">Public</option></select></label>
+            <div class="admin-create-actions"><button type="submit" class="admin-button primary">Create track</button><small>New tracks start with no modules. Use Manage → Content JSON to add the learning structure.</small></div>
+          </form>
+        </details>
         <form class="admin-filters" data-track-filters>
           <label class="wide">Search<input name="search" type="search" placeholder="Track name or description"></label>
           <button type="submit" class="admin-button primary">Search tracks</button>
@@ -108,7 +134,7 @@
           <div class="admin-panel-heading"><div><h3>Canonical tracks</h3><p data-tracks-count>Loading tracks…</p></div></div>
           <div class="admin-table-scroll">
             <table class="admin-table">
-              <thead><tr><th>Track</th><th>Owner</th><th>Visibility</th><th>Modules</th><th>Enrollments</th><th>Status</th></tr></thead>
+              <thead><tr><th>Track</th><th>Owner</th><th>Visibility</th><th>Modules</th><th>Enrollments</th><th>Status</th><th>Manage</th></tr></thead>
               <tbody data-tracks-table></tbody>
             </table>
           </div>
@@ -139,6 +165,13 @@
             <label>Reason<input name="reason" maxlength="500" placeholder="Optional reason"></label>
             <label>Restriction expires<input name="expires_at" type="datetime-local"></label>
             <button type="submit" class="admin-button primary">Apply track action</button>
+          </form>
+          <form class="admin-panel admin-action-form" data-assign-track-form>
+            <h3>Assign a learning track</h3>
+            <p>Grant a user membership and initialize their progress record.</p>
+            <label>User<select name="user_id" required><option value="">Choose a user</option></select></label>
+            <label>Track<select name="track_id" required><option value="">Choose a track</option></select></label>
+            <button type="submit" class="admin-button primary">Assign track</button>
           </form>
         </div>
       </section>

@@ -9,7 +9,12 @@
   const totals = { users: 0, tracks: 0, activity: 0 };
   const filters = { users: { search: "", status: "", role: "" }, tracks: { search: "" }, activity: { search: "" } };
   let users = [];
-  let tracks = [];
+  let tracks = []; 
+  let currentUserId = null;
+  let activeSuperAdminCount = 0;
+  let eligibleSuccessors = [];
+  let allActiveUsers = [];
+
 
   function showMessage(message, kind = "info") {
     status.textContent = message;
@@ -59,6 +64,22 @@
     if (error) throw error;
     return data;
   }
+ 
+  async function authAction(action, payload = {}) {
+    const { data, error } = await client.functions.invoke("admin-auth", { body: { action, ...payload } });
+    if (error) throw new Error(data?.error || error.message || "The authentication service request failed.");
+    if (data?.error) throw new Error(data.error);
+    return data;
+  }
+
+  async function submitEdgeForm(form, action, payload, label) {
+    const button = form.querySelector('[type="submit"]');
+    setButtonBusy(button, true, "Saving…");
+    clearMessage();
+    try { await authAction(action, payload); showMessage(label, "success"); return true; }
+    catch (error) { showRpcError(label, error); return false; }
+    finally { setButtonBusy(button, false); }
+  }
 
   function showRpcError(context, error) {
     console.error(`${context}:`, error);
@@ -77,7 +98,7 @@
       button.classList.toggle("is-active", button.dataset.section === name);
     });
     pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
-    if (name === "users") void loadUsers();
+    if (name === "users") void loadUsers();    if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
     if (name === "tracks") void loadTracks();
     if (name === "activity") void loadActivity();
     if (name === "access") void Promise.all([loadUsers(), loadTracks()]);
@@ -158,17 +179,19 @@
   }
 
   function fillAccessSelects() {
-    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"]').forEach(select => {
+    const accountUsers = allActiveUsers.length ? allActiveUsers : users;
+    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"]').forEach(select => {
       const selected = select.value;
       select.replaceChildren(new Option("Choose a user", ""));
-      users.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
-      if (users.some(user => user.user_id === selected)) select.value = selected;
+      accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
+      if (accountUsers.some(user => user.user_id === selected)) select.value = selected;
     });
-    const trackSelect = document.querySelector('[data-track-access-form] select[name="track_id"]');
-    const selectedTrack = trackSelect.value;
-    trackSelect.replaceChildren(new Option("Choose a track", ""));
-    tracks.forEach(track => trackSelect.add(new Option(track.name || track.id, track.id)));
-    if (tracks.some(track => track.id === selectedTrack)) trackSelect.value = selectedTrack;
+    document.querySelectorAll('[data-track-access-form] select[name="track_id"], [data-assign-track-form] select[name="track_id"], [data-create-user-form] select[name="track_id"]').forEach(select => {
+      const selected = select.value, optional = Boolean(select.closest("[data-create-user-form]"));
+      select.replaceChildren(new Option(optional ? "Do not assign now" : "Choose a track", ""));
+      tracks.forEach(track => select.add(new Option(track.name || track.id, track.id)));
+      if (tracks.some(track => track.id === selected)) select.value = selected;
+    });
   }
 
   function renderUsers(items) {
@@ -236,7 +259,53 @@
       accessButton.textContent = "Apply account action";
       accessForm.append(action, reason, accessButton);
 
-      details.append(profileForm, accessForm);
+      details.append(profileForm, accessForm); 
+      const emailForm = document.createElement("form"); emailForm.dataset.emailForm = user.user_id;
+      const emailLabel = document.createElement("label"); emailLabel.textContent = "Login email";
+      const emailInput = document.createElement("input"); emailInput.name = "email"; emailInput.type = "email"; emailInput.required = true; emailInput.value = user.email || "";
+      emailLabel.append(emailInput);
+      const emailButton = document.createElement("button"); emailButton.type = "submit"; emailButton.className = "admin-button secondary"; emailButton.textContent = "Update email";
+      emailForm.append(emailLabel, emailButton);
+
+      const passwordForm = document.createElement("form"); passwordForm.dataset.passwordForm = user.user_id;
+      const passwordLabel = document.createElement("label"); passwordLabel.textContent = "Set new password (8+ characters)";
+      const passwordInput = document.createElement("input"); passwordInput.name = "password"; passwordInput.type = "password"; passwordInput.minLength = 8; passwordInput.required = true; passwordInput.autocomplete = "new-password";
+      passwordLabel.append(passwordInput);
+      const passwordButton = document.createElement("button"); passwordButton.type = "submit"; passwordButton.className = "admin-button secondary"; passwordButton.textContent = "Set password";
+      passwordForm.append(passwordLabel, passwordButton);
+
+      const resetForm = document.createElement("form"); resetForm.dataset.resetPasswordForm = user.user_id;
+      const resetButton = document.createElement("button"); resetButton.type = "submit"; resetButton.className = "admin-button secondary"; resetButton.textContent = "Send password reset email";
+      resetForm.append(resetButton);
+
+      const rolePanel = document.createElement("div"); rolePanel.className = "admin-role-panel";
+      const roleCopy = document.createElement("p");
+      if (user.role === "super_admin" && user.user_id === currentUserId && activeSuperAdminCount <= 1) {
+        roleCopy.textContent = "You are the only active Super Admin. Choose another active user to receive the role before your access is removed.";
+        const transferForm = document.createElement("form"); transferForm.dataset.transferRoleForm = user.user_id;
+        const successorLabel = document.createElement("label"); successorLabel.textContent = "Successor Super Admin";
+        const successorSelect = document.createElement("select"); successorSelect.name = "target_user"; successorSelect.required = true;
+        successorSelect.add(new Option("Choose an active user", ""));
+        eligibleSuccessors.forEach(candidate => successorSelect.add(new Option(userLabel(candidate), candidate.user_id)));
+        if (!eligibleSuccessors.length) successorSelect.disabled = true;
+        successorLabel.append(successorSelect);
+        const transferButton = document.createElement("button"); transferButton.type = "submit"; transferButton.className = "admin-button primary";
+        transferButton.textContent = eligibleSuccessors.length ? "Transfer admin access and remove me" : "No eligible successor available";
+        transferButton.disabled = !eligibleSuccessors.length;
+        transferForm.append(successorLabel, transferButton); rolePanel.append(roleCopy, transferForm);
+      } else {
+        roleCopy.textContent = user.role === "super_admin" ? "This account has full Super Admin privileges." : "Grant this account full Super Admin privileges.";
+        const roleButton = document.createElement("button"); roleButton.type = "button"; roleButton.className = "admin-button secondary";
+        roleButton.dataset.roleAction = user.role === "super_admin" ? "revoke_super_admin" : "promote_super_admin";
+        roleButton.dataset.targetUser = user.user_id; roleButton.textContent = user.role === "super_admin" ? "Remove Super Admin role" : "Make Super Admin";
+        if (user.account_status !== "active") roleButton.disabled = true;
+        rolePanel.append(roleCopy, roleButton);
+      }
+      const deleteButton = document.createElement("button"); deleteButton.type = "button"; deleteButton.className = "admin-button admin-danger";
+      deleteButton.dataset.deleteUser = user.user_id; deleteButton.dataset.deleteEmail = user.email || ""; deleteButton.textContent = "Delete user account";
+      if (user.user_id === currentUserId) deleteButton.disabled = true;
+      details.append(emailForm, passwordForm, resetForm, rolePanel, deleteButton);
+
       actions.append(details);
       body.append(row);
     });
@@ -255,6 +324,15 @@
         p_offset: pages.users * pageSize
       });
       users = Array.isArray(result?.items) ? result.items : [];
+      const [roster, activeUsers] = await Promise.all([
+        rpc("admin_list_users", { p_status: "active", p_role: "super_admin", p_limit: 100, p_offset: 0 }),
+        rpc("admin_list_users", { p_status: "active", p_limit: 100, p_offset: 0 })
+      ]);
+      activeSuperAdminCount = Number(roster?.total || 0);
+      allActiveUsers = Array.isArray(activeUsers?.items) ? activeUsers.items : [];
+      eligibleSuccessors = allActiveUsers.filter(item => item.role !== "super_admin" && item.user_id !== currentUserId);
+      const rosterSummary = document.querySelector("[data-role-roster-count]");
+      if (rosterSummary) rosterSummary.textContent = `${activeSuperAdminCount} active Super Admin${activeSuperAdminCount === 1 ? "" : "s"}.`;
       totals.users = Number(result?.total || 0);
       renderUsers(users);
       document.querySelector("[data-users-count]").textContent = `${totals.users.toLocaleString()} account${totals.users === 1 ? "" : "s"}`;
@@ -272,7 +350,7 @@
     const body = document.querySelector("[data-tracks-table]");
     body.replaceChildren();
     if (!items.length) {
-      setEmptyRow(body, 6, "No tracks match this search.");
+      setEmptyRow(body, 7, "No tracks match this search.");
       return;
     }
     items.forEach(track => {
@@ -287,7 +365,29 @@
       createCell(row, track.visibility || "—");
       createCell(row, track.module_count);
       createCell(row, track.enrollment_count);
-      createCell(row, track.archived_at ? "Archived" : "Active");
+      createCell(row, track.archived_at ? "Archived" : "Active"); 
+      const manageCell = createCell(row, "", "admin-row-actions");
+      const manage = document.createElement("details");
+      const manageSummary = document.createElement("summary"); manageSummary.textContent = "Manage track"; manage.append(manageSummary);
+      const editForm = document.createElement("form"); editForm.dataset.trackEditForm = track.id;
+      [["Name", "name", track.name], ["Subtitle", "subtitle", track.subtitle], ["Description", "description", track.description]].forEach(([label, key, value]) => {
+        const field = document.createElement("label"); field.textContent = label;
+        const input = document.createElement(key === "description" ? "textarea" : "input"); input.name = key; input.value = value || "";
+        if (key === "description") input.rows = 3; field.append(input); editForm.append(field);
+      });
+      const visLabel = document.createElement("label"); visLabel.textContent = "Visibility";
+      const vis = document.createElement("select"); vis.name = "visibility"; vis.add(new Option("Private", "private")); vis.add(new Option("Public", "public")); vis.value = track.visibility || "private"; visLabel.append(vis); editForm.append(visLabel);
+      const save = document.createElement("button"); save.type = "submit"; save.className = "admin-button secondary"; save.textContent = "Save track details"; editForm.append(save);
+      const archive = document.createElement("button"); archive.type = "button"; archive.className = "admin-button secondary"; archive.dataset.archiveTrack = track.id;
+      archive.dataset.archive = track.archived_at ? "false" : "true"; archive.textContent = track.archived_at ? "Restore track" : "Archive track";
+      const contentForm = document.createElement("form"); contentForm.className = "admin-content-editor"; contentForm.dataset.trackContentForm = track.id;
+      const help = document.createElement("p"); help.textContent = "Load the full JSON before editing. Saving synchronizes modules, topics, resources, tasks, and questions.";
+      const area = document.createElement("textarea"); area.name = "content_json"; area.rows = 10; area.spellcheck = false; area.placeholder = "Load content JSON to view the complete track structure.";
+      const load = document.createElement("button"); load.type = "button"; load.className = "admin-button secondary"; load.dataset.loadTrackContent = track.id; load.textContent = "Load content JSON";
+      const saveContent = document.createElement("button"); saveContent.type = "submit"; saveContent.className = "admin-button primary"; saveContent.textContent = "Save full content"; contentForm.append(help, area, load, saveContent);
+      const remove = document.createElement("button"); remove.type = "button"; remove.className = "admin-button admin-danger"; remove.dataset.deleteTrack = track.id; remove.dataset.trackName = track.name || ""; remove.textContent = "Permanently delete track";
+      manage.append(editForm, archive, contentForm, remove); manageCell.append(manage);
+
       body.append(row);
     });
   }
@@ -312,7 +412,7 @@
       fillAccessSelects();
     } catch (error) {
       showRpcError("Could not load tracks", error);
-      setEmptyRow(body, 6, "Track data could not be loaded.");
+      setEmptyRow(body, 7, "Track data could not be loaded.");
     }
   }
 
@@ -474,6 +574,136 @@
     if (saved) event.currentTarget.reset();
   });
 
+  document.querySelector("[data-create-user-form]").addEventListener("submit", async event => {
+    event.preventDefault(); const form = event.currentTarget, values = new FormData(form), button = form.querySelector('[type="submit"]');
+    setButtonBusy(button, true, "Creating…");
+    try {
+      await authAction("create_user", { display_name: String(values.get("display_name") || "").trim(), username: String(values.get("username") || "").trim(),
+        email: String(values.get("email") || "").trim(), password: String(values.get("password") || ""), track_id: String(values.get("track_id") || "") || undefined });
+      form.reset(); document.querySelector("[data-create-user-panel]").open = false; showMessage("User account created.", "success"); await loadUsers();
+    } catch (error) { showRpcError("Could not create user", error); }
+    finally { setButtonBusy(button, false); }
+  });
+  document.querySelector("[data-focus-create-user]").addEventListener("click", () => {
+    const panel = document.querySelector("[data-create-user-panel]"); panel.open = true; panel.scrollIntoView({ behavior: "smooth", block: "center" }); panel.querySelector('input[name="display_name"]').focus();
+  });
+  document.querySelector("[data-create-track-form]").addEventListener("submit", async event => {
+    event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
+    const saved = await submitForm(form, "admin_create_track", { p_changes: { name: String(values.get("name") || "").trim(), subtitle: String(values.get("subtitle") || "").trim(),
+      description: String(values.get("description") || "").trim(), visibility: String(values.get("visibility") || "private"), source: "admin", schema_version: 1 } }, "Track created.");
+    if (saved) { form.reset(); await Promise.all([loadTracks(), loadOverview()]); }
+  });
+  document.querySelector("[data-assign-track-form]").addEventListener("submit", async event => {
+    event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
+    const saved = await submitForm(form, "admin_link_user_track", { p_user: String(values.get("user_id") || ""), p_track: String(values.get("track_id") || "") }, "Track assigned to user.");
+    if (saved) { form.reset(); await Promise.all([loadUsers(), loadOverview()]); }
+  });
+
+  document.querySelector("[data-users-table]").addEventListener("click", async event => {
+    const role = event.target.closest("[data-role-action]");
+    if (role) {
+      const id = role.dataset.targetUser, action = role.dataset.roleAction, user = users.find(item => item.user_id === id), name = user?.display_name || user?.email || "this account";
+      if (!window.confirm(action === "promote_super_admin" ? `Grant full Super Admin access to ${name}?` : `Remove Super Admin access from ${name}?`)) return;
+      setButtonBusy(role, true, "Updating…");
+      try { await authAction(action, { target_user: id }); showMessage("Administrator role updated.", "success");
+        if (id === currentUserId) { await window.FollowTrackAuth.signOut(); window.location.replace("../app/dashboard.html"); return; }
+        await Promise.all([loadUsers(), loadActivity()]);
+      } catch (error) { showRpcError("Could not update administrator role", error); }
+      finally { setButtonBusy(role, false); }
+      return;
+    }
+    const remove = event.target.closest("[data-delete-user]");
+    if (remove) {
+      if (!window.confirm("Delete this user account permanently?")) return;
+      if (window.prompt("Type the exact account email to confirm deletion:") !== remove.dataset.deleteEmail) { showMessage("Deletion cancelled because the email confirmation did not match.", "info"); return; }
+      setButtonBusy(remove, true, "Deleting…");
+      try { await authAction("delete_user", { target_user: remove.dataset.deleteUser }); showMessage("User account deleted.", "success"); await Promise.all([loadUsers(), loadOverview()]); }
+      catch (error) { showRpcError("Could not delete user", error); }
+      finally { setButtonBusy(remove, false); }
+    }
+  });
+  document.querySelector("[data-users-table]").addEventListener("submit", async event => {
+    const transfer = event.target.closest("[data-transfer-role-form]");
+    if (transfer) {
+      event.preventDefault(); const id = String(new FormData(transfer).get("target_user") || ""), candidate = eligibleSuccessors.find(item => item.user_id === id);
+      if (!candidate) { showMessage("Select an active user who is not already a Super Admin.", "error"); return; }
+      const name = userLabel(candidate);
+      if (!window.confirm(`Transfer Super Admin control to ${name}? Your own role will be removed in the same transaction.`)) return;
+      if (window.prompt('Type "TRANSFER" to confirm the handover:') !== "TRANSFER") { showMessage("Handover cancelled. Your access is unchanged.", "info"); return; }
+      const button = transfer.querySelector('[type="submit"]'); setButtonBusy(button, true, "Transferring…");
+      try { await authAction("transfer_super_admin", { target_user: id }); await window.FollowTrackAuth.signOut(); window.location.replace("../app/dashboard.html"); }
+      catch (error) { showRpcError("Super Admin handover failed", error); setButtonBusy(button, false); }
+      return;
+    }
+    const email = event.target.closest("[data-email-form]"), password = event.target.closest("[data-password-form]"), reset = event.target.closest("[data-reset-password-form]");
+    if (email) {
+      event.preventDefault(); const value = new FormData(email).get("email");
+      const saved = await submitEdgeForm(email, "update_email", { target_user: email.dataset.emailForm, email: String(value || "").trim() }, "Login email updated.");
+      if (saved) await Promise.all([loadUsers(), loadActivity()]); return;
+    }
+    if (password) {
+      event.preventDefault(); const value = new FormData(password).get("password");
+      const saved = await submitEdgeForm(password, "set_password", { target_user: password.dataset.passwordForm, password: String(value || "") }, "Password updated.");
+      if (saved) { password.reset(); await loadActivity(); } return;
+    }
+    if (reset) { event.preventDefault(); const saved = await submitEdgeForm(reset, "send_password_reset", { target_user: reset.dataset.resetPasswordForm }, "Password reset email sent."); if (saved) await loadActivity(); }
+  });
+
+  document.querySelector("[data-tracks-table]").addEventListener("submit", async event => {
+    event.preventDefault(); const edit = event.target.closest("[data-track-edit-form]"), content = event.target.closest("[data-track-content-form]");
+    if (edit) {
+      const v = new FormData(edit), saved = await submitForm(edit, "admin_update_track", { p_track: edit.dataset.trackEditForm, p_changes: {
+        name: String(v.get("name") || "").trim(), subtitle: String(v.get("subtitle") || ""), description: String(v.get("description") || ""), visibility: String(v.get("visibility") || "private")
+      } }, "Track details updated.");
+      if (saved) await Promise.all([loadTracks(), loadOverview()]);
+    } else if (content) {
+      let pack; try { pack = JSON.parse(String(new FormData(content).get("content_json") || "")); } catch { showMessage("Content JSON is invalid.", "error"); return; }
+      if (pack?.format !== "learning-quest-content" || !Array.isArray(pack.modules)) { showMessage('Expected a learning-quest-content JSON object with a "modules" array.', "error"); return; }
+      if (!window.confirm("Save the full content pack? Items omitted from the JSON may be deleted.")) return;
+      const saved = await submitForm(content, "admin_save_track_content", { p_track: content.dataset.trackContentForm, p_pack: pack }, "Full track content saved.");
+      if (saved) await Promise.all([loadTracks(), loadOverview()]);
+    }
+  });
+  document.querySelector("[data-tracks-table]").addEventListener("click", async event => {
+    const archive = event.target.closest("[data-archive-track]");
+    if (archive) {
+      const value = archive.dataset.archive === "true";
+      if (!window.confirm(value ? "Archive this track? Progress is retained." : "Restore this track?")) return;
+      setButtonBusy(archive, true, "Updating…");
+      try { await rpc("admin_archive_track", { p_track: archive.dataset.archiveTrack, p_archive: value }); showMessage("Track status updated.", "success"); await Promise.all([loadTracks(), loadOverview()]); }
+      catch (error) { showRpcError("Could not update track", error); }
+      finally { setButtonBusy(archive, false); } return;
+    }
+    const remove = event.target.closest("[data-delete-track]");
+    if (remove) {
+      const name = remove.dataset.trackName || "";
+      try {
+        const impact = await rpc("admin_get_track_deletion_impact", { p_track: remove.dataset.deleteTrack });
+        if (!window.confirm(`Permanently delete "${name}"? Users: ${impact.enrolled_users ?? "unknown"}, modules: ${impact.modules ?? "unknown"}, progress records: ${impact.progress_records ?? "unknown"}.`)) return;
+        if (window.prompt("Type the exact track name to confirm:") !== name) return;
+        setButtonBusy(remove, true, "Deleting…"); await rpc("admin_delete_track", { p_track: remove.dataset.deleteTrack, p_confirmation: name });
+        showMessage("Track deleted permanently.", "success"); await Promise.all([loadTracks(), loadOverview()]);
+      } catch (error) { showRpcError("Could not delete track", error); }
+      finally { setButtonBusy(remove, false); } return;
+    }
+    const load = event.target.closest("[data-load-track-content]");
+    if (load) {
+      setButtonBusy(load, true, "Loading…");
+      try {
+        const detail = await rpc("admin_get_track_details", { p_track: load.dataset.loadTrackContent }), track = detail.track || {};
+        const pack = { format: "learning-quest-content", schemaVersion: "1.0.0",
+          track: { name: track.name || "", subtitle: track.subtitle || "", description: track.description || "", ownerName: track.owner_display_name || "" },
+          modules: (detail.modules || []).map(m => ({ id: m.id, title: m.title, summary: m.summary || "",
+            topics: (m.topics || []).map(t => ({ id: t.id, title: t.title, resources: (t.resources || []).map(r => ({ id: r.id, resource_type: r.resource_type, title: r.title, url: r.url || "", content: r.content || "" })) })),
+            tasks: (m.tasks || []).map(t => ({ id: t.id, title: t.body })), questions: (m.questions || []).map(q => ({ id: q.id, title: q.body })) }))
+        };
+        load.closest("form").querySelector('[name="content_json"]').value = JSON.stringify(pack, null, 2);
+        showMessage("Track content loaded.", "success");
+      } catch (error) { showRpcError("Could not load track content", error); }
+      finally { setButtonBusy(load, false); }
+    }
+  });
+
   document.querySelector("[data-sign-out]").addEventListener("click", async event => {
     setButtonBusy(event.currentTarget, true, "Signing out…");
     const { error } = await window.FollowTrackAuth.signOut();
@@ -486,7 +716,10 @@
   });
 
   async function start() {
-    try {
+    try { 
+      const { data: identity } = await window.FollowTrackAuth.getSession();
+      currentUserId = identity?.session?.user?.id || null;
+
       const { data, error } = await window.FollowTrackAuth.getSession();
       if (error) throw error;
       if (!data.session) return;
