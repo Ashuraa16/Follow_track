@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const textarea = document.getElementById("simpleTrackIdea");
+  const textarea = document.getElementById("conversationAnswer");
   const button = document.getElementById("learningGoalVoiceButton");
   const buttonText = document.getElementById("learningGoalVoiceButtonText");
   const status = document.getElementById("learningGoalVoiceStatus");
@@ -25,6 +25,9 @@
   let updatingFromSpeech = false;
   let insertedCursor = 0;
   let preferredLocal = false;
+  let hasCompletedVoiceInput = false;
+  let stopPromise = null;
+  let stopResolver = null;
 
   function setButtonState(active) {
     listening = active;
@@ -42,8 +45,8 @@
 
   function buildValue() {
     let spoken = finalTranscript + interimTranscript;
-    if (spoken && prefix && !/\\s$/.test(prefix)) spoken = " " + spoken;
-    if (spoken && suffix && !/^\\s/.test(suffix)) spoken += " ";
+    if (spoken && prefix && !/\s$/.test(prefix)) spoken = " " + spoken;
+    if (spoken && suffix && !/^\s/.test(suffix)) spoken += " ";
     return prefix + spoken + suffix;
   }
 
@@ -68,21 +71,26 @@
       "language-unavailable": "The on-device English speech pack is unavailable. The browser may still offer its standard speech service.",
       "bad-grammar": "The browser could not process this speech request. Try again."
     };
-    return messages[code] || "Voice typing stopped unexpectedly. Try again or type your learning goal.";
+    return messages[code] || "Voice typing stopped unexpectedly. Try again or type your your answer.";
   }
 
   function finishRecognition() {
     const hadError = Boolean(lastError);
+    if ((finalTranscript + interimTranscript).trim()) hasCompletedVoiceInput = true;
     setButtonState(false);
     recognition = null;
     if (hadError) setStatus(lastError, "error");
     else if ((finalTranscript + interimTranscript).trim()) {
-      setStatus("Voice text added. Review and edit your learning goal before copying the prompt.");
+      setStatus("Voice text added. Review your answer, then send it to your guide.");
     } else {
       setStatus("No speech was captured. Tap Speak and try again.");
     }
     textarea.focus();
     try { textarea.setSelectionRange(insertedCursor, insertedCursor); } catch (_) {}
+    const resolveStop = stopResolver;
+    stopResolver = null;
+    stopPromise = null;
+    if (resolveStop) resolveStop();
   }
 
   function startRecognition() {
@@ -151,11 +159,31 @@
   button.addEventListener("click", () => {
     if (listening && recognition) {
       setStatus("Finishing your voice input…", "listening");
-      recognition.stop();
+      void stopRecognition();
       return;
     }
     startRecognition();
   });
+
+  function stopRecognition() {
+    if (!recognition || !listening) return Promise.resolve();
+    if (stopPromise) return stopPromise;
+    stopPromise = new Promise(resolve => {
+      stopResolver = resolve;
+      lastError = "";
+      try { recognition.stop(); } catch (_) {
+        try { recognition.abort(); } catch (_) {
+          const done = stopResolver;
+          stopResolver = null;
+          stopPromise = null;
+          if (done) done();
+        }
+      }
+    });
+    return stopPromise;
+  }
+
+  window.FollowTrackVoiceInput = Object.freeze({ stop: stopRecognition });
 
   function checkOnDeviceAvailability() {
     preferredLocal = false;
@@ -163,7 +191,7 @@
     Recognition.available({ langs: ["en-US"], processLocally: true })
       .then(result => {
         preferredLocal = result === "available";
-        if (preferredLocal && !listening) {
+        if (preferredLocal && !listening && !hasCompletedVoiceInput) {
           setStatus("On-device English speech is available. Audio can stay on your device. Tap Speak to start.");
         }
       })

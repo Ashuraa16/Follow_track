@@ -5288,6 +5288,86 @@
     .learning-goal-voice-status.is-error { color:#ffb1b8 }
     @keyframes learningGoalMicPulse { 0% { opacity:.8; transform:scale(.98) } 100% { opacity:0; transform:scale(1.1) } }
     @media(max-width:480px) { .learning-goal-toolbar { align-items:flex-start } .learning-goal-voice-controls { width:100%; justify-content:flex-end } }
+
+    /* Guided, chat-style learning-track builder */
+    .learning-guide-create { padding:22px; }
+    .learning-guide-chat { overflow:hidden; border:1px solid rgba(153,139,255,.22); border-radius:18px; background:linear-gradient(150deg,rgba(18,19,34,.98),rgba(12,14,24,.98)); box-shadow:0 18px 50px rgba(0,0,0,.18); }
+    .learning-guide-topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px 17px; border-bottom:1px solid rgba(255,255,255,.07); background:rgba(255,255,255,.018); }
+    .learning-guide-agent-brand { display:flex; align-items:center; gap:10px; min-width:0; }
+    .learning-guide-agent-avatar { display:grid; place-items:center; width:37px; height:37px; flex:0 0 37px; border-radius:12px; color:#f5f1ff; font-weight:900; font-size:17px; background:linear-gradient(145deg,#8871ec,#4d8fa8); box-shadow:0 5px 18px rgba(117,98,219,.26); }
+    .learning-guide-agent-brand b { display:block; color:#f1efff; font-size:12px; }
+    .learning-guide-agent-brand small { display:flex; align-items:center; gap:6px; margin-top:4px; color:#8f9aab; font-size:10px; }
+    .learning-guide-agent-brand small i { width:6px; height:6px; border-radius:50%; background:#69d8a9; box-shadow:0 0 9px rgba(105,216,169,.5); }
+    .learning-guide-step-count { flex:0 0 auto; padding:6px 8px; border:1px solid rgba(168,149,255,.18); border-radius:999px; color:#b9afff; background:rgba(133,111,255,.08); font-size:9px; font-weight:850; letter-spacing:.7px; }
+    .learning-guide-welcome { display:flex; gap:15px; padding:24px 20px 22px; }
+    .learning-guide-welcome-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:11px; color:#c8baff; background:rgba(138,115,255,.15); }
+    .learning-guide-welcome-copy { min-width:0; }
+    .learning-guide-eyebrow { color:#a99aff; font-size:9px; font-weight:850; letter-spacing:1.25px; }
+    .learning-guide-welcome h4 { margin:7px 0 7px; color:#f3f1ff; font-size:19px; line-height:1.3; }
+    .learning-guide-welcome p { max-width:570px; margin:0; color:#a7a5b8; font-size:12px; line-height:1.65; }
+    .learning-guide-welcome-points { display:flex; flex-wrap:wrap; gap:7px; margin:15px 0 17px; }
+    .learning-guide-welcome-points span { padding:6px 8px; border:1px solid rgba(255,255,255,.07); border-radius:7px; color:#bcb8cf; background:rgba(255,255,255,.025); font-size:9px; }
+    .learning-guide-start { min-height:40px; padding:9px 15px; }
+    .learning-guide-start span,.learning-guide-send span { margin-left:8px; font-size:16px; }
+    .learning-guide-session { padding:0 0 15px; }
+    .learning-guide-progress { display:flex; align-items:center; gap:12px; padding:13px 17px; border-bottom:1px solid rgba(255,255,255,.055); }
+    .learning-guide-progress-track { overflow:hidden; height:4px; flex:1; border-radius:999px; background:rgba(255,255,255,.08); }
+    .learning-guide-progress-track span { display:block; width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8b78ee,#52b8b6); transition:width .25s ease; }
+    .learning-guide-progress>span { min-width:88px; color:#9290a5; font-size:10px; text-align:right; }
+    .learning-guide-thread { display:grid; gap:16px; max-height:390px; overflow:auto; padding:18px 17px 12px; scroll-behavior:smooth; }
+    .learning-guide-message { display:flex; align-items:flex-start; gap:9px; min-width:0; animation:learningGuideMessageIn .22s ease both; }
+    .learning-guide-message.is-user { justify-content:flex-end; padding-left:42px; }
+    .learning-guide-message-avatar { display:grid; place-items:center; width:27px; height:27px; flex:0 0 27px; border-radius:9px; color:#ded7ff; background:rgba(137,116,255,.17); font-size:11px; font-weight:900; }
+    .learning-guide-message-bubble { max-width:min(570px,91%); min-width:0; padding:12px 13px; border:1px solid rgba(255,255,255,.075); border-radius:4px 13px 13px 13px; background:rgba(255,255,255,.035); }
+    .learning-guide-message.is-user .learning-guide-message-bubble { border-color:rgba(130,112,232,.2); border-radius:13px 4px 13px 13px; background:rgba(110,91,205,.13); }
+    .learning-guide-message-label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; color:#9c93c9; font-size:9px; font-weight:850; letter-spacing:.55px; text-transform:uppercase; }
+    .learning-guide-question { margin:0; color:#f1efff; font-size:13px; font-weight:750; line-height:1.5; }
+    .learning-guide-help { margin:6px 0 0; color:#a6a4b7; font-size:11px; line-height:1.6; }
+    .learning-guide-example { margin-top:10px; padding:9px 10px; border-left:2px solid rgba(159,140,255,.65); border-radius:0 8px 8px 0; color:#c0bdd0; background:rgba(127,108,227,.075); font-size:10px; line-height:1.6; }
+    .learning-guide-example b { display:block; margin-bottom:2px; color:#b7a9ff; font-size:8px; letter-spacing:.8px; text-transform:uppercase; }
+    .learning-guide-listen { display:inline-flex; align-items:center; gap:5px; margin-top:9px; padding:5px 8px; border:1px solid rgba(255,255,255,.09); border-radius:7px; color:#aaa2d4; background:rgba(255,255,255,.025); font:inherit; font-size:9px; cursor:pointer; }
+    .learning-guide-listen:hover { border-color:rgba(164,148,255,.4); color:#e0d8ff; }
+    .learning-guide-answer { margin:0; color:#ebe9f6; font-size:11px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .learning-guide-edit { margin-top:8px; padding:0; border:0; color:#b6aaff; background:transparent; font:inherit; font-size:9px; font-weight:750; cursor:pointer; }
+    .learning-guide-edit:hover { text-decoration:underline; }
+    .learning-guide-composer { margin:0 17px; padding:11px; border:1px solid rgba(151,136,224,.25); border-radius:13px; background:rgba(7,9,17,.64); }
+    .learning-guide-composer textarea { display:block; width:100%; min-height:82px; max-height:220px; resize:vertical; border:0; outline:0; color:#f1efff; background:transparent; font:inherit; font-size:12px; line-height:1.6; }
+    .learning-guide-composer textarea::placeholder { color:#6f7184; }
+    .learning-guide-composer-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:9px; border-top:1px solid rgba(255,255,255,.06); }
+    .learning-guide-input-tools,.learning-guide-send-tools { display:flex; align-items:center; gap:8px; min-width:0; }
+    .learning-guide-input-tools { flex:1; flex-wrap:wrap; }
+    .learning-guide-input-tools .learning-goal-voice-button { min-height:32px; padding:6px 10px; }
+    .learning-guide-input-tools .learning-goal-voice-status { min-height:0; margin:0; max-width:230px; font-size:9px; line-height:1.35; }
+    .learning-guide-send-tools { justify-content:flex-end; }
+    .learning-guide-send,.learning-guide-skip { min-height:34px; padding:7px 12px; font-size:10px; }
+    .learning-guide-send:disabled { opacity:.5; cursor:not-allowed; }
+    .learning-guide-composer-hint { margin-top:7px; color:#707487; font-size:9px; text-align:right; }
+    .learning-guide-complete { display:flex; align-items:center; gap:11px; margin:14px 17px 0; padding:12px; border:1px solid rgba(113,204,167,.2); border-radius:12px; background:rgba(81,174,137,.065); }
+    .learning-guide-complete-mark { display:grid; place-items:center; width:29px; height:29px; flex:0 0 29px; border-radius:50%; color:#7fe0b4; background:rgba(81,204,151,.13); font-weight:900; }
+    .learning-guide-complete>div:nth-child(2) { flex:1; min-width:0; }
+    .learning-guide-complete b { color:#dcf7e9; font-size:11px; }
+    .learning-guide-complete p { margin:4px 0 0; color:#a5b9ae; font-size:10px; line-height:1.5; }
+    .learning-guide-restart { flex:0 0 auto; min-height:32px; padding:6px 9px; font-size:9px; }
+    .conversation-prompt-actions { margin-top:16px; }
+    .learning-guide-prompt-preview { margin-top:10px; border:1px solid rgba(153,139,255,.17); border-radius:11px; background:rgba(7,9,17,.42); }
+    .learning-guide-prompt-preview summary { padding:11px 13px; color:#c1b8ef; font-size:10px; font-weight:750; cursor:pointer; }
+    .learning-guide-prompt-preview textarea { display:block; width:calc(100% - 22px); min-height:160px; margin:0 11px 11px; padding:10px; resize:vertical; border:1px solid rgba(255,255,255,.08); border-radius:8px; color:#cecbde; background:#0c0e17; font:10px/1.55 ui-monospace,monospace; }
+    @keyframes learningGuideMessageIn { from { opacity:0; transform:translateY(5px) } to { opacity:1; transform:translateY(0) } }
+    @media(max-width:600px) {
+      .learning-guide-create { padding:15px; }
+      .learning-guide-welcome { gap:10px; padding:18px 13px; }
+      .learning-guide-topbar { padding:12px; }
+      .learning-guide-thread { max-height:350px; padding:14px 11px 10px; }
+      .learning-guide-message-bubble { max-width:94%; padding:10px; }
+      .learning-guide-message.is-user { padding-left:24px; }
+      .learning-guide-composer { margin:0 10px; }
+      .learning-guide-composer-footer { align-items:flex-end; flex-direction:column; }
+      .learning-guide-input-tools,.learning-guide-send-tools { width:100%; justify-content:space-between; }
+      .learning-guide-input-tools .learning-goal-voice-status { max-width:none; }
+      .learning-guide-complete { align-items:flex-start; flex-wrap:wrap; margin:12px 10px 0; }
+      .learning-guide-restart { margin-left:40px; }
+      .learning-guide-step-count { font-size:8px; }
+    }
 </style>
 
 
@@ -7482,86 +7562,115 @@
       </nav>
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
-          <section class="simple-create">
-            <div class="simple-section-kicker">CREATE WITH AI</div>
-            <h3>What do you want to learn?</h3>
-            <p>Describe the skill, subject or interview goal. We’ll prepare a prompt you can give to ChatGPT to build a
-              track file.</p>
-            <div class="learning-goal-toolbar">
-              <label class="simple-label" for="simpleTrackIdea">Your learning goal</label>
-              <div class="learning-goal-voice-controls">
-                <button class="learning-goal-voice-button" id="learningGoalVoiceButton" type="button"
-                  aria-label="Start voice typing" aria-pressed="false">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
-                    <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
-                  </svg>
-                  <span id="learningGoalVoiceButtonText">Speak</span>
-                </button>
+          <section class="simple-create learning-guide-create">
+            <div class="simple-section-kicker">YOUR PERSONAL LEARNING GUIDE</div>
+            <h3>Let's build your learning path together.</h3>
+            <p>Have a natural conversation with your guide. Answer one question at a time—type or speak, share as much detail as you need, and edit anything before creating your prompt.</p>
+
+            <div class="learning-guide-chat" id="learningGuideChat">
+              <div class="learning-guide-topbar">
+                <div class="learning-guide-agent-brand">
+                  <span class="learning-guide-agent-avatar" aria-hidden="true">F</span>
+                  <span><b>Follow Track Guide</b><small><i></i> Ready to help you plan</small></span>
+                </div>
+                <span class="learning-guide-step-count" id="learningGuideStepCount">5 QUESTIONS</span>
+              </div>
+
+              <div class="learning-guide-welcome" id="learningGuideWelcome">
+                <div class="learning-guide-welcome-icon" aria-hidden="true">✦</div>
+                <div class="learning-guide-welcome-copy">
+                  <span class="learning-guide-eyebrow">LET'S GET TO KNOW YOUR GOAL</span>
+                  <h4>Hi! What would you like to achieve?</h4>
+                  <p>I'll guide you through five simple questions about what you want to learn, where you're starting from, what success looks like, and what keeps you motivated.</p>
+                  <div class="learning-guide-welcome-points">
+                    <span>Type or speak</span><span>Use your own words</span><span>Edit answers anytime</span>
+                  </div>
+                  <button class="builder-primary learning-guide-start" id="learningGuideStart" type="button">Start conversation <span aria-hidden="true">→</span></button>
+                </div>
+              </div>
+
+              <div class="learning-guide-session" id="learningGuideSession" hidden>
+                <div class="learning-guide-progress" aria-label="Conversation progress">
+                  <div class="learning-guide-progress-track"><span id="learningGuideProgressBar"></span></div>
+                  <span id="learningGuideProgressLabel">Question 1 of 5</span>
+                </div>
+
+                <div class="learning-guide-thread" id="learningGuideThread" aria-live="polite" aria-relevant="additions text"></div>
+
+                <form class="learning-guide-composer" id="learningGuideComposer">
+                  <label class="voice-sr-only" for="conversationAnswer">Your answer</label>
+                  <textarea id="conversationAnswer" rows="3" maxlength="5000"
+                    placeholder="Type your answer here… or tap the microphone to speak."
+                    autocomplete="off" required></textarea>
+                  <div class="learning-guide-composer-footer">
+                    <div class="learning-guide-input-tools">
+                      <button class="learning-goal-voice-button" id="learningGoalVoiceButton" type="button"
+                        aria-label="Start English voice typing" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                          <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
+                          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
+                        </svg>
+                        <span id="learningGoalVoiceButtonText">Speak</span>
+                      </button>
+                      <span class="learning-goal-voice-status" id="learningGoalVoiceStatus" role="status" aria-live="polite">English voice typing · Browser speech service</span>
+                    </div>
+                    <div class="learning-guide-send-tools">
+                      <button class="builder-secondary learning-guide-skip" id="learningGuideSkip" type="button" hidden>Skip</button>
+                      <button class="builder-primary learning-guide-send" id="learningGuideSend" type="submit">Send answer <span aria-hidden="true">↑</span></button>
+                    </div>
+                  </div>
+                  <div class="learning-guide-composer-hint">Press Ctrl + Enter to send. Enter creates a new line.</div>
+                </form>
+              </div>
+
+              <div class="learning-guide-complete" id="learningGuideComplete" hidden>
+                <div class="learning-guide-complete-mark" aria-hidden="true">✓</div>
+                <div><b>Your learning brief is ready.</b><p>Your answers have been added to the prompt below. You can edit any response in the conversation and the prompt preview will update automatically.</p></div>
+                <button class="builder-secondary learning-guide-restart" id="learningGuideRestart" type="button">Start over</button>
               </div>
             </div>
-            <textarea id="simpleTrackIdea" class="simple-idea" rows="3"
-              placeholder="e.g. Prepare me for a Java Spring Boot developer interview, from fundamentals to production-level projects."></textarea>
-            <p class="learning-goal-voice-status" id="learningGoalVoiceStatus" role="status" aria-live="polite">
-              English voice typing for spoken English across accents. Your browser may use its speech service to transcribe audio; review the text before continuing.
-            </p>
-            <div class="simple-fields">
-              <label class="simple-label" for="simpleLevel">Your current level
-                <select id="simpleLevel">
-                  <option>Beginner</option>
-                  <option selected>Intermediate</option>
-                  <option>Advanced</option>
-                </select>
-              </label>
-              <label class="simple-label" for="simpleGoal">Main goal
-                <select id="simpleGoal">
-                  <option>Job interview preparation</option>
-                  <option>Learn a skill deeply</option>
-                  <option>Certification preparation</option>
-                  <option>Build real-world projects</option>
-                </select>
-              </label>
+
+            <div class="legacy-builder-controls" aria-hidden="true">
+              <input type="hidden" id="simpleTrackIdea">
+              <input type="hidden" id="simpleLevel">
+              <input type="hidden" id="simpleGoal">
+              <input type="hidden" id="simpleLearnerName">
+              <input type="hidden" id="simpleRewardPreference">
+              <input id="builderName"><input id="builderSubtitle"><input id="builderDescription">
+              <textarea id="builderJSON"></textarea>
+              <button id="checkContent" aria-label="Validate learning track content"></button><button id="downloadContent"
+                aria-label="Download validated learning track content"></button>
+              <button id="blankContent" aria-label="Start with a blank learning track"></button><button
+                id="loadCurrentContent" aria-label="Load the current learning track into the editor"></button>
+              <div id="validationSummary"></div>
+              <div id="validationChips"></div>
+              <div id="validationErrors"></div>
             </div>
-            <div class="simple-fields prompt-identity-fields">
-              <label class="simple-label" for="simpleLearnerName">Your name <span class="optional-note">optional</span>
-                <input id="simpleLearnerName" class="simple-idea" type="text" maxlength="50" autocomplete="name"
-                  placeholder="Your name (optional)">
-              </label>
-            </div>
-            <div class="reward-preference-field">
-              <label class="simple-label" for="simpleRewardPreference">What kind of rewards motivate you? <span
-                  class="optional-note">optional</span></label>
-              <div class="reward-info-wrap"><textarea id="simpleRewardPreference" class="simple-idea" rows="2"
-                  maxlength="500"
-                  placeholder="e.g. gaming time, coffee breaks, favourite meals, books, small gadgets, time with friends, or free rewards..."></textarea><span
-                  class="reward-info" tabindex="0" role="note" aria-label="Reward preference information"
-                  data-tooltip="Describe treats you would genuinely enjoy. ChatGPT will suggest realistic mini-rewards for tasks, meaningful rewards for modules and a bigger final milestone. Keep spending comfortable; free rewards are welcome.">i</span>
+
+            <div class="conversation-prompt-actions" id="conversationPromptActions" hidden>
+              <div class="prompt-action">
+                <div class="prompt-action-head">
+                  <div><b>Your ready-to-use ChatGPT prompt</b><span>Generated from your conversation. Copy it into ChatGPT to create your downloadable learning track.</span></div>
+                  <span class="prompt-live-pill" id="promptLivePill">Up to date</span>
+                </div>
+                <button class="builder-primary simple-copy" id="copySimplePrompt" type="button"><span
+                    class="copy-button-icon" id="copyButtonIcon">⧉</span><span id="copyButtonText">Copy
+                    prompt</span></button>
+                <span class="copy-status" id="copyStatus" role="status" aria-live="polite">Ready to copy</span>
               </div>
-              <p class="prompt-hint">Tell ChatGPT what feels rewarding. It will create a balanced reward ladder,
-                including small task rewards and bigger milestones. You can leave this blank.</p>
-            </div>
-            <p class="prompt-hint">ChatGPT chooses a suitable track name, subtitle and description from your learning
-              goal.</p>
-            <div class="prompt-action">
-              <div class="prompt-action-head">
-                <div><b>Ready-to-use ChatGPT prompt</b><span>Copy it, paste into ChatGPT, then import the generated
-                    track.</span></div><span class="prompt-live-pill" id="promptLivePill">Up to date</span>
-              </div>
-              <button class="builder-primary simple-copy" id="copySimplePrompt" type="button"><span
-                  class="copy-button-icon" id="copyButtonIcon">⧉</span><span id="copyButtonText">Copy
-                  prompt</span></button>
-              <span class="copy-status" id="copyStatus" role="status" aria-live="polite">Ready to copy</span>
-            </div>
-            <div class="prompt-next">
-              <div class="prompt-next-title">WHAT HAPPENS NEXT</div>
-              <div class="prompt-steps">
-                <div><i>1</i><span>Paste the prompt into ChatGPT</span></div>
-                <div><i>2</i><span>Review the generated learning plan and ask for the downloadable file</span></div>
-                <div><i>3</i><span>Return here and import the file</span></div>
+              <details class="learning-guide-prompt-preview" id="learningGuidePromptPreview">
+                <summary>Preview the generated prompt</summary>
+                <textarea id="learningGuidePromptPreviewText" rows="9" readonly aria-label="Generated ChatGPT prompt preview"></textarea>
+              </details>
+              <div class="prompt-next">
+                <div class="prompt-next-title">WHAT HAPPENS NEXT</div>
+                <div class="prompt-steps">
+                  <div><i>1</i><span>Copy the prompt and paste it into ChatGPT</span></div>
+                  <div><i>2</i><span>Review the learning plan and ask ChatGPT for the downloadable .learningquest file</span></div>
+                  <div><i>3</i><span>Return here, import the file and start learning</span></div>
+                </div>
               </div>
             </div>
-            <p class="simple-hint">You can describe your goal in plain language—even if it’s incomplete, broad or
-              contains mistakes. The prompt tells the AI how to handle that.</p>
           </section>
           <div class="simple-divider"><span>OR SAVE YOUR CURRENT TRACK</span></div>
           <div class="simple-save-row">
@@ -11520,6 +11629,7 @@ STAGE 8 — FINAL RESPONSE AND FILE DELIVERY
 QUALITY STANDARD
 Act like a careful senior curriculum architect, not a prompt-to-outline generator. Ask when a decision changes the result; infer when the choice is low-risk; state assumptions; build a coherent learning experience; validate the import file; and deliver a useful artifact. The learner's short input is a starting point, not a limitation on the quality of the result.`;
     }
+    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText });
     $("export").addEventListener("click", () => openBuilder("build"));
     $("import").addEventListener("click", () => openBuilder("import"));
     $("builderClose").addEventListener("click", closeBuilder);
@@ -12165,6 +12275,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
   </script>
+  <script src="../../assets/js/components/learning-track-conversation.js"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
 
 </body>
