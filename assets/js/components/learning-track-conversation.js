@@ -296,7 +296,7 @@
       const redirect = "I’m focused only on creating your Follow Track learning plan. I can’t help with unrelated questions here. Let’s get back to your learning goal: " +
         (currentField === "level" ? questionFor("level") : currentField === "outcome" ? questionFor("outcome") : questionFor("goal"));
       appendMessage("assistant", redirect);
-      if (turns >= MAX_TURNS) void finishBrief("I’ve reached the six-message limit, so I’ll prepare the best brief from the learning details you shared.");
+      if (turns >= MAX_TURNS) void finishBrief("I’ve reached the conversation limit, so I’ll prepare the best brief from the learning details you shared.");
       return;
     }
 
@@ -307,7 +307,7 @@
       return;
     }
     if (turns >= MAX_TURNS) {
-      void finishBrief("I’ve reached the six-message limit. I’ll prepare a brief from what you shared, and you can refine it later.");
+      void finishBrief("I’ve reached the conversation limit. I’ll prepare a brief from what you shared, and you can refine it later.");
       return;
     }
 
