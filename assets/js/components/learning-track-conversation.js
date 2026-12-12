@@ -484,6 +484,9 @@
       promptActions.hidden = true;
       promptActions.classList.remove("is-generated");
     }
+    const promptPreview = $("learningGuidePromptPreview");
+    if (promptPreview) promptPreview.open = false;
+    window.FollowTrackPromptBuilder?.reset?.();
     if (completeCard) completeCard.hidden = true;
     if (composer) composer.hidden = true;
     welcome.hidden = false;
