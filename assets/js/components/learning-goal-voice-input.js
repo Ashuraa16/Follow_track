@@ -43,7 +43,7 @@
   function buildValue() {
     let spoken = finalTranscript + interimTranscript;
     if (spoken && prefix && !/\s$/.test(prefix)) spoken = " " + spoken;
-    if (spoken && suffix && !/^s/.test(suffix)) spoken += " ";
+    if (spoken && suffix && !/^\s/.test(suffix)) spoken += " ";
     return prefix + spoken + suffix;
   }
 
