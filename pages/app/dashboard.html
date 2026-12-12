@@ -8960,42 +8960,141 @@
         showAuthOverlay();
         return;
       }
-      const button = $("createQuest");
-      button.disabled = true;
-      $("questLibraryNote").textContent = "Creating and saving your new track…";
+      openBuilder("build");
+      requestAnimationFrame(() => $("learningGuideStart")?.click());
+    }
+
+    function titleFromLearningGoal(goal) {
+      let subject = String(goal || "My learning goal")
+        .replace(/^(i want to|i would like to|i'd like to|my goal is to|i want)\\s+/i, "")
+        .replace(/[.!?]+$/, "")
+        .trim();
+      subject = subject.charAt(0).toLocaleUpperCase() + subject.slice(1);
+      if (subject.length > 62) subject = subject.slice(0, 59).trimEnd() + "…";
+      return subject || "My learning goal";
+    }
+
+    async function createCustomDraftFromBrief(brief = {}) {
+      if (!authUser || !supabaseClient) {
+        showAuthOverlay();
+        throw new Error("Sign in to create and save a custom track.");
+      }
+      const goal = String(brief.goal || "My learning goal").trim();
+      const level = String(brief.level || "Starting level not specified").trim();
+      const outcome = String(brief.mainGoal || goal).trim();
+      const subject = titleFromLearningGoal(goal);
       const ownerName = authUser.user_metadata?.display_name || authUser.user_metadata?.username || "Learner";
-      const nextNumber = availableTracks.length + 1;
-      const modules = [{ number: 1, title: "First module", topics: [], questions: [], tasks: [] }];
+
+      const modules = [
+        {
+          number: 1,
+          title: "Foundations and setup",
+          topics: [
+            { title: "Understand the foundations of " + subject, subtopics: [] },
+            { title: "Set up the tools and learning environment", subtopics: [] },
+            { title: "Learn the essential terminology", subtopics: [] }
+          ],
+          questions: ["What are the core ideas behind this subject?", "Which tools or concepts are essential to get started?"],
+          tasks: ["Create a simple setup checklist and explain the first concepts in your own words."]
+        },
+        {
+          number: 2,
+          title: "Core skills",
+          topics: [
+            { title: "Learn the core skills used in " + subject, subtopics: [] },
+            { title: "Understand common workflows and patterns", subtopics: [] },
+            { title: "Connect the concepts into a complete process", subtopics: [] }
+          ],
+          questions: ["How do the key concepts work together?", "Which common mistakes should a learner avoid?"],
+          tasks: ["Complete a guided exercise that uses the main skills together."]
+        },
+        {
+          number: 3,
+          title: "Applied practice",
+          topics: [
+            { title: "Work through realistic practice scenarios", subtopics: [] },
+            { title: "Solve problems independently", subtopics: [] },
+            { title: "Review, debug and improve your work", subtopics: [] }
+          ],
+          questions: ["How would you approach a practical problem in this field?", "How can you verify that your solution works?"],
+          tasks: ["Complete a small practical challenge and write a short review of what you learned."]
+        },
+        {
+          number: 4,
+          title: "Build and demonstrate",
+          topics: [
+            { title: "Plan a project that demonstrates " + subject, subtopics: [] },
+            { title: "Build the project in clear milestones", subtopics: [] },
+            { title: "Test, refine and present the result", subtopics: [] }
+          ],
+          questions: ["What would make this project a convincing demonstration of your skills?", "What evidence will show that the target outcome has been reached?"],
+          tasks: ["Create a project plan with milestones, deliverables and a final demonstration."]
+        },
+        {
+          number: 5,
+          title: "Review and next steps",
+          topics: [
+            { title: "Review the skills and concepts learned", subtopics: [] },
+            { title: "Identify remaining knowledge gaps", subtopics: [] },
+            { title: "Prepare for the target outcome: " + outcome, subtopics: [] }
+          ],
+          questions: ["Which skills can you now demonstrate independently?", "What should you practise next?"],
+          tasks: ["Create a final self-assessment and a next-step learning plan."]
+        }
+      ];
       const pack = {
         format: "learning-quest-content",
         schemaVersion: 1,
         track: {
           ownerName,
-          name: `New Follow Track ${nextNumber}`,
-          subtitle: "A learning plan shaped around your goals",
-          description: "Start with a simple outline, then add the topics and practice that matter to you."
+          name: subject + " — Custom Starter",
+          subtitle: "Editable starter structure · 5 modules",
+          description: "Created from your Follow Track brief. Starting point: " + level +
+            ". Target outcome: " + outcome +
+            ". This is an editable starter structure; expand its topics and practice tasks as you learn."
         },
         modules,
         coding: [],
         machine: [],
         rewards: defaultRewardsForTrack(modules, [], [])
       };
-      try {
-        const { data: trackId, error } = await supabaseClient.rpc("import_learningquest_v1", { p_pack: pack });
-        if (error) throw error;
-        await loadCloudData(trackId);
+
+      const { data: trackId, error } = await supabaseClient.rpc("import_learningquest_v1", { p_pack: pack });
+      if (error) throw error;
+      const loaded = await loadCloudData(trackId);
+      if (!loaded) throw new Error("The new track was saved but could not be opened. Refresh your dashboard to find it in Your tracks.");
+      applyTrackBranding();
+      setView("modules");
+      renderSession();
+      closeTrackHome();
+      closeBuilder();
+      toast("Custom starter track created");
+      openTrackEditor();
+      return trackId;
+    }
+
+    window.FollowTrackDashboard = Object.freeze({
+      async enrollAndOpen(trackId) {
+        if (!authUser || !trackId || !window.FollowTrackCatalogue?.enroll) {
+          showAuthOverlay();
+          throw new Error("Sign in to add this learning track.");
+        }
+        const enrolledTrackId = await window.FollowTrackCatalogue.enroll(trackId);
+        const loaded = await loadCloudData(enrolledTrackId);
+        if (!loaded) throw new Error("The track was added, but the dashboard could not open it. Refresh and try again.");
         applyTrackBranding();
         setView("modules");
         renderSession();
         closeTrackHome();
-        openTrackEditor();
-      } catch (error) {
-        console.error("Could not create a track:", error);
-        $("questLibraryNote").textContent = `Could not create the track: ${error.message || "check your Supabase connection"}`;
-      } finally {
-        button.disabled = false;
+        closeBuilder();
+        toast("Catalogue track added and opened");
+        return enrolledTrackId;
+      },
+      async createCustomDraft(brief) {
+        return createCustomDraftFromBrief(brief);
       }
-    }
+    });
+
     $("questLibraryList").addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
       if (shareButton) {
