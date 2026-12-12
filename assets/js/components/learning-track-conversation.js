@@ -81,6 +81,10 @@
     if (window.speechSynthesis) window.speechSynthesis.cancel();
   }
 
+  function stopVoiceInput() {
+    window.FollowTrackVoiceInput?.stop?.();
+  }
+
   function speakQuestion(step) {
     if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") return;
     stopSpeaking();
@@ -183,6 +187,7 @@
 
   function renderThread() {
     stopSpeaking();
+    stopVoiceInput();
     thread.replaceChildren();
 
     for (let index = 0; index < currentStep && index < steps.length; index += 1) {
@@ -220,6 +225,7 @@
 
   function editAnswer(index) {
     if (index < 0 || index >= steps.length) return;
+    stopVoiceInput();
     draftAnswer = answers[steps[index].key] || "";
     for (let cursor = index; cursor < steps.length; cursor += 1) answers[steps[cursor].key] = "";
     currentStep = index;
@@ -231,6 +237,7 @@
 
   function startConversation() {
     stopSpeaking();
+    stopVoiceInput();
     steps.forEach(step => { answers[step.key] = ""; });
     currentStep = 0;
     draftAnswer = "";
@@ -244,6 +251,7 @@
 
   function resetConversation() {
     stopSpeaking();
+    stopVoiceInput();
     currentStep = -1;
     draftAnswer = "";
     steps.forEach(step => { answers[step.key] = ""; });
@@ -259,6 +267,7 @@
 
   function submitAnswer(event) {
     if (event) event.preventDefault();
+    stopVoiceInput();
     if (currentStep < 0 || currentStep >= steps.length) return;
 
     const step = steps[currentStep];
