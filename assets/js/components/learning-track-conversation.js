@@ -97,13 +97,13 @@
     return REQUIRED_FIELDS.filter(key => !hasField(key));
   }
 
-  function inferOutcome(goal) {
-    const text = cleanText(goal);
-    const become = text.match(/\b(?:i want to|i'd like to|my goal is to|aim to)?\s*(become|work as|be a)\s+(.+)/i);
-    if (become) return `Become ${become[2].replace(/[.!?]+$/, "")}`;
-    const job = text.match(/\b(?:get|land|find)\s+(?:a|an)\s+(?:job|role)\s+(?:as|in)\s+(.+)/i);
-    if (job) return `Get a job in ${job[1].replace(/[.!?]+$/, "")}`;
-    if (OUTCOME_CUES.test(text) && text.length > 18) return text;
+  function inferOutcome(value) {
+    const text = cleanText(value);
+    const explicit = text.match(/\b(?:so i can|so that i can|to be able to|my target is to|my target is|success looks like|by the end i want to|i want to build|i want to create|i want to develop|i need to pass|i want to pass|prepare for)\s+(.+)/i);
+    if (explicit) return cleanText(explicit[1].replace(/[.!?]+$/, ""), 1200);
+    if (/\b(build and deploy|design and build|pass the|clear the|ship a|launch a|develop and deploy|implement and test)\b/i.test(text)) {
+      return text;
+    }
     return "";
   }
 
@@ -282,7 +282,7 @@
     // Capture additional details when the learner puts them in one message.
     if (!hasField("level") && LEVEL_CUES.test(text)) profile.level = text;
     if (!hasField("mainGoal")) {
-      const outcome = inferOutcome(text) || inferOutcome(profile.goal);
+      const outcome = inferOutcome(text);
       if (outcome) profile.mainGoal = outcome;
     }
     syncHiddenFields();
