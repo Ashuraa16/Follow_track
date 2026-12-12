@@ -556,10 +556,14 @@
       const editForm = document.createElement("form");
       editForm.className = "admin-form-grid";
       editForm.dataset.trackEditForm = track.id;
+      const descriptionField = createField("Description", "description", track.description || "", {
+        multiline: true, rows: 4, maxLength: 4000
+      });
+      descriptionField.classList.add("admin-field-wide");
       editForm.append(
         createField("Track name", "name", track.name || "", { required: true, maxLength: 160 }),
         createField("Subtitle", "subtitle", track.subtitle || "", { maxLength: 240 }),
-        createField("Description", "description", track.description || "", { multiline: true, rows: 4, maxLength: 4000 }),
+        descriptionField,
         createField("Visibility", "visibility", track.visibility || "private", {
           options: [["Private", "private"], ["Public", "public"]]
         })
