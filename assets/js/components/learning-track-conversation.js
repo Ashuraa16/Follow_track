@@ -46,8 +46,8 @@
     "backend","frontend","ai","machine","data","sql","cloud","aws","api","apis",
     "beginner","intermediate","advanced","basics","experience","experience","upsc","ssc","gate","cat","jee","neet","aws","azure","certification","test","placement"
   ]);
-  const LEVEL_CUES = /\b(beginner|intermediate|advanced|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know|used|have used|tried|know the basics|basic knowledge|comfortable with|familiar with|worked with|worked as|built|studied|studying|student|college|university|self-taught|professional experience|already know|years? of experience)\b/i;
-  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|clear|crack|prepare|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work|practice|promotion|qualify|transition|solve|perform)\b/i;
+  const LEVEL_CUES = /\b(beginner|intermediate|advanced|expert|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know|used|have used|tried|know the basics|basic knowledge|comfortable with|familiar with|worked with|worked as|built|studied|studying|student|college|university|self-taught|professional experience|already know|years? of experience|revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i;
+  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|clear|crack|prepare|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work|practice|promotion|qualify|transition|solve|perform|revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i;
 
   let messages = [];
   let turns = 0;
@@ -273,7 +273,11 @@
     else if (currentField === "outcome" && !hasField("mainGoal")) profile.mainGoal = text;
 
     // Capture additional details when the learner puts them in one message.
-    if (!hasField("level") && LEVEL_CUES.test(text)) profile.level = text;
+      if (!hasField("level") && LEVEL_CUES.test(text)) {
+        profile.level = /\\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\\b/i.test(text)
+          ? "Has prior exposure and wants a revision/refresher path"
+          : text;
+      }
     if (!hasField("mainGoal")) {
       const outcome = inferOutcome(text);
       if (outcome) profile.mainGoal = outcome;
