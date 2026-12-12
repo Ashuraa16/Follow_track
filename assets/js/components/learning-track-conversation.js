@@ -358,6 +358,35 @@
     currentField = nextField();
   }
 
+  function appendCustomDraftAction() {
+    if (!recommendations) return;
+    const card = make("article", "learning-guide-custom-draft-card");
+    const copy = make("div", "learning-guide-custom-draft-copy");
+    copy.append(
+      make("span", "learning-guide-eyebrow", "CUSTOM TRACK"),
+      make("h5", "", "Create an editable starter track"),
+      make("p", "", "No catalogue match? Save a five-module starter structure from your brief, then expand and edit it in the track editor.")
+    );
+    const button = make("button", "builder-secondary learning-guide-custom-draft", "Create custom starter track");
+    button.type = "button";
+    button.addEventListener("click", async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      button.textContent = "Creating and saving…";
+      try {
+        const createDraft = window.FollowTrackDashboard?.createCustomDraft;
+        if (typeof createDraft !== "function") throw new Error("The custom track builder is not ready. Refresh the page and try again.");
+        await createDraft({ ...profile });
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "Try creating the custom track again";
+        card.appendChild(make("p", "learning-guide-catalogue-status", error?.message || "The custom track could not be created."));
+      }
+    });
+    card.append(copy, button);
+    recommendations.appendChild(card);
+  }
+
   async function loadRecommendations() {
     if (!recommendations) return;
     recommendations.hidden = false;
@@ -381,6 +410,7 @@
       if (!matches.length) {
         recommendations.appendChild(make("p", "learning-guide-catalogue-status",
           "No close catalogue match was found. You can continue with a custom track below."));
+        appendCustomDraftAction();
         return;
       }
       matches.forEach((track, index) => {
@@ -411,6 +441,7 @@
       });
       recommendations.appendChild(make("p", "learning-guide-catalogue-note",
         "Adding a track saves it to your account and opens it in your dashboard. Your progress starts separately from other learners."));
+      appendCustomDraftAction();
     } catch (error) {
       recommendations.replaceChildren(heading, make("p", "learning-guide-catalogue-status",
         error?.message || "Could not search the catalogue. Try again or create a custom track."));
