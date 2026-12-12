@@ -54,8 +54,7 @@
     const name = String(track.name || "").toLocaleLowerCase();
     const subtitle = String(track.subtitle || "").toLocaleLowerCase();
     const description = String(track.description || "").toLocaleLowerCase();
-    const curriculum = String(track.catalogue_text || "").toLocaleLowerCase();
-    const catalogueText = `${name} ${subtitle} ${description} ${curriculum}`;
+    const catalogueText = `${name} ${subtitle} ${description}`;
     let score = 0;
     const matched = [];
 
@@ -64,7 +63,6 @@
       if (name.includes(word)) weight += 4;
       if (subtitle.includes(word)) weight += 2;
       if (description.includes(word)) weight += 1;
-      if (curriculum.includes(word)) weight += 1;
       if (weight > 0) {
         score += weight;
         matched.push(word);
