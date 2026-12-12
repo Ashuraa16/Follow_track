@@ -361,7 +361,7 @@
     recommendations.replaceChildren();
     const heading = make("div", "learning-guide-recommendations-heading");
     heading.append(
-      make("span", "learning-guide-eyebrow", "MATCHED FROM YOUR CATALOGUE"),
+      make("span", "learning-guide-eyebrow", "MATCHED FROM THE SHARED TRACK LIBRARY"),
       make("h4", "", "Tracks that fit your goal")
     );
     recommendations.appendChild(heading);
