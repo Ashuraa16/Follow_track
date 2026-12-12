@@ -14,6 +14,7 @@
   let activeSuperAdminCount = 0;
   let eligibleSuccessors = [];
   let allActiveUsers = [];
+  const selectedUsers = new Map();
 
 
   function showMessage(message, kind = "info") {
@@ -266,11 +267,32 @@
     });
   }
 
+  function updateBulkSelectionUI() {
+    const countNode = document.querySelector("[data-selected-user-count]");
+    const deleteButton = document.querySelector("[data-bulk-delete-users]");
+    const selectVisible = document.querySelector("[data-select-visible-users]");
+    const visibleUsers = users.filter(user => user.user_id !== currentUserId);
+    const selectedVisible = visibleUsers.filter(user => selectedUsers.has(user.user_id)).length;
+
+    if (countNode) countNode.textContent = `${selectedUsers.size} selected`;
+    if (deleteButton) {
+      deleteButton.disabled = selectedUsers.size === 0;
+      deleteButton.textContent = selectedUsers.size
+        ? `Delete selected accounts (${selectedUsers.size})`
+        : "Delete selected accounts";
+    }
+    if (selectVisible) {
+      selectVisible.checked = visibleUsers.length > 0 && selectedVisible === visibleUsers.length;
+      selectVisible.indeterminate = selectedVisible > 0 && selectedVisible < visibleUsers.length;
+    }
+  }
+
   function renderUsers(items) {
     const list = document.querySelector("[data-users-table]");
     list.replaceChildren();
     if (!items.length) {
       setDirectoryMessage(list, "No accounts match these filters.");
+      updateBulkSelectionUI();
       return;
     }
 
@@ -283,11 +305,29 @@
       header.className = "admin-record-header";
       const identity = document.createElement("div");
       identity.className = "admin-record-identity";
+      identity.classList.add("admin-record-identity-with-select");
+      const selectorLabel = document.createElement("label");
+      selectorLabel.className = "admin-record-select";
+      selectorLabel.title = user.user_id === currentUserId
+        ? "Your current Super Admin account cannot be deleted."
+        : "Select this account for bulk deletion.";
+      const selector = document.createElement("input");
+      selector.type = "checkbox";
+      selector.dataset.selectUser = user.user_id;
+      selector.checked = selectedUsers.has(user.user_id);
+      selector.disabled = user.user_id === currentUserId;
+      selector.setAttribute("aria-label", `Select ${user.email || user.username || "account"} for bulk deletion`);
+      const selectorText = document.createElement("span");
+      selectorText.textContent = "Select";
+      selectorLabel.append(selector, selectorText);
+      const identityText = document.createElement("div");
+      identityText.className = "admin-record-identity-text";
       const name = document.createElement("strong");
       name.textContent = user.display_name || user.username || "Unnamed account";
       const email = document.createElement("small");
       email.textContent = user.email || user.user_id;
-      identity.append(name, email);
+      identityText.append(name, email);
+      identity.append(selectorLabel, identityText);
 
       const badges = document.createElement("div");
       badges.className = "admin-record-badges";
@@ -456,6 +496,7 @@
       card.append(header, meta, details);
       list.append(card);
     });
+    updateBulkSelectionUI();
   }
 
   async function loadUsers() {
@@ -825,6 +866,81 @@
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
     const saved = await submitForm(form, "admin_link_user_track", { p_user: String(values.get("user_id") || ""), p_track: String(values.get("track_id") || "") }, "Track assigned to user.");
     if (saved) { form.reset(); await Promise.all([loadUsers(), loadOverview()]); }
+  });
+
+  document.querySelector("[data-users-table]").addEventListener("change", event => {
+    const checkbox = event.target.closest("[data-select-user]");
+    if (!checkbox) return;
+    const user = users.find(item => item.user_id === checkbox.dataset.selectUser);
+    if (!user || user.user_id === currentUserId) {
+      checkbox.checked = false;
+      return;
+    }
+    if (checkbox.checked) {
+      selectedUsers.set(user.user_id, {
+        user_id: user.user_id,
+        email: user.email || "",
+        username: user.username || null
+      });
+    } else {
+      selectedUsers.delete(user.user_id);
+    }
+    updateBulkSelectionUI();
+  });
+
+  document.querySelector("[data-select-visible-users]").addEventListener("change", event => {
+    users.forEach(user => {
+      if (user.user_id === currentUserId) return;
+      if (event.currentTarget.checked) {
+        selectedUsers.set(user.user_id, {
+          user_id: user.user_id,
+          email: user.email || "",
+          username: user.username || null
+        });
+      } else {
+        selectedUsers.delete(user.user_id);
+      }
+    });
+    renderUsers(users);
+  });
+
+  document.querySelector("[data-bulk-delete-users]").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const targets = Array.from(selectedUsers.values());
+    if (!targets.length) return;
+
+    setButtonBusy(button, true, `Deleting ${targets.length} accounts…`);
+    clearMessage();
+    try {
+      const result = await authAction("delete_users_bulk", { targets });
+      const deleted = Array.isArray(result?.deleted) ? result.deleted : [];
+      const failed = Array.isArray(result?.failed) ? result.failed : [];
+      deleted.forEach(item => selectedUsers.delete(item.user_id));
+      const removedFileCount = deleted.reduce(
+        (sum, item) => sum + Number(item.storage_files_removed || 0), 0
+      );
+      if (failed.length) {
+        const failureText = failed.slice(0, 3)
+          .map(item => `${item.email}: ${item.error}`)
+          .join(" | ");
+        showMessage(
+          `Deleted ${deleted.length} of ${targets.length} selected accounts. ${failed.length} failed. ${failureText}`,
+          deleted.length ? "info" : "error"
+        );
+      } else {
+        showMessage(
+          `Deleted all ${deleted.length} selected accounts and removed ${removedFileCount} avatar file(s).`,
+          "success"
+        );
+      }
+      await Promise.all([loadUsers(), loadOverview(), loadActivity()]);
+    } catch (error) {
+      showRpcError("Bulk account deletion failed", error);
+      await loadUsers();
+    } finally {
+      setButtonBusy(button, false);
+      updateBulkSelectionUI();
+    }
   });
 
   document.querySelector("[data-users-table]").addEventListener("click", async event => {
