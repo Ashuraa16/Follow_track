@@ -747,6 +747,7 @@
   document.querySelector("[data-user-filters]").addEventListener("submit", event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    selectedUsers.clear();
     filters.users = { search: String(values.get("search") || "").trim(), status: String(values.get("status") || ""), role: String(values.get("role") || "") };
     pages.users = 0;
     void loadUsers();
