@@ -480,7 +480,10 @@
       recommendations.hidden = true;
       recommendations.replaceChildren();
     }
-    if (promptActions) promptActions.hidden = true;
+    if (promptActions) {
+      promptActions.hidden = true;
+      promptActions.classList.remove("is-generated");
+    }
     if (completeCard) completeCard.hidden = true;
     if (composer) composer.hidden = true;
     welcome.hidden = false;
