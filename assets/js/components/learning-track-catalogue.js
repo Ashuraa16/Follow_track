@@ -18,7 +18,9 @@
     java: ["java", "spring", "springboot", "spring-boot"],
     data: ["data", "analytics", "analysis", "sql", "visualization"],
     cloud: ["cloud", "aws", "azure", "gcp", "deployment", "deploy"],
-    mobile: ["mobile", "android", "ios", "flutter", "kotlin"]
+    mobile: ["mobile", "android", "ios", "flutter", "kotlin"],
+    interview: ["interview", "job", "hiring", "technical", "coding", "dsa", "data structures", "algorithms", "system design"],
+    exam: ["exam", "certification", "assessment", "test", "syllabus", "mock test", "practice questions", "upsc", "ssc", "gate", "cat", "jee", "neet"]
   };
 
   function tokens(value) {
@@ -69,13 +71,15 @@
 
     // Reward specific phrase overlap, while not ranking on "beginner" or "course".
     const compactGoal = String(profile?.goal || "").toLocaleLowerCase().trim();
-    if (compactGoal.length >= 5 && name.includes(compactGoal)) score += 8;
+    if (compactGoal.length >= 5 && catalogueText.includes(compactGoal)) score += 8;
+    if (/interview|job|placement|hiring/i.test(compactGoal) && /interview|career|job|placement|hiring|dsa|system design/i.test(catalogueText)) score += 5;
+    if (/exam|certification|test|competitive/i.test(compactGoal) && /exam|certification|test|assessment|practice|mock/i.test(catalogueText)) score += 5;
     if (levelWords.has("beginner") && /beginner|foundation|from scratch/i.test(catalogueText)) score += 1;
 
     return { ...track, score, matched_terms: [...new Set(matched)].slice(0, 6) };
   }
 
-  async function recommend(profile, limit = 3) {
+  async function recommend(profile, limit = 6) {
     if (!client) throw new Error("The track catalogue is unavailable. Refresh the page and try again.");
     const { data, error } = await client
       .from("learning_tracks")
@@ -83,14 +87,14 @@
       .eq("visibility", "public")
       .is("archived_at", null)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(250);
     if (error) throw error;
 
     return (data || [])
       .map(track => rankTrack(track, profile || {}))
       .filter(track => track.score >= 3)
       .sort((a, b) => b.score - a.score)
-      .slice(0, Math.max(1, Math.min(Number(limit) || 3, 5)));
+      .slice(0, Math.max(1, Math.min(Number(limit) || 6, 10)));
   }
 
   async function enroll(trackId) {

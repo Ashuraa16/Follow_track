@@ -5371,22 +5371,6 @@
       .learning-guide-step-count { font-size:8px; }
     }
 
-    .learning-guide-ai-option { margin:18px 0 15px; padding:14px; border:1px solid rgba(153,139,255,.28); border-radius:14px; background:linear-gradient(145deg,rgba(128,105,238,.12),rgba(52,161,167,.055)); box-shadow:inset 0 1px 0 rgba(255,255,255,.035); }
-    .learning-guide-ai-option-head { display:flex; align-items:center; gap:9px; }
-    .learning-guide-ai-spark { display:grid; place-items:center; width:31px; height:31px; flex:0 0 31px; border-radius:10px; color:#d9ceff; background:rgba(141,117,255,.18); }
-    .learning-guide-ai-option-head b { display:block; color:#f1edff; font-size:11px; }
-    .learning-guide-ai-option-head small { display:block; margin-top:3px; color:#9691aa; font-size:9px; }
-    .learning-guide-private-tag { margin-left:auto; padding:5px 7px; border:1px solid rgba(112,218,173,.22); border-radius:999px; color:#83dbb2; background:rgba(74,187,139,.08); font-size:8px; font-weight:850; letter-spacing:.7px; }
-    .learning-guide-ai-option>p { margin:10px 0; color:#aaa6bc; font-size:10px; line-height:1.55; }
-    .learning-guide-ai-facts { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
-    .learning-guide-ai-facts span { padding:5px 7px; border:1px solid rgba(255,255,255,.07); border-radius:7px; color:#bbb7cd; background:rgba(255,255,255,.025); font-size:8px; }
-    .learning-guide-ai-enable { min-height:37px; padding:8px 12px; font-size:10px; }
-    .learning-guide-ai-enable:disabled { cursor:wait; opacity:.65; }
-    .learning-guide-ai-load { margin-top:12px; }
-    .learning-guide-ai-load-track { overflow:hidden; height:5px; border-radius:999px; background:rgba(255,255,255,.09); }
-    .learning-guide-ai-load-track span { display:block; width:2%; height:100%; border-radius:inherit; background:linear-gradient(90deg,#8b78ee,#56c4b2); transition:width .25s ease; }
-    .learning-guide-ai-load>span { display:block; margin-top:7px; color:#bcb7d0; font-size:9px; line-height:1.45; }
-    .learning-guide-ai-note { color:#77788e !important; font-size:9px !important; }
     .learning-guide-quick-start { min-height:35px; padding:7px 11px; border-color:rgba(255,255,255,.1); font-size:9px; }
     .learning-guide-finish-now { min-height:34px; padding:7px 10px; font-size:9px; }
     .learning-guide-speech-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:9px; }
@@ -5402,9 +5386,6 @@
     .learning-guide-mode-label { display:inline-flex; align-items:center; gap:5px; margin-left:6px; padding:3px 6px; border:1px solid rgba(116,213,177,.2); border-radius:999px; color:#83dbb2; font-size:8px; letter-spacing:.4px; }
     @keyframes learningGuideTyping { 0%,60%,100% { opacity:.28; transform:translateY(0) } 30% { opacity:1; transform:translateY(-3px) } }
     @media(max-width:600px) {
-      .learning-guide-ai-option { margin:14px 0 12px; padding:12px; }
-      .learning-guide-ai-facts span { font-size:8px; }
-      .learning-guide-ai-enable { width:100%; }
       .learning-guide-quick-start { width:100%; }
       .learning-guide-speech-controls { gap:5px; }
     }
@@ -7592,7 +7573,7 @@
         <div>
           <div class="builder-eyebrow">FOLLOW TRACK</div>
           <h2 id="builderTitle">Create a learning track</h2>
-          <p>Tell Follow Track what you want to achieve. We’ll check your library first, then help you open a matching track or start a custom one.</p>
+          <p>Create a track, export your current syllabus, or import a validated file. The assistant checks the shared track library first, explains the next step, and keeps existing learner progress separate.</p>
         </div>
         <button class="builder-close" id="builderClose" aria-label="Close">×</button>
       </header>
@@ -7604,8 +7585,8 @@
         <div class="builder-pane active" id="builderBuild">
           <section class="simple-create learning-guide-create">
             <div class="simple-section-kicker">FOLLOW TRACK · LEARNING SETUP</div>
-            <h3>Start with the goal. We’ll find the right track.</h3>
-            <p>A focused guide asks about your goal, starting point and target outcome. It only helps with learning-track creation, checks the existing catalogue first, and finishes after six messages or five minutes.</p>
+            <h3>Tell me what you want to achieve.</h3>
+            <p>Chat naturally about a skill, career goal, job interview or exam. I’ll understand your starting point, search the published track library and recommend the closest matches before suggesting a custom track.</p>
 
             <div class="learning-guide-chat" id="learningGuideChat">
               <div class="learning-guide-topbar">
@@ -7625,28 +7606,7 @@
                   <div class="learning-guide-welcome-points">
                     <span>Type or speak</span><span>Use your own words</span><span>Edit answers anytime</span>
                   </div>
-                  <button class="builder-primary learning-guide-start learning-guide-quick-start" id="learningGuideStart" type="button">Start now — no model download <span aria-hidden="true">→</span></button>
-                  <div class="learning-guide-ai-option" id="learningGuideAIOption">
-                    <div class="learning-guide-ai-option-head">
-                      <span class="learning-guide-ai-spark" aria-hidden="true">✦</span>
-                      <div><b>Optional private AI enhancement</b><small>Runs locally on a compatible device</small></div>
-                      <span class="learning-guide-private-tag">NO API BILLING</span>
-                    </div>
-                    <p>The main guide works immediately without downloading a model. You can optionally enable a small open model for more natural follow-up wording; it runs on your device and does not use a paid AI API.</p>
-                    <div class="learning-guide-ai-facts">
-                      <span>Optional one-time model download</span>
-                      <span>About 945 MB estimated GPU memory</span>
-                      <span>Requires WebGPU · Apache 2.0 model</span>
-                    </div>
-                    <button class="builder-primary learning-guide-ai-enable" id="learningGuideEnableAI" type="button">
-                      <span id="learningGuideAIButtonLabel">Enable optional local AI</span><span aria-hidden="true">↗</span>
-                    </button>
-                    <div class="learning-guide-ai-load" id="learningGuideAILoad" hidden>
-                      <div class="learning-guide-ai-load-track"><span id="learningGuideAIProgressBar"></span></div>
-                      <span id="learningGuideAIStatus" role="status" aria-live="polite">Optional only. The instant guide does not wait for this download.</span>
-                    </div>
-                    <p class="learning-guide-ai-note">The optional model is downloaded from a public model host and then runs locally; typed conversation is not sent to an AI server. There is no per-message fee, but the download uses data and WebGPU-capable hardware. If it fails or takes too long, keep using the instant guide. Voice typing is handled by your browser and may use an online speech service unless on-device recognition is available.</p>
-                  </div>
+                  <button class="builder-primary learning-guide-start learning-guide-quick-start" id="learningGuideStart" type="button">Start chatting <span aria-hidden="true">→</span></button>
                   
                 </div>
               </div>
@@ -7715,7 +7675,7 @@
             <div class="conversation-prompt-actions" id="conversationPromptActions" hidden>
               <div class="prompt-action">
                 <div class="prompt-action-head">
-                  <div><b>Need a more detailed custom curriculum?</b><span>Copy this brief into an AI assistant you already use, then import the completed .learningquest or .json track file here. This optional step is separate from Follow Track.</span></div>
+                  <div><b>Need a more detailed custom curriculum?</b><span>Copy this brief into an AI assistant you already use, then import the completed .learningquest or .json track file here. Follow Track will check its shared library first. If nothing fits, use this prompt with any AI assistant you already have access to.</span></div>
                   <span class="prompt-live-pill" id="promptLivePill">Up to date</span>
                 </div>
                 <button class="builder-primary simple-copy" id="copySimplePrompt" type="button"><span
@@ -7730,9 +7690,9 @@
               <div class="prompt-next">
                 <div class="prompt-next-title">CUSTOM TRACK WORKFLOW</div>
                 <div class="prompt-steps">
-                  <div><i>1</i><span>Copy the brief into an AI assistant you already have access to</span></div>
-                  <div><i>2</i><span>Ask it to return a valid .learningquest or JSON track file</span></div>
-                  <div><i>3</i><span>Import the file into Follow Track</span></div>
+                  <div><i>1</i><span>Copy the generated prompt and paste it into any AI assistant</span></div>
+                  <div><i>2</i><span>Ask it to create and download a .followtrack or .json file</span></div>
+                  <div><i>3</i><span>Open Import a file, choose the downloaded file, and review validation</span></div>
                 </div>
               </div>
             </div>
@@ -7750,7 +7710,7 @@
             </div>
             <button class="builder-secondary" id="downloadProgress">↓ Back up progress</button>
           </div>
-          <div class="simple-footnote">Your learning data stays on this device unless you export a file.</div>
+          <div class="simple-footnote">Your track and progress are saved to your Follow Track account. Export a file when you need a portable backup.</div>
 
           <div class="legacy-builder-controls" aria-hidden="true">
             <input id="builderName"><input id="builderSubtitle"><input id="builderDescription">
@@ -7766,10 +7726,8 @@
         </div>
         <div class="builder-pane" id="builderImport">
           <div class="local-data-note" role="note"><span class="local-data-note-icon">ⓘ</span>
-            <div><b>Your progress is saved in this browser only</b>
-              <p>Follow Track auto-saves your track and progress to this browser. It will still be here after a
-                refresh, but it will not automatically appear in another browser, browser profile or device. To move
-                your progress, use <strong>Export → Back up progress</strong> and import that backup there.</p>
+            <div><b>Your account data stays synced with Follow Track</b>
+              <p>Importing a track adds it to your signed-in library. It does not replace your existing tracks or erase their progress. Use a progress backup only when you intentionally want to restore a separate progress snapshot.</p>
             </div>
           </div>
           <div class="import-intro">
@@ -7887,6 +7845,7 @@
   <script>
     let activeTrackId = null;
     let availableTracks = [];
+    let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
     let shareLoadError = null;
     let shareTrackId = null;
@@ -8561,7 +8520,7 @@
         toast("Sharing details could not load. Try again.");
       }
       syncShareHeader();
-      if (!$("trackHomePage").hidden) renderTrackHome(availableTracks);
+      renderTrackHome(availableTracks);
       if (shareTrackId && !$("shareControls").hidden) {
         syncShareControls();
         if (shareLoadError) $("shareStatus").textContent = "Sharing status could not be refreshed.";
@@ -8902,6 +8861,20 @@
         ? "Your tracks and progress are saved to your account. Archived tracks are hidden."
         : "Sign in to save tracks and progress to your account.";
     }
+    async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (!expectedUserId || !supabaseClient || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      const { data, error } = await supabaseClient
+        .from("user_tracks")
+        .select("track_id, role, archived_at, track:learning_tracks!inner(*)")
+        .eq("user_id", expectedUserId)
+        .order("enrolled_at");
+      if (error) throw error;
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      availableTracks = (data || []).filter(row => row && !row.archived_at);
+      renderTrackHome(availableTracks);
+      syncTrackActions();
+      return true;
+    }
     function openTrackHome() {
       if (!authUser) {
         showAuthOverlay();
@@ -8910,6 +8883,10 @@
       renderTrackHome(availableTracks);
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
+      void refreshAvailableTracks().catch(error => {
+        console.error("Could not refresh the assigned track list:", error);
+        $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
+      });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
     function closeTrackHome() {
@@ -9047,43 +9024,17 @@
           tasks: ["Create a final self-assessment and a next-step learning plan."]
         }
       ];
-      let modules = starterModules;
-      let usedLocalAI = false;
-      const localAgent = window.FollowTrackLocalAgent;
-      if (localAgent?.isReady?.() && typeof localAgent.generateTrackModules === "function") {
-        let timeoutId;
-        try {
-          const generated = await Promise.race([
-            localAgent.generateTrackModules({ goal, level, mainGoal: outcome }),
-            new Promise((_, reject) => {
-              timeoutId = window.setTimeout(
-                () => reject(new Error("Local AI drafting reached its 8-second limit. Saving the instant starter instead.")),
-                8000
-              );
-            })
-          ]);
-          if (Array.isArray(generated) && generated.length >= 3) {
-            modules = generated;
-            usedLocalAI = true;
-          }
-        } catch (error) {
-          console.info("Using the instant starter structure instead of optional local AI:", error);
-        } finally {
-          if (timeoutId) window.clearTimeout(timeoutId);
-        }
-      }
+      const modules = starterModules;
       const pack = {
         format: "learning-quest-content",
         schemaVersion: 1,
         track: {
           ownerName,
           name: subject + " — Custom Starter",
-          subtitle: usedLocalAI ? "Optional local AI draft · review and edit" : "Editable starter structure · 5 modules",
+          subtitle: "Editable starter structure · 5 modules",
           description: "Created from your Follow Track brief. Starting point: " + level +
             ". Target outcome: " + outcome +
-            (usedLocalAI
-              ? ". Module suggestions were drafted by the optional on-device model. Review the curriculum before relying on it."
-              : ". This quick starter structure was created without an AI service; expand its topics and practice tasks as you learn.")
+            ". This editable starter structure is created instantly without a model download or external AI service. Expand its topics and practice tasks as you learn."
         },
         modules,
         coding: [],
@@ -9100,7 +9051,7 @@
       renderSession();
       closeTrackHome();
       closeBuilder();
-      toast(usedLocalAI ? "Local AI draft saved — review your track" : "Custom starter track created");
+      toast("Custom starter track created");
       openTrackEditor();
       return trackId;
     }
@@ -9171,6 +9122,14 @@
     });
     window.addEventListener("resize", positionSharePanel, { passive: true });
     $("trackHomeSearch").addEventListener("input", () => renderTrackHome());
+    window.addEventListener("focus", () => {
+      if (authUser) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && authUser) {
+        void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
+      }
+    });
     $("createQuest").addEventListener("click", createBlankQuest);
     $("importQuest").addEventListener("click", () => openBuilder("import"));
     $("returnToTrack").addEventListener("click", closeTrackHome);
@@ -9334,7 +9293,36 @@
       setAuthLifecycleState("ready");
       return true;
     }
+    function stopUserTracksRealtime() {
+      if (!userTracksRealtimeChannel || !supabaseClient) return;
+      const channel = userTracksRealtimeChannel;
+      userTracksRealtimeChannel = null;
+      void supabaseClient.removeChannel(channel);
+    }
+    function subscribeToUserTrackChanges(userId, generation) {
+      stopUserTracksRealtime();
+      if (!supabaseClient || !userId) return;
+      userTracksRealtimeChannel = supabaseClient
+        .channel("follow-track-user-library-" + userId)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "user_tracks",
+          filter: "user_id=eq." + userId
+        }, () => {
+          if (!isCurrentAuthGeneration(userId, generation)) return;
+          void refreshAvailableTracks(userId, generation).catch(error => {
+            console.error("Could not refresh assigned tracks after a database change:", error);
+          });
+        })
+        .subscribe(status => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.warn("Live track assignment updates are unavailable; the library will refresh when opened.");
+          }
+        });
+    }
     function resetUserScopedAppState() {
+      stopUserTracksRealtime();
       closeShareControls(false, true);
       authUser = null;
       authProfile = null;
@@ -9507,6 +9495,7 @@
           $("authDescription").textContent = "Your sign-in is valid. We are checking your Follow Track profile.";
           authProfile = await getCurrentProfile(sessionUserId);
           if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
+          subscribeToUserTrackChanges(sessionUserId, generation);
 
           profileDisplayName = authProfile.display_name || profileDisplayName;
           profileAvatarUrl = authProfile.avatar_url || "";
@@ -11576,7 +11565,13 @@
     function closeBuilder() { builderOverlay.classList.remove("open"); builderOverlay.setAttribute("aria-hidden", "true"); document.body.style.overflow = "" }
     function switchBuilderTab(tab) {
       document.querySelectorAll(".builder-tab").forEach(b => b.classList.toggle("active", b.dataset.builderTab === tab));
-      $("builderBuild").classList.toggle("active", tab === "build"); $("builderImport").classList.toggle("active", tab === "import");
+      $("builderBuild").classList.toggle("active", tab === "build");
+      $("builderImport").classList.toggle("active", tab === "import");
+      $("builderTitle").textContent = tab === "import" ? "Import a learning track" : "Create or export a learning track";
+      const description = document.querySelector(".builder-head p");
+      if (description) description.textContent = tab === "import"
+        ? "Choose a Follow Track file. We’ll validate it before adding it to your account, without replacing your existing tracks or progress."
+        : "Chat with Follow Track to find a suitable path or create a custom one. Export a track or progress backup whenever you need a portable copy.";
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
@@ -11823,7 +11818,7 @@ STAGE 8 — FINAL RESPONSE AND FILE DELIVERY
 QUALITY STANDARD
 Act like a careful senior curriculum architect, not a prompt-to-outline generator. Ask when a decision changes the result; infer when the choice is low-risk; state assumptions; build a coherent learning experience; validate the import file; and deliver a useful artifact. The learner's short input is a starting point, not a limitation on the quality of the result.`;
     }
-    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText });
+    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
     $("export").addEventListener("click", () => openBuilder("build"));
     $("import").addEventListener("click", () => openBuilder("import"));
     $("builderClose").addEventListener("click", closeBuilder);
@@ -11849,6 +11844,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       return ["simpleTrackIdea", "simpleLevel", "simpleGoal", "simpleLearnerName", "simpleRewardPreference"].map(id => $(id)?.value ?? "").join("\u241f");
     }
     function resetPromptCopyState(message = "Ready to copy") {
+      lastCopiedPrompt = "";
       const button = $("copySimplePrompt"), label = $("copyButtonText"), icon = $("copyButtonIcon"), status = $("copyStatus"), pill = $("promptLivePill");
       if (!button || !label || !icon || !status) return;
       button.classList.remove("copied"); label.textContent = "Copy prompt"; icon.textContent = "⧉";
@@ -12469,7 +12465,6 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
   </script>
-  <script src="../../assets/js/components/learning-track-local-agent.js"></script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
   <script src="../../assets/js/components/learning-track-conversation.js"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
