@@ -102,6 +102,11 @@
         </form>
         <div class="admin-panel admin-directory-panel">
           <div class="admin-panel-heading"><div><h3>Accounts</h3><p data-users-count>Loading accounts…</p></div></div>
+          <div class="admin-bulk-toolbar" data-bulk-user-toolbar>
+            <label class="admin-select-visible"><input type="checkbox" data-select-visible-users> <span>Select visible users</span></label>
+            <span class="admin-bulk-count" data-selected-user-count>0 selected</span>
+            <button type="button" class="admin-button admin-danger" data-bulk-delete-users disabled>Delete selected accounts</button>
+          </div>
           <div class="admin-directory-list" data-users-table aria-live="polite"><p class="admin-empty-state">Loading accounts…</p></div>
           <div class="admin-pagination"><button type="button" class="admin-button secondary" data-users-prev>Previous</button><span data-users-page>Page 1</span><button type="button" class="admin-button secondary" data-users-next>Next</button></div>
         </div>
