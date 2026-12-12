@@ -7626,27 +7626,6 @@
                     <span>Type or speak</span><span>Use your own words</span><span>Edit answers anytime</span>
                   </div>
                   <button class="builder-primary learning-guide-start learning-guide-quick-start" id="learningGuideStart" type="button">Start now — no model download <span aria-hidden="true">→</span></button>
-                  <div class="learning-guide-ai-option" id="learningGuideAIOption">
-                    <div class="learning-guide-ai-option-head">
-                      <span class="learning-guide-ai-spark" aria-hidden="true">✦</span>
-                      <div><b>Optional private AI enhancement</b><small>Runs locally on a compatible device</small></div>
-                      <span class="learning-guide-private-tag">NO API BILLING</span>
-                    </div>
-                    <p>The main guide works immediately without downloading a model. You can optionally enable a small open model for more natural follow-up wording; it runs on your device and does not use a paid AI API.</p>
-                    <div class="learning-guide-ai-facts">
-                      <span>Optional one-time model download</span>
-                      <span>About 945 MB estimated GPU memory</span>
-                      <span>Requires WebGPU · Apache 2.0 model</span>
-                    </div>
-                    <button class="builder-primary learning-guide-ai-enable" id="learningGuideEnableAI" type="button">
-                      <span id="learningGuideAIButtonLabel">Enable optional local AI</span><span aria-hidden="true">↗</span>
-                    </button>
-                    <div class="learning-guide-ai-load" id="learningGuideAILoad" hidden>
-                      <div class="learning-guide-ai-load-track"><span id="learningGuideAIProgressBar"></span></div>
-                      <span id="learningGuideAIStatus" role="status" aria-live="polite">Optional only. The instant guide does not wait for this download.</span>
-                    </div>
-                    <p class="learning-guide-ai-note">The optional model is downloaded from a public model host and then runs locally; typed conversation is not sent to an AI server. There is no per-message fee, but the download uses data and WebGPU-capable hardware. If it fails or takes too long, keep using the instant guide. Voice typing is handled by your browser and may use an online speech service unless on-device recognition is available.</p>
-                  </div>
                   
                 </div>
               </div>
@@ -7887,6 +7866,7 @@
   <script>
     let activeTrackId = null;
     let availableTracks = [];
+    let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
     let shareLoadError = null;
     let shareTrackId = null;
@@ -8902,6 +8882,20 @@
         ? "Your tracks and progress are saved to your account. Archived tracks are hidden."
         : "Sign in to save tracks and progress to your account.";
     }
+    async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (!expectedUserId || !supabaseClient || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      const { data, error } = await supabaseClient
+        .from("user_tracks")
+        .select("track_id, role, archived_at, track:learning_tracks!inner(*)")
+        .eq("user_id", expectedUserId)
+        .order("enrolled_at");
+      if (error) throw error;
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      availableTracks = (data || []).filter(row => row && !row.archived_at);
+      if (!$("trackHomePage").hidden) renderTrackHome(availableTracks);
+      syncTrackActions();
+      return true;
+    }
     function openTrackHome() {
       if (!authUser) {
         showAuthOverlay();
@@ -8910,6 +8904,10 @@
       renderTrackHome(availableTracks);
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
+      void refreshAvailableTracks().catch(error => {
+        console.error("Could not refresh the assigned track list:", error);
+        $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
+      });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
     function closeTrackHome() {
@@ -9047,43 +9045,17 @@
           tasks: ["Create a final self-assessment and a next-step learning plan."]
         }
       ];
-      let modules = starterModules;
-      let usedLocalAI = false;
-      const localAgent = window.FollowTrackLocalAgent;
-      if (localAgent?.isReady?.() && typeof localAgent.generateTrackModules === "function") {
-        let timeoutId;
-        try {
-          const generated = await Promise.race([
-            localAgent.generateTrackModules({ goal, level, mainGoal: outcome }),
-            new Promise((_, reject) => {
-              timeoutId = window.setTimeout(
-                () => reject(new Error("Local AI drafting reached its 8-second limit. Saving the instant starter instead.")),
-                8000
-              );
-            })
-          ]);
-          if (Array.isArray(generated) && generated.length >= 3) {
-            modules = generated;
-            usedLocalAI = true;
-          }
-        } catch (error) {
-          console.info("Using the instant starter structure instead of optional local AI:", error);
-        } finally {
-          if (timeoutId) window.clearTimeout(timeoutId);
-        }
-      }
+      const modules = starterModules;
       const pack = {
         format: "learning-quest-content",
         schemaVersion: 1,
         track: {
           ownerName,
           name: subject + " — Custom Starter",
-          subtitle: usedLocalAI ? "Optional local AI draft · review and edit" : "Editable starter structure · 5 modules",
+          subtitle: "Editable starter structure · 5 modules",
           description: "Created from your Follow Track brief. Starting point: " + level +
             ". Target outcome: " + outcome +
-            (usedLocalAI
-              ? ". Module suggestions were drafted by the optional on-device model. Review the curriculum before relying on it."
-              : ". This quick starter structure was created without an AI service; expand its topics and practice tasks as you learn.")
+            ". This editable starter structure is created instantly without a model download or external AI service. Expand its topics and practice tasks as you learn."
         },
         modules,
         coding: [],
@@ -9100,7 +9072,7 @@
       renderSession();
       closeTrackHome();
       closeBuilder();
-      toast(usedLocalAI ? "Local AI draft saved — review your track" : "Custom starter track created");
+      toast("Custom starter track created");
       openTrackEditor();
       return trackId;
     }
@@ -9334,7 +9306,36 @@
       setAuthLifecycleState("ready");
       return true;
     }
+    function stopUserTracksRealtime() {
+      if (!userTracksRealtimeChannel || !supabaseClient) return;
+      const channel = userTracksRealtimeChannel;
+      userTracksRealtimeChannel = null;
+      void supabaseClient.removeChannel(channel);
+    }
+    function subscribeToUserTrackChanges(userId, generation) {
+      stopUserTracksRealtime();
+      if (!supabaseClient || !userId) return;
+      userTracksRealtimeChannel = supabaseClient
+        .channel("follow-track-user-library-" + userId)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "user_tracks",
+          filter: "user_id=eq." + userId
+        }, () => {
+          if (!isCurrentAuthGeneration(userId, generation)) return;
+          void refreshAvailableTracks(userId, generation).catch(error => {
+            console.error("Could not refresh assigned tracks after a database change:", error);
+          });
+        })
+        .subscribe(status => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.warn("Live track assignment updates are unavailable; the library will refresh when opened.");
+          }
+        });
+    }
     function resetUserScopedAppState() {
+      stopUserTracksRealtime();
       closeShareControls(false, true);
       authUser = null;
       authProfile = null;
@@ -9507,6 +9508,7 @@
           $("authDescription").textContent = "Your sign-in is valid. We are checking your Follow Track profile.";
           authProfile = await getCurrentProfile(sessionUserId);
           if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
+          subscribeToUserTrackChanges(sessionUserId, generation);
 
           profileDisplayName = authProfile.display_name || profileDisplayName;
           profileAvatarUrl = authProfile.avatar_url || "";
@@ -12469,7 +12471,6 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
   </script>
-  <script src="../../assets/js/components/learning-track-local-agent.js"></script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
   <script src="../../assets/js/components/learning-track-conversation.js"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
