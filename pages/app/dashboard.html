@@ -8967,7 +8967,7 @@
 
     function titleFromLearningGoal(goal) {
       let subject = String(goal || "My learning goal")
-        .replace(/^(i want to|i would like to|i'd like to|my goal is to|i want)\\s+/i, "")
+        .replace(/^(i want to|i would like to|i'd like to|my goal is to|i want)\s+/i, "")
         .replace(/[.!?]+$/, "")
         .trim();
       subject = subject.charAt(0).toLocaleUpperCase() + subject.slice(1);
