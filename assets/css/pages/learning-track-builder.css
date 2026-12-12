@@ -206,81 +206,6 @@
   font-size: 9px;
   font-weight: 650;
 }
-#builderOverlay .learning-guide-ai-option {
-  max-width: 740px;
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid rgba(122, 145, 173, .2);
-  border-radius: 13px;
-  background: rgba(9, 15, 25, .76);
-}
-#builderOverlay .learning-guide-ai-option-head {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-#builderOverlay .learning-guide-ai-spark {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: rgba(123, 105, 221, .16);
-  color: #c0b4ff;
-}
-#builderOverlay .learning-guide-ai-option-head b {
-  display: block;
-  color: #e5eafa;
-  font-size: 10px;
-}
-#builderOverlay .learning-guide-ai-option-head small {
-  display: block;
-  margin-top: 3px;
-  color: #8e9db2;
-  font-size: 9px;
-}
-#builderOverlay .learning-guide-private-tag {
-  margin-left: auto;
-  padding: 5px 8px;
-  border: 1px solid rgba(114, 217, 177, .23);
-  border-radius: 999px;
-  background: rgba(74, 181, 139, .08);
-  color: #8ae0bd;
-  font-size: 8px;
-  font-weight: 850;
-  letter-spacing: .08em;
-  white-space: nowrap;
-}
-#builderOverlay .learning-guide-ai-option > p {
-  margin: 10px 0;
-  color: #9baabe;
-  font-size: 10px;
-  line-height: 1.55;
-}
-#builderOverlay .learning-guide-ai-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 10px 0;
-}
-#builderOverlay .learning-guide-ai-facts span {
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: #172335;
-  color: #b5c1d2;
-  font-size: 8px;
-}
-#builderOverlay .learning-guide-ai-enable {
-  min-height: 36px;
-  padding: 8px 12px;
-  font-size: 10px;
-}
-#builderOverlay .learning-guide-ai-note {
-  max-width: 660px;
-  margin-bottom: 0 !important;
-  color: #7f8da1 !important;
-  font-size: 9px !important;
-}
 #builderOverlay .learning-guide-start {
   margin-top: 14px;
   min-height: 44px;
@@ -713,4 +638,249 @@
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+/* Chat-first learning assistant refresh */
+#builderOverlay.builder-overlay {
+  background: radial-gradient(ellipse at 18% 10%, rgba(99, 86, 226, .18), transparent 42%),
+              rgba(3, 6, 14, .88) !important;
+  backdrop-filter: blur(16px);
+}
+#builderOverlay .builder-modal {
+  width: min(1080px, 100%) !important;
+  max-height: min(94dvh, 1000px) !important;
+  border: 1px solid rgba(133, 151, 190, .28) !important;
+  border-radius: 26px !important;
+  background: linear-gradient(155deg, #111a2b 0%, #0a111e 65%, #10192a 100%) !important;
+  box-shadow: 0 34px 110px rgba(0, 0, 0, .72), 0 0 70px rgba(113, 91, 255, .09) !important;
+}
+#builderOverlay .builder-head {
+  background:
+    radial-gradient(ellipse at 5% 0%, rgba(128, 99, 255, .2), transparent 55%),
+    radial-gradient(ellipse at 95% 80%, rgba(47, 190, 205, .12), transparent 48%),
+    rgba(15, 23, 38, .96) !important;
+}
+#builderOverlay .builder-eyebrow,
+#builderOverlay .learning-guide-create > .simple-section-kicker {
+  color: #b4a8ff !important;
+  letter-spacing: .16em;
+}
+#builderOverlay .builder-tabs {
+  background: #0d1625 !important;
+}
+#builderOverlay .builder-tab {
+  border: 1px solid rgba(133, 151, 190, .12);
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+#builderOverlay .builder-tab.active {
+  border-color: rgba(153, 132, 255, .5);
+  background: linear-gradient(135deg, rgba(128, 103, 255, .22), rgba(45, 175, 192, .12));
+  color: #f0edff;
+  box-shadow: inset 0 0 0 1px rgba(153, 132, 255, .08);
+}
+#builderOverlay .learning-guide-create > p {
+  max-width: 850px;
+  font-size: 12px;
+}
+#builderOverlay .learning-guide-chat {
+  border: 1px solid rgba(120, 145, 188, .28) !important;
+  border-radius: 20px !important;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(100, 83, 216, .11), transparent 50%),
+    linear-gradient(160deg, #101a2b, #0a111d 78%) !important;
+  box-shadow: 0 18px 55px rgba(0, 0, 0, .34), inset 0 1px 0 rgba(255,255,255,.025);
+}
+#builderOverlay .learning-guide-topbar {
+  min-height: 68px;
+  padding: 14px 18px !important;
+  background: linear-gradient(90deg, rgba(91, 75, 178, .2), rgba(27, 153, 169, .08) 65%, rgba(17, 27, 44, .92));
+}
+#builderOverlay .learning-guide-agent-avatar {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  border-radius: 14px;
+  border: 1px solid rgba(172, 155, 255, .55);
+  background: linear-gradient(145deg, #7864ed, #267e99 85%);
+  box-shadow: 0 7px 24px rgba(92, 93, 222, .28);
+}
+#builderOverlay .learning-guide-agent-brand b { font-size: 12px; }
+#builderOverlay .learning-guide-agent-brand small { font-size: 10px; }
+#builderOverlay .learning-guide-agent-brand small i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #56d6ad;
+  box-shadow: 0 0 10px rgba(86, 214, 173, .6);
+}
+#builderOverlay .learning-guide-welcome {
+  padding: clamp(24px, 4vw, 38px) !important;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(132, 106, 255, .18), transparent 55%),
+    radial-gradient(ellipse at 95% 80%, rgba(49, 190, 203, .12), transparent 45%);
+}
+#builderOverlay .learning-guide-welcome-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(125, 103, 255, .25), rgba(40, 178, 195, .16));
+  color: #d7d0ff;
+  box-shadow: 0 8px 28px rgba(102, 90, 225, .14);
+}
+#builderOverlay .learning-guide-welcome-copy h4 {
+  font-size: clamp(21px, 3vw, 29px);
+}
+#builderOverlay .learning-guide-welcome-copy > p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+#builderOverlay .learning-guide-start {
+  min-height: 46px;
+  padding: 12px 19px;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #7765ed, #428eb4) !important;
+  box-shadow: 0 9px 25px rgba(95, 101, 224, .22);
+}
+#builderOverlay .learning-guide-session {
+  min-height: 520px;
+  grid-template-rows: auto minmax(250px, 1fr) auto;
+}
+#builderOverlay .learning-guide-thread {
+  min-height: 260px;
+  max-height: min(48dvh, 540px);
+  gap: 17px;
+  padding: 22px clamp(14px, 3vw, 30px);
+  scroll-behavior: smooth;
+}
+#builderOverlay .learning-guide-message {
+  gap: 10px;
+  max-width: min(88%, 760px);
+  animation: ft-chat-in .22s ease both;
+}
+#builderOverlay .learning-guide-message-avatar {
+  width: 31px;
+  height: 31px;
+  flex-basis: 31px;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #6756c7, #1f8396);
+  border-color: rgba(163, 147, 255, .5);
+  color: #fff;
+}
+#builderOverlay .learning-guide-message-bubble {
+  padding: 13px 16px;
+  border: 1px solid rgba(124, 147, 183, .25);
+  border-radius: 16px 16px 16px 5px;
+  background: linear-gradient(145deg, rgba(29, 43, 65, .98), rgba(17, 28, 44, .98));
+  box-shadow: 0 7px 22px rgba(0, 0, 0, .14);
+}
+#builderOverlay .learning-guide-message.is-user .learning-guide-message-bubble {
+  border-color: rgba(148, 130, 255, .38);
+  border-radius: 16px 16px 5px 16px;
+  background: linear-gradient(135deg, rgba(99, 76, 193, .56), rgba(37, 101, 133, .48));
+}
+#builderOverlay .learning-guide-message-label {
+  color: #b8aaff;
+  font-size: 9px;
+}
+#builderOverlay .learning-guide-message.is-user .learning-guide-message-label { color: #c6d7f4; }
+#builderOverlay .learning-guide-answer,
+#builderOverlay .learning-guide-help {
+  font-size: 12px;
+  line-height: 1.72;
+}
+#builderOverlay .learning-guide-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #b8c6dc;
+  font-size: 11px;
+}
+#builderOverlay .learning-guide-typing::after {
+  content: "•••";
+  color: #a99bff;
+  letter-spacing: 3px;
+  animation: ft-typing 1s steps(3, end) infinite;
+}
+#builderOverlay .learning-guide-composer {
+  padding: 16px 18px 14px !important;
+  background: rgba(12, 20, 33, .98);
+}
+#builderOverlay .learning-guide-composer textarea {
+  min-height: 86px;
+  border-radius: 14px;
+  border-color: rgba(124, 147, 183, .32);
+  background: #080f1b;
+  font-size: 13px;
+}
+#builderOverlay .learning-guide-send {
+  min-width: 124px;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #7765ed, #347f9e) !important;
+}
+#builderOverlay .conversation-prompt-actions {
+  border-color: rgba(110, 205, 174, .3);
+  background: linear-gradient(145deg, rgba(18, 42, 44, .72), rgba(13, 21, 34, .98));
+}
+#builderOverlay .conversation-prompt-actions.is-generated {
+  animation: ft-prompt-reveal .45s ease both;
+  box-shadow: 0 0 0 1px rgba(104, 218, 176, .06), 0 14px 38px rgba(24, 150, 125, .08);
+}
+#builderOverlay .prompt-live-pill {
+  border-color: rgba(91, 218, 172, .28);
+  background: rgba(60, 180, 140, .12);
+  color: #9ce9ca;
+}
+#builderOverlay .simple-copy {
+  min-height: 43px;
+  border-radius: 11px;
+  background: linear-gradient(105deg, #6558d8, #278ca1) !important;
+}
+#builderOverlay .copy-status { display: block; margin-top: 8px; color: #a5b5c9; font-size: 10px; }
+#builderOverlay .copy-status.is-copied { color: #8fe3bf; }
+#builderOverlay .learning-guide-prompt-preview[open] {
+  padding: 11px;
+  border: 1px solid rgba(126, 150, 190, .22);
+  border-radius: 11px;
+  background: rgba(5, 11, 20, .55);
+}
+#builderOverlay .learning-guide-recommendation-card {
+  border-color: rgba(113, 149, 192, .3);
+  background: linear-gradient(145deg, rgba(24, 39, 60, .98), rgba(15, 25, 40, .98));
+}
+#builderOverlay .learning-guide-recommendation-card h5 { font-size: 14px; }
+#builderOverlay .learning-guide-recommendation-card p { font-size: 11px; }
+#builderOverlay .learning-guide-enroll {
+  border-radius: 10px;
+  background: linear-gradient(105deg, #6558d8, #278ca1) !important;
+}
+#builderOverlay .import-drop {
+  border-color: rgba(139, 157, 197, .35);
+  border-radius: 17px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(109, 92, 220, .12), transparent 68%), rgba(12, 20, 33, .8);
+}
+#builderOverlay .builder-validation {
+  border-radius: 14px;
+}
+@keyframes ft-chat-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ft-typing {
+  0%, 20% { opacity: .25; }
+  60% { opacity: 1; }
+  100% { opacity: .35; }
+}
+@keyframes ft-prompt-reveal {
+  from { opacity: 0; transform: translateY(12px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 680px) {
+  #builderOverlay .builder-modal { border-radius: 0 !important; }
+  #builderOverlay .learning-guide-session { min-height: 0; grid-template-rows: auto minmax(240px, 1fr) auto; }
+  #builderOverlay .learning-guide-thread { max-height: 42dvh; }
+  #builderOverlay .learning-guide-message { max-width: 98%; }
+  #builderOverlay .learning-guide-welcome { padding: 22px 16px !important; }
 }
