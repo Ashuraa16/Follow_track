@@ -92,31 +92,8 @@
       .limit(250);
     if (error) throw error;
 
-    const tracks = data || [];
-    const ids = tracks.map(track => track.id).filter(Boolean);
-    const curriculumByTrack = new Map();
-    if (ids.length) {
-      // Search the published curriculum as well as the track title/description.
-      // If a deployment has stricter read policies on curriculum tables, the
-      // public metadata search remains available as a safe fallback.
-      const [modulesResult, topicsResult] = await Promise.all([
-        client.from("track_modules").select("track_id,title").in("track_id", ids),
-        client.from("track_topics").select("track_id,title").in("track_id", ids)
-      ]);
-      if (!modulesResult.error) {
-        (modulesResult.data || []).forEach(row => {
-          curriculumByTrack.set(row.track_id, [curriculumByTrack.get(row.track_id) || "", row.title || ""].join(" "));
-        });
-      }
-      if (!topicsResult.error) {
-        (topicsResult.data || []).forEach(row => {
-          curriculumByTrack.set(row.track_id, [curriculumByTrack.get(row.track_id) || "", row.title || ""].join(" "));
-        });
-      }
-    }
-
-    return tracks
-      .map(track => rankTrack({ ...track, catalogue_text: curriculumByTrack.get(track.id) || "" }, profile || {}))
+    return (data || [])
+      .map(track => rankTrack(track, profile || {}))
       .filter(track => track.score >= 3)
       .sort((a, b) => b.score - a.score)
       .slice(0, Math.max(1, Math.min(Number(limit) || 6, 10)));
