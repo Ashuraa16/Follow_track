@@ -802,12 +802,17 @@ async function repairUserProfile(
     { p_user: body.target_user },
   );
   if (error) throw error;
-  await recordAuthAction(
-    context.callerClient,
-    "user_profile_repaired",
-    body.target_user,
-    {},
-  );
+  const { error: auditError } = await context.serviceClient
+    .from("admin_audit_logs")
+    .insert({
+      actor_id: context.caller.id,
+      action: "user_profile_repaired",
+      target_user_id: body.target_user,
+      target_type: "user",
+      target_id: body.target_user,
+      metadata: { source: "admin-auth" },
+    });
+  if (auditError) throw auditError;
   return data;
 }
 
