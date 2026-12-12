@@ -8971,6 +8971,9 @@
         .replace(/^(i want to|i would like to|i'd like to|my goal is to|i want)\s+/i, "")
         .replace(/[.!?]+$/, "")
         .trim();
+      subject = subject
+        .replace(/^(become|be|learn|study|master)\s+/i, "")
+        .replace(/^(a|an|the)\s+/i, "");
       subject = subject.charAt(0).toLocaleUpperCase() + subject.slice(1);
       if (subject.length > 62) subject = subject.slice(0, 59).trimEnd() + "…";
       return subject || "My learning goal";
