@@ -4,15 +4,14 @@
   const textarea = document.getElementById("simpleTrackIdea");
   const button = document.getElementById("learningGoalVoiceButton");
   const buttonText = document.getElementById("learningGoalVoiceButtonText");
-  const languageSelect = document.getElementById("learningGoalVoiceLanguage");
   const status = document.getElementById("learningGoalVoiceStatus");
-  if (!textarea || !button || !buttonText || !languageSelect || !status) return;
+  if (!textarea || !button || !buttonText || !status) return;
 
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition) {
     button.disabled = true;
     button.title = "Live speech recognition is not supported in this browser.";
-    status.textContent = "Live voice typing is not supported in this browser. Use your device keyboard's microphone or type your goal.";
+    status.textContent = "Live English voice typing is not supported in this browser. Use your device keyboard's microphone or type your goal.";
     return;
   }
 
@@ -33,7 +32,6 @@
     button.setAttribute("aria-pressed", String(active));
     button.setAttribute("aria-label", active ? "Stop voice typing" : "Start voice typing");
     buttonText.textContent = active ? "Stop" : "Speak";
-    languageSelect.disabled = active;
   }
 
   function setStatus(message, kind) {
@@ -66,8 +64,8 @@
       "audio-capture": "No microphone was detected. Check your device's microphone connection and permissions.",
       "no-speech": "No speech was detected. Tap Speak and try again.",
       "network": "The browser speech service could not connect. Check your internet connection and try again.",
-      "language-not-supported": "That speech language is not supported by this browser. Choose another language.",
-      "language-unavailable": "The on-device speech language pack is unavailable. Try another language or browser.",
+      "language-not-supported": "English speech recognition is not supported by this browser. Try Chrome or use your device keyboard microphone.",
+      "language-unavailable": "The on-device English speech pack is unavailable. The browser may still offer its standard speech service.",
       "bad-grammar": "The browser could not process this speech request. Try again."
     };
     return messages[code] || "Voice typing stopped unexpectedly. Try again or type your learning goal.";
@@ -90,7 +88,7 @@
   function startRecognition() {
     try {
       recognition = new Recognition();
-      recognition.lang = languageSelect.value || "en-IN";
+      recognition.lang = "en-US";
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
@@ -162,20 +160,15 @@
   function checkOnDeviceAvailability() {
     preferredLocal = false;
     if (typeof Recognition.available !== "function") return;
-    Recognition.available({ langs: [languageSelect.value], processLocally: true })
+    Recognition.available({ langs: ["en-US"], processLocally: true })
       .then(result => {
         preferredLocal = result === "available";
         if (preferredLocal && !listening) {
-          setStatus("On-device speech is available. Audio can stay on your device. Tap Speak to start.");
+          setStatus("On-device English speech is available. Audio can stay on your device. Tap Speak to start.");
         }
       })
       .catch(() => { preferredLocal = false; });
   }
-
-  languageSelect.addEventListener("change", () => {
-    setStatus("Speech language: " + languageSelect.options[languageSelect.selectedIndex].text + ". Tap Speak when ready.");
-    checkOnDeviceAvailability();
-  });
 
   textarea.addEventListener("input", () => {
     if (!updatingFromSpeech && listening && recognition) {
