@@ -8889,6 +8889,32 @@
       });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
+    async function showPendingTrackAssignmentNotifications(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (!expectedUserId || !supabaseClient || !window.FollowTrackNotifications?.showAssignmentNotice
+        || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return;
+      const { data, error } = await supabaseClient
+        .from("user_notifications")
+        .select("id,title,message,metadata,created_at")
+        .eq("user_id", expectedUserId)
+        .eq("notification_type", "track_assigned")
+        .is("read_at", null)
+        .is("archived_at", null)
+        .order("created_at", { ascending: true })
+        .limit(10);
+      if (error) throw error;
+      for (const notification of data || []) {
+        if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return;
+        await window.FollowTrackNotifications.showAssignmentNotice(notification, async () => {
+          const { error: updateError } = await supabaseClient
+            .from("user_notifications")
+            .update({ read_at: new Date().toISOString() })
+            .eq("id", notification.id)
+            .eq("user_id", expectedUserId)
+            .is("read_at", null);
+          if (updateError) throw updateError;
+        });
+      }
+    }
     function closeTrackHome() {
       if (!activeTrackId) return;
       $("trackHomePage").hidden = true;
@@ -9542,7 +9568,11 @@
           syncMoreMenuActions();
           setSyncStatus("saved", activeTrackId ? "Saved to Supabase" : "Choose or create a track");
           setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
-          if (!activeTrackId) openTrackHome();
+          // The track library is the learner's home screen on every login.
+          openTrackHome();
+          void showPendingTrackAssignmentNotifications(sessionUserId, generation).catch(error => {
+            console.error("Could not load track assignment notifications:", error);
+          });
         } catch (error) {
           if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
           console.error("Could not initialize the authenticated Follow Track session:", error);
@@ -12005,32 +12035,67 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     $("applyImport").addEventListener("click", async () => {
       if (!validateImportText()) return;
       const { data: x, kind } = builderImportData;
-      const confirmText = kind === "progress"
-        ? `Restore progress for "${x.trackName || TRACK.name}"? This replaces progress for the active track only.`
-        : `Add "${x.track.name}" with ${x.modules.length} modules as a separate learning track?`;
-      const old = { track: TRACK, data: DATA, state, starts: starts.slice(), qStarts: qStarts.slice(), total, rewards };
+      const old = {
+        track: TRACK, data: DATA, state, starts: starts.slice(), qStarts: qStarts.slice(), total, rewards,
+        activeTrackId, availableTracks: availableTracks.slice(), authProfile
+      };
+      let importedTrackId = null;
       try {
-        $("builderLoading").hidden = false; $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Applying your learning track"; $("loadingCaption").textContent = "Checking storage and preparing your dashboard…";
+        $("builderLoading").hidden = false;
+        $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
+        $("loadingCaption").textContent = kind === "progress"
+          ? "Saving your progress to your account…"
+          : "Saving the track, loading its syllabus and refreshing your library…";
         if (kind === "progress") {
           const nextState = normalizeProgressState({ ...state, ...x.state });
           state = nextState;
           if (!(await save())) throw new Error("Supabase could not save the restored progress.");
-          render(); renderSession();
+          render();
+          renderSession();
         } else {
-          if (supabaseClient && authUser) {
-            const { data: trackId, error: importError } = await supabaseClient.rpc("import_learningquest_v1", { p_pack: x });
-            if (importError) throw importError;
-            await loadCloudData(trackId);
-          } else {
-            throw new Error("Sign in before importing a learning track.");
+          if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
+          const { data: trackId, error: importError } = await supabaseClient.rpc("import_learningquest_v1", { p_pack: x });
+          if (importError) throw importError;
+          if (!trackId || typeof trackId !== "string") throw new Error("Supabase did not return a valid track ID after import.");
+          importedTrackId = trackId;
+          const loaded = await loadCloudData(importedTrackId);
+          if (!loaded) throw new Error("The track was saved, but its syllabus could not be loaded. Refresh your library and retry.");
+          const refreshed = await refreshAvailableTracks(authUser.id, authLifecycle.generation);
+          if (!refreshed || !availableTracks.some(row => row.track_id === importedTrackId)) {
+            throw new Error("The track was saved, but it is not visible in your library. Check track membership and access policies.");
           }
-          applyTrackBranding(); setView("modules"); renderSession(); closeTrackHome();
+          applyTrackBranding();
         }
-        $("builderLoading").hidden = true; closeBuilder(); toast(kind === "progress" ? "Progress restored successfully" : "Learning track imported successfully");
-      } catch (e) {
-        TRACK = old.track; DATA = old.data; rewards = old.rewards; state = old.state; starts = old.starts; qStarts = old.qStarts; total = old.total;
         $("builderLoading").hidden = true;
-        toast("Import was not completed. Your previous track is unchanged.");
+        closeBuilder();
+        if (kind === "content") {
+          openTrackHome();
+          toast("Track imported. It is now in your library.");
+        } else {
+          toast("Progress restored successfully");
+        }
+      } catch (e) {
+        TRACK = old.track; DATA = old.data; rewards = old.rewards; state = old.state;
+        starts = old.starts; qStarts = old.qStarts; total = old.total;
+        activeTrackId = old.activeTrackId; availableTracks = old.availableTracks; authProfile = old.authProfile;
+        $("builderLoading").hidden = true;
+        console.error("Track import/restore failed:", e);
+        $("importSummary").textContent = "Import could not be completed";
+        $("importErrors").textContent = e?.message || "The database request failed. Check the connection and try again.";
+        if (importedTrackId) {
+          try {
+            const refreshed = await refreshAvailableTracks(authUser?.id, authLifecycle.generation);
+            if (refreshed && availableTracks.some(row => row.track_id === importedTrackId)) {
+              closeBuilder();
+              openTrackHome();
+              toast("The track was saved and is visible in your library. Its preview could not be opened yet.");
+              return;
+            }
+          } catch (refreshError) {
+            console.error("Could not verify the imported track after an error:", refreshError);
+          }
+        }
+        toast("Import failed: " + (e?.message || "check the import details"));
       }
     });
 
