@@ -7694,7 +7694,7 @@
             <div class="conversation-prompt-actions" id="conversationPromptActions" hidden>
               <div class="prompt-action">
                 <div class="prompt-action-head">
-                  <div><b>Need a more detailed custom curriculum?</b><span>Copy this brief into an AI assistant you already use, then import the completed .learningquest or .json track file here. This optional step is separate from Follow Track.</span></div>
+                  <div><b>Need a more detailed custom curriculum?</b><span>Copy this brief into an AI assistant you already use, then import the completed .learningquest or .json track file here. Follow Track will check its shared library first. If nothing fits, use this prompt with any AI assistant you already have access to.</span></div>
                   <span class="prompt-live-pill" id="promptLivePill">Up to date</span>
                 </div>
                 <button class="builder-primary simple-copy" id="copySimplePrompt" type="button"><span
@@ -7709,9 +7709,9 @@
               <div class="prompt-next">
                 <div class="prompt-next-title">CUSTOM TRACK WORKFLOW</div>
                 <div class="prompt-steps">
-                  <div><i>1</i><span>Copy the brief into an AI assistant you already have access to</span></div>
-                  <div><i>2</i><span>Ask it to return a valid .learningquest or JSON track file</span></div>
-                  <div><i>3</i><span>Import the file into Follow Track</span></div>
+                  <div><i>1</i><span>Copy the generated prompt and paste it into any AI assistant</span></div>
+                  <div><i>2</i><span>Ask it to create and download a .followtrack or .json file</span></div>
+                  <div><i>3</i><span>Open Import a file, choose the downloaded file, and review validation</span></div>
                 </div>
               </div>
             </div>
@@ -7729,7 +7729,7 @@
             </div>
             <button class="builder-secondary" id="downloadProgress">↓ Back up progress</button>
           </div>
-          <div class="simple-footnote">Your learning data stays on this device unless you export a file.</div>
+          <div class="simple-footnote">Your track and progress are saved to your Follow Track account. Export a file when you need a portable backup.</div>
 
           <div class="legacy-builder-controls" aria-hidden="true">
             <input id="builderName"><input id="builderSubtitle"><input id="builderDescription">
@@ -7745,10 +7745,8 @@
         </div>
         <div class="builder-pane" id="builderImport">
           <div class="local-data-note" role="note"><span class="local-data-note-icon">ⓘ</span>
-            <div><b>Your progress is saved in this browser only</b>
-              <p>Follow Track auto-saves your track and progress to this browser. It will still be here after a
-                refresh, but it will not automatically appear in another browser, browser profile or device. To move
-                your progress, use <strong>Export → Back up progress</strong> and import that backup there.</p>
+            <div><b>Your account data stays synced with Follow Track</b>
+              <p>Importing a track adds it to your signed-in library. It does not replace your existing tracks or erase their progress. Use a progress backup only when you intentionally want to restore a separate progress snapshot.</p>
             </div>
           </div>
           <div class="import-intro">
