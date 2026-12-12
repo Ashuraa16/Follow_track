@@ -575,7 +575,7 @@
   });
 
   document.querySelector("[data-create-user-form]").addEventListener("submit", async event => {
-    event.preventDefault(); const form = event.currentTarget, values = new FormData(form), button = form.querySelector('[type="submit']");
+    event.preventDefault(); const form = event.currentTarget, values = new FormData(form), button = form.querySelector('[type="submit"]');
     setButtonBusy(button, true, "Creating…");
     try {
       await authAction("create_user", { display_name: String(values.get("display_name") || "").trim(), username: String(values.get("username") || "").trim(),
