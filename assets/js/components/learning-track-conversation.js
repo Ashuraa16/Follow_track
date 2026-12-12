@@ -110,6 +110,8 @@
   function messageIsOnTopic(value) {
     const text = cleanText(value);
     if (!hasField("goal")) return true;
+    if (currentField === "level" && LEVEL_CUES.test(text)) return true;
+    if (currentField === "outcome" && OUTCOME_CUES.test(text)) return true;
     const words = tokens(text);
     if (!words.length) return false;
     if (words.some(word => ON_TOPIC_WORDS.has(word))) return true;
@@ -351,7 +353,13 @@
     renderThread();
     let reply = getFallbackReply();
     const optionalReply = await tryOptionalLocalAI();
-    if (optionalReply && nextField()) reply = optionalReply;
+    currentField = nextField();
+    if (!currentField) {
+      busy = false;
+      void finishBrief("Your learning goal, current level and target outcome are clear. I’ll check the catalogue for a matching track.");
+      return;
+    }
+    if (optionalReply) reply = optionalReply;
     busy = false;
     localHistory.push({ role: "assistant", content: reply });
     appendMessage("assistant", reply);
