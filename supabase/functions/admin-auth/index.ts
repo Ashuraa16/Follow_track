@@ -223,6 +223,14 @@ async function createUser(
   if (!displayName || !username) {
     throw new Error("Display name and username are required.");
   }
+  const { data: usernameExists, error: usernameCheckError } =
+    await context.callerClient.rpc("admin_username_exists", {
+      p_username: username,
+    });
+  if (usernameCheckError) throw usernameCheckError;
+  if (usernameExists === true) {
+    throw new Error("That username is already assigned to another account. Choose a unique username.");
+  }
   if (body.track_id !== undefined && !validUuid(body.track_id)) {
     throw new Error("A valid track ID is required.");
   }
