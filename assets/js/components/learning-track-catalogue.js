@@ -20,9 +20,7 @@
     cloud: ["cloud", "aws", "azure", "gcp", "deployment", "deploy"],
     mobile: ["mobile", "android", "ios", "flutter", "kotlin"],
     interview: ["interview", "job", "hiring", "technical", "coding", "dsa", "data structures", "algorithms", "system design"],
-    exam: ["exam", "certification", "assessment", "test", "syllabus", "mock test", "practice questions"],
-    python: ["python", "django", "flask", "fastapi", "pandas", "backend", "api"],
-    backend: ["backend", "api", "apis", "server", "servers", "rest", "database", "python", "java", "node"]
+    exam: ["exam", "certification", "assessment", "test", "syllabus", "mock test", "practice questions"]
   };
 
   function tokens(value) {
