@@ -5270,7 +5270,27 @@
         padding: 12px
       }
     }
-  </style>
+  
+    /* Browser-native speech input for the learning-goal field */
+    .learning-goal-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:9px 12px; margin:12px 0 7px }
+    .learning-goal-toolbar > .simple-label { margin:0 }
+    .learning-goal-voice-controls { display:flex; align-items:center; gap:7px }
+    .voice-sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+    .learning-goal-language { min-height:37px; max-width:145px; padding:7px 27px 7px 10px; border:1px solid rgba(255,255,255,.13); border-radius:10px; color:#dcd8ef; background:#11111a; font:inherit; font-size:11px; outline:none }
+    .learning-goal-language:focus-visible,.learning-goal-voice-button:focus-visible { outline:2px solid #a99aff; outline-offset:2px }
+    .learning-goal-voice-button { position:relative; display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:37px; padding:7px 12px; border:1px solid rgba(169,154,255,.35); border-radius:999px; color:#e9e4ff; background:rgba(133,111,255,.13); font:inherit; font-size:11px; font-weight:750; cursor:pointer; transition:border-color .18s ease,background .18s ease,transform .18s ease,opacity .18s ease }
+    .learning-goal-voice-button:hover:not(:disabled) { border-color:rgba(185,173,255,.72); background:rgba(133,111,255,.22) }
+    .learning-goal-voice-button:active:not(:disabled) { transform:scale(.97) }
+    .learning-goal-voice-button svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+    .learning-goal-voice-button.is-listening { border-color:rgba(255,112,132,.62); color:#ffe7eb; background:rgba(222,75,101,.18) }
+    .learning-goal-voice-button.is-listening:before { content:""; position:absolute; inset:-4px; border:1px solid rgba(255,112,132,.42); border-radius:inherit; animation:learningGoalMicPulse 1.5s ease-out infinite; pointer-events:none }
+    .learning-goal-voice-button:disabled { opacity:.48; cursor:not-allowed }
+    .learning-goal-voice-status { min-height:16px; margin:7px 1px 0; color:#938da9; font-size:10px; line-height:1.5 }
+    .learning-goal-voice-status.is-listening { color:#ff9ead }
+    .learning-goal-voice-status.is-error { color:#ffb1b8 }
+    @keyframes learningGoalMicPulse { 0% { opacity:.8; transform:scale(.98) } 100% { opacity:0; transform:scale(1.1) } }
+    @media(max-width:480px) { .learning-goal-toolbar { align-items:flex-start } .learning-goal-voice-controls { width:100%; justify-content:flex-end } .learning-goal-language { flex:1; max-width:none } }
+</style>
 
 
   <style id="local-storage-experience">
@@ -7469,9 +7489,31 @@
             <h3>What do you want to learn?</h3>
             <p>Describe the skill, subject or interview goal. We’ll prepare a prompt you can give to ChatGPT to build a
               track file.</p>
-            <label class="simple-label" for="simpleTrackIdea">Your learning goal</label>
+            <div class="learning-goal-toolbar">
+              <label class="simple-label" for="simpleTrackIdea">Your learning goal</label>
+              <div class="learning-goal-voice-controls">
+                <label class="voice-sr-only" for="learningGoalVoiceLanguage">Speech language</label>
+                <select id="learningGoalVoiceLanguage" class="learning-goal-language" aria-label="Speech language">
+                  <option value="en-IN" selected>English (India)</option>
+                  <option value="hi-IN">Hindi</option>
+                  <option value="mr-IN">Marathi</option>
+                  <option value="en-US">English (US)</option>
+                </select>
+                <button class="learning-goal-voice-button" id="learningGoalVoiceButton" type="button"
+                  aria-label="Start voice typing" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
+                    <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
+                  </svg>
+                  <span id="learningGoalVoiceButtonText">Speak</span>
+                </button>
+              </div>
+            </div>
             <textarea id="simpleTrackIdea" class="simple-idea" rows="3"
               placeholder="e.g. Prepare me for a Java Spring Boot developer interview, from fundamentals to production-level projects."></textarea>
+            <p class="learning-goal-voice-status" id="learningGoalVoiceStatus" role="status" aria-live="polite">
+              Tap Speak and describe your learning goal. Your browser may use its speech service to transcribe audio; review the text before continuing.
+            </p>
             <div class="simple-fields">
               <label class="simple-label" for="simpleLevel">Your current level
                 <select id="simpleLevel">
@@ -12132,6 +12174,8 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
   </script>
+  <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
+
 </body>
 
 </html>
