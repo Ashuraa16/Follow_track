@@ -54,6 +54,11 @@ Set complete=true only when goal, level and mainGoal are sufficiently understood
     }
     if (!loadingPromise) {
       loadingPromise = (async () => {
+        let adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+        if (!adapter) adapter = await navigator.gpu.requestAdapter();
+        if (!adapter) {
+          throw new Error("WebGPU is present, but this device has no available GPU adapter for the local model. Use the quick guide instead.");
+        }
         if (typeof onProgress === "function") onProgress({ text: "Loading the local AI engine…", progress: 0.02 });
         engineModule = await import(CDN_URL);
         if (!engineModule || typeof engineModule.CreateMLCEngine !== "function") {
