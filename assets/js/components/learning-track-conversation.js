@@ -445,6 +445,9 @@
     busy = false;
     typingMessage = "Preparing your next track question…";
     updatePromptPreview();
+    if (promptActions && recommendations?.parentNode) {
+      recommendations.parentNode.insertBefore(promptActions, recommendations);
+    }
     if (promptActions) {
       promptActions.hidden = false;
       promptActions.classList.add("is-generated");
