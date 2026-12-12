@@ -259,10 +259,25 @@
       accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
       if (accountUsers.some(user => user.user_id === selected)) select.value = selected;
     });
-    document.querySelectorAll('[data-track-access-form] select[name="track_id"], [data-assign-track-form] select[name="track_id"], [data-create-user-form] select[name="track_id"]').forEach(select => {
-      const selected = select.value, optional = Boolean(select.closest("[data-create-user-form]"));
+
+    const availableTracks = tracks.filter(track => !track.archived_at);
+    document.querySelectorAll('[data-assign-track-form] select[name="track_id"], [data-create-user-form] select[name="track_id"]').forEach(select => {
+      const selected = select.value;
+      const optional = Boolean(select.closest("[data-create-user-form]"));
       select.replaceChildren(new Option(optional ? "Do not assign now" : "Choose a track", ""));
-      tracks.forEach(track => select.add(new Option(track.name || track.id, track.id)));
+      availableTracks.forEach(track => select.add(new Option(track.name || track.id, track.id)));
+      if (availableTracks.some(track => track.id === selected)) select.value = selected;
+    });
+
+    // Track-access restrictions may need to be lifted from archived tracks,
+    // so keep those visible only in the dedicated access-management selector.
+    document.querySelectorAll('[data-track-access-form] select[name="track_id"]').forEach(select => {
+      const selected = select.value;
+      select.replaceChildren(new Option("Choose a track", ""));
+      tracks.forEach(track => select.add(new Option(
+        `${track.name || track.id}${track.archived_at ? " (archived)" : ""}`,
+        track.id
+      )));
       if (tracks.some(track => track.id === selected)) select.value = selected;
     });
   }
@@ -426,7 +441,7 @@
       const assignForm = document.createElement("form");
       assignForm.className = "admin-form-grid";
       assignForm.dataset.rowAssignTrack = user.user_id;
-      const trackOptions = [["Choose a track", ""]].concat(tracks.map(track => [track.name || "Untitled track", track.id]));
+      const trackOptions = [["Choose a track", ""]].concat(tracks.filter(track => !track.archived_at).map(track => [track.name || "Untitled track", track.id]));
       assignForm.append(createField("Track to assign", "track_id", "", { options: trackOptions, required: true }));
       const assignTrackButton = createAdminButton("Assign track", "admin-button secondary", "submit");
       assignTrackButton.disabled = profileMissing;
@@ -1000,7 +1015,11 @@
     const remove = event.target.closest("[data-delete-user]");
     if (remove) {
       if (!window.confirm("Delete this user account permanently?")) return;
-      if (window.prompt("Type the exact account email to confirm deletion:") !== remove.dataset.deleteEmail) { showMessage("Deletion cancelled because the email confirmation did not match.", "info"); return; }
+      const typedEmail = window.prompt("Type the account email to confirm deletion:");
+      if ((typedEmail || "").trim().toLowerCase() !== (remove.dataset.deleteEmail || "").trim().toLowerCase()) {
+        showMessage("Deletion cancelled because the email confirmation did not match.", "info");
+        return;
+      }
       setButtonBusy(remove, true, "Deleting…");
       try { await authAction("delete_user", { target_user: remove.dataset.deleteUser }); showMessage("User account deleted.", "success"); await Promise.all([loadUsers(), loadOverview()]); }
       catch (error) { showRpcError("Could not delete user", error); }
