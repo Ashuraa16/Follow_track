@@ -337,11 +337,8 @@
 
     captureProfile(value);
     localHistory.push({ role: "user", content: value });
-    if (!hasField("goal")) {
-      appendMessage("assistant", questionFor("goal"));
-      return;
-    }
-    if (!nextField()) {
+    currentField = nextField();
+    if (!currentField) {
       void finishBrief("I have enough information to recommend a suitable learning track.");
       return;
     }
