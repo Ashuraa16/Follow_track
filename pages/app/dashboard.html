@@ -8990,7 +8990,7 @@
       const subject = titleFromLearningGoal(goal);
       const ownerName = authUser.user_metadata?.display_name || authUser.user_metadata?.username || "Learner";
 
-      const modules = [
+      const starterModules = [
         {
           number: 1,
           title: "Foundations and setup",
@@ -9047,16 +9047,43 @@
           tasks: ["Create a final self-assessment and a next-step learning plan."]
         }
       ];
+      let modules = starterModules;
+      let usedLocalAI = false;
+      const localAgent = window.FollowTrackLocalAgent;
+      if (localAgent?.isReady?.() && typeof localAgent.generateTrackModules === "function") {
+        let timeoutId;
+        try {
+          const generated = await Promise.race([
+            localAgent.generateTrackModules({ goal, level, mainGoal: outcome }),
+            new Promise((_, reject) => {
+              timeoutId = window.setTimeout(
+                () => reject(new Error("Local AI drafting reached its 8-second limit. Saving the instant starter instead.")),
+                8000
+              );
+            })
+          ]);
+          if (Array.isArray(generated) && generated.length >= 3) {
+            modules = generated;
+            usedLocalAI = true;
+          }
+        } catch (error) {
+          console.info("Using the instant starter structure instead of optional local AI:", error);
+        } finally {
+          if (timeoutId) window.clearTimeout(timeoutId);
+        }
+      }
       const pack = {
         format: "learning-quest-content",
         schemaVersion: 1,
         track: {
           ownerName,
           name: subject + " — Custom Starter",
-          subtitle: "Editable starter structure · 5 modules",
+          subtitle: usedLocalAI ? "Optional local AI draft · review and edit" : "Editable starter structure · 5 modules",
           description: "Created from your Follow Track brief. Starting point: " + level +
             ". Target outcome: " + outcome +
-            ". This is an editable starter structure; expand its topics and practice tasks as you learn."
+            (usedLocalAI
+              ? ". Module suggestions were drafted by the optional on-device model. Review the curriculum before relying on it."
+              : ". This quick starter structure was created without an AI service; expand its topics and practice tasks as you learn.")
         },
         modules,
         coding: [],
@@ -9073,7 +9100,7 @@
       renderSession();
       closeTrackHome();
       closeBuilder();
-      toast("Custom starter track created");
+      toast(usedLocalAI ? "Local AI draft saved — review your track" : "Custom starter track created");
       openTrackEditor();
       return trackId;
     }
