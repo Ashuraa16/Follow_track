@@ -614,6 +614,10 @@
   startButton?.addEventListener("click", startConversation);
   localAIButton?.addEventListener("click", startOptionalAI);
   $("learningGuideRestart")?.addEventListener("click", resetConversation);
+  $("builderClose")?.addEventListener("click", resetConversation);
+  $("builderOverlay")?.addEventListener("click", event => {
+    if (event.target === $("builderOverlay")) resetConversation();
+  });
   finishButton?.addEventListener("click", finishNow);
   skipButton?.addEventListener("click", finishNow);
 
