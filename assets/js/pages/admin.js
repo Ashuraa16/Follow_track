@@ -128,7 +128,18 @@
  
   async function authAction(action, payload = {}) {
     const { data, error } = await client.functions.invoke("admin-auth", { body: { action, ...payload } });
-    if (error) throw new Error(data?.error || error.message || "The authentication service request failed.");
+    if (error) {
+      let serverMessage = data?.error;
+      if (!serverMessage && error.context && typeof error.context.clone === "function") {
+        try {
+          const responseBody = await error.context.clone().json();
+          serverMessage = responseBody?.error || responseBody?.message;
+        } catch {
+          // The response may not contain JSON; retain the SDK error below.
+        }
+      }
+      throw new Error(serverMessage || error.message || "The authentication service request failed.");
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }
