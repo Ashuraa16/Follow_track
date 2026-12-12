@@ -157,6 +157,16 @@
     startRecognition();
   });
 
+  function stopRecognition() {
+    if (!recognition || !listening) return;
+    lastError = "";
+    try { recognition.stop(); } catch (_) {
+      try { recognition.abort(); } catch (_) {}
+    }
+  }
+
+  window.FollowTrackVoiceInput = Object.freeze({ stop: stopRecognition });
+
   function checkOnDeviceAvailability() {
     preferredLocal = false;
     if (typeof Recognition.available !== "function") return;
