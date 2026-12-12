@@ -20,7 +20,7 @@
     cloud: ["cloud", "aws", "azure", "gcp", "deployment", "deploy"],
     mobile: ["mobile", "android", "ios", "flutter", "kotlin"],
     interview: ["interview", "job", "hiring", "technical", "coding", "dsa", "data structures", "algorithms", "system design"],
-    exam: ["exam", "certification", "assessment", "test", "syllabus", "mock test", "practice questions"]
+    exam: ["exam", "certification", "assessment", "test", "syllabus", "mock test", "practice questions", "upsc", "ssc", "gate", "cat", "jee", "neet"]
   };
 
   function tokens(value) {
