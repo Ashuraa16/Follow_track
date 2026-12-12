@@ -269,12 +269,12 @@
   function captureProfile(value) {
     const text = cleanText(value);
     if (!hasField("goal")) profile.goal = text;
-    else if (currentField === "level" && !hasField("level")) profile.level = text;
+    else if (currentField === "level" && !hasField("level")) profile.level = /\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i.test(text) ? "Has prior exposure and wants a revision/refresher path" : text;
     else if (currentField === "outcome" && !hasField("mainGoal")) profile.mainGoal = text;
 
     // Capture additional details when the learner puts them in one message.
       if (!hasField("level") && LEVEL_CUES.test(text)) {
-        profile.level = /\\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\\b/i.test(text)
+        profile.level = /\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i.test(text)
           ? "Has prior exposure and wants a revision/refresher path"
           : text;
       }
