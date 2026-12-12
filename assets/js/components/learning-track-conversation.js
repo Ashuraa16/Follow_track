@@ -413,6 +413,7 @@
 
     if (!window.FollowTrackCatalogue?.recommend) {
       status.textContent = "Catalogue search is unavailable. You can still use the custom-track option below.";
+      appendCustomDraftAction();
       return;
     }
     try {
@@ -456,6 +457,7 @@
     } catch (error) {
       recommendations.replaceChildren(heading, make("p", "learning-guide-catalogue-status",
         error?.message || "Could not search the catalogue. Try again or create a custom track."));
+      appendCustomDraftAction();
     }
   }
 
