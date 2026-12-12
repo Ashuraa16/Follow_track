@@ -58,6 +58,7 @@
   let active = false;
   let complete = false;
   let busy = false;
+  let typingMessage = "Preparing your next track question…";
   let speechUtterance = null;
 
   function make(tag, className, text) {
@@ -243,7 +244,7 @@
       const row = make("div", "learning-guide-message is-agent");
       row.appendChild(make("span", "learning-guide-message-avatar", "F"));
       const bubble = make("div", "learning-guide-message-bubble");
-      bubble.appendChild(make("span", "learning-guide-typing", "Preparing your next track question…"));
+      bubble.appendChild(make("span", "learning-guide-typing", typingMessage));
       row.appendChild(bubble);
       thread.appendChild(row);
     }
@@ -311,6 +312,7 @@
       return;
     }
 
+    typingMessage = "Preparing your next track question…";
     busy = true;
     renderThread();
     let reply = getFallbackReply();
@@ -423,6 +425,7 @@
     if (complete) return;
     complete = true;
     active = false;
+    typingMessage = "Generating your prompt and checking the shared track library…";
     busy = true;
     if (timerHandle) window.clearInterval(timerHandle);
     timerHandle = null;
@@ -436,6 +439,7 @@
     // Keep a visible preparation state before revealing the generated prompt.
     await new Promise(resolve => window.setTimeout(resolve, 650));
     busy = false;
+    typingMessage = "Preparing your next track question…";
     updatePromptPreview();
     if (promptActions) {
       promptActions.hidden = false;
@@ -469,6 +473,7 @@
     active = false;
     complete = false;
     busy = false;
+    typingMessage = "Preparing your next track question…";
     Object.keys(profile).forEach(key => { profile[key] = ""; });
     syncHiddenFields();
     if (recommendations) {
