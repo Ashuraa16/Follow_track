@@ -44,6 +44,67 @@
     body.replaceChildren(row);
   }
 
+  function setDirectoryMessage(container, message) {
+    container.replaceChildren();
+    const note = document.createElement("p");
+    note.className = "admin-empty-state";
+    note.textContent = message;
+    container.append(note);
+  }
+
+  function createField(labelText, name, value, options = {}) {
+    const label = document.createElement("label");
+    label.className = "admin-form-field";
+    const caption = document.createElement("span");
+    caption.textContent = labelText;
+    const control = options.multiline
+      ? document.createElement("textarea")
+      : options.options
+        ? document.createElement("select")
+        : document.createElement("input");
+    control.name = name;
+    if (options.multiline) control.rows = options.rows || 3;
+    if (options.options) {
+      options.options.forEach(([optionLabel, optionValue]) => {
+        control.add(new Option(optionLabel, optionValue));
+      });
+      control.value = value || "";
+    } else {
+      if (!options.multiline) control.type = options.type || "text";
+      control.value = value == null ? "" : String(value);
+    }
+    if (options.required) control.required = true;
+    if (options.minLength) control.minLength = options.minLength;
+    if (options.maxLength) control.maxLength = options.maxLength;
+    if (options.placeholder) control.placeholder = options.placeholder;
+    if (options.autocomplete) control.autocomplete = options.autocomplete;
+    if (options.spellcheck === false) control.spellcheck = false;
+    label.append(caption, control);
+    return label;
+  }
+
+  function createAdminGroup(title, description) {
+    const group = document.createElement("section");
+    group.className = "admin-manage-group";
+    const heading = document.createElement("h4");
+    heading.textContent = title;
+    group.append(heading);
+    if (description) {
+      const copy = document.createElement("p");
+      copy.textContent = description;
+      group.append(copy);
+    }
+    return group;
+  }
+
+  function createAdminButton(label, className = "admin-button secondary", type = "button") {
+    const button = document.createElement("button");
+    button.type = type;
+    button.className = className;
+    button.textContent = label;
+    return button;
+  }
+
   function formatDate(value) {
     if (!value) return "—";
     const date = new Date(value);
@@ -98,7 +159,7 @@
       button.classList.toggle("is-active", button.dataset.section === name);
     });
     pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
-    if (name === "users") void loadUsers();    if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
+    if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
     if (name === "tracks") void loadTracks();
     if (name === "activity") void loadActivity();
     if (name === "access") void Promise.all([loadUsers(), loadTracks()]);
@@ -195,126 +256,200 @@
   }
 
   function renderUsers(items) {
-    const body = document.querySelector("[data-users-table]");
-    body.replaceChildren();
+    const list = document.querySelector("[data-users-table]");
+    list.replaceChildren();
     if (!items.length) {
-      setEmptyRow(body, 6, "No users match these filters.");
+      setDirectoryMessage(list, "No accounts match these filters.");
       return;
     }
+
     items.forEach(user => {
-      const row = document.createElement("tr");
-      const identity = createCell(row, "");
+      const profileMissing = Boolean(user.profile_missing || user.account_status === "needs_setup");
+      const card = document.createElement("article");
+      card.className = "admin-record-card";
+
+      const header = document.createElement("div");
+      header.className = "admin-record-header";
+      const identity = document.createElement("div");
+      identity.className = "admin-record-identity";
       const name = document.createElement("strong");
       name.textContent = user.display_name || user.username || "Unnamed account";
       const email = document.createElement("small");
       email.textContent = user.email || user.user_id;
       identity.append(name, email);
-      createCell(row, formatDate(user.created_at));
-      createCell(row, formatDate(user.last_sign_in_at));
-      const statusCell = createCell(row, "");
-      const badge = document.createElement("span");
-      badge.className = "admin-status-pill";
-      badge.dataset.status = user.account_status || "active";
-      badge.textContent = String(user.account_status || "active").replaceAll("_", " ");
-      statusCell.append(badge);
-      createCell(row, user.role || "user");
-      const actions = createCell(row, "", "admin-row-actions");
-      const details = document.createElement("details");
-      const summary = document.createElement("summary");
-      summary.textContent = "Manage";
-      details.append(summary);
 
-      const profileForm = document.createElement("form");
-      profileForm.dataset.profileForm = user.user_id;
-      [["Display name", "display_name", user.display_name], ["Username", "username", user.username], ["Timezone", "timezone", user.timezone]].forEach(([label, nameKey, value]) => {
-        const labelNode = document.createElement("label");
-        labelNode.textContent = label;
-        const input = document.createElement("input");
-        input.name = nameKey;
-        input.value = value || "";
-        input.maxLength = nameKey === "username" ? 30 : 100;
-        labelNode.append(input);
-        profileForm.append(labelNode);
+      const badges = document.createElement("div");
+      badges.className = "admin-record-badges";
+      const statusBadge = document.createElement("span");
+      statusBadge.className = "admin-status-pill";
+      statusBadge.dataset.status = user.account_status || "active";
+      statusBadge.textContent = String(user.account_status || "active").replaceAll("_", " ");
+      const roleBadge = document.createElement("span");
+      roleBadge.className = "admin-role-pill";
+      roleBadge.textContent = user.role === "super_admin" ? "Super Admin" : "User";
+      badges.append(statusBadge, roleBadge);
+      header.append(identity, badges);
+
+      const meta = document.createElement("div");
+      meta.className = "admin-record-meta";
+      [["Registered", formatDate(user.created_at)], ["Last sign-in", formatDate(user.last_sign_in_at)],
+        ["Username", user.username || "Not set"], ["Account ID", user.user_id]].forEach(([label, value]) => {
+        const item = document.createElement("span");
+        const caption = document.createElement("small");
+        caption.textContent = label;
+        const content = document.createElement("strong");
+        content.textContent = value;
+        item.append(caption, content);
+        meta.append(item);
       });
-      const profileButton = document.createElement("button");
-      profileButton.type = "submit";
-      profileButton.className = "admin-button secondary";
-      profileButton.textContent = "Save profile";
-      profileForm.append(profileButton);
 
-      const accessForm = document.createElement("form");
-      accessForm.dataset.rowAccessForm = user.user_id;
-      const action = document.createElement("select");
-      action.name = "action";
-      [["activate", "Activate"], ["deactivate", "Deactivate"], ["suspend", "Suspend"], ["restore", "Restore"]].forEach(([value, label]) => {
-        action.add(new Option(label, value));
-      });
-      const reason = document.createElement("input");
-      reason.name = "reason";
-      reason.placeholder = "Reason (optional)";
-      reason.maxLength = 500;
-      const accessButton = document.createElement("button");
-      accessButton.type = "submit";
-      accessButton.className = "admin-button secondary";
-      accessButton.textContent = "Apply account action";
-      accessForm.append(action, reason, accessButton);
+      const toggle = createAdminButton("Manage account", "admin-button secondary admin-record-toggle");
+      toggle.dataset.toggleUserDetails = user.user_id;
+      toggle.setAttribute("aria-expanded", "false");
+      header.append(toggle);
 
-      details.append(profileForm, accessForm); 
-      const emailForm = document.createElement("form"); emailForm.dataset.emailForm = user.user_id;
-      const emailLabel = document.createElement("label"); emailLabel.textContent = "Login email";
-      const emailInput = document.createElement("input"); emailInput.name = "email"; emailInput.type = "email"; emailInput.required = true; emailInput.value = user.email || "";
-      emailLabel.append(emailInput);
-      const emailButton = document.createElement("button"); emailButton.type = "submit"; emailButton.className = "admin-button secondary"; emailButton.textContent = "Update email";
-      emailForm.append(emailLabel, emailButton);
+      const details = document.createElement("div");
+      details.className = "admin-record-details";
+      details.hidden = true;
+      details.id = `user-details-${user.user_id}`;
 
-      const passwordForm = document.createElement("form"); passwordForm.dataset.passwordForm = user.user_id;
-      const passwordLabel = document.createElement("label"); passwordLabel.textContent = "Set new password (8+ characters)";
-      const passwordInput = document.createElement("input"); passwordInput.name = "password"; passwordInput.type = "password"; passwordInput.minLength = 8; passwordInput.required = true; passwordInput.autocomplete = "new-password";
-      passwordLabel.append(passwordInput);
-      const passwordButton = document.createElement("button"); passwordButton.type = "submit"; passwordButton.className = "admin-button secondary"; passwordButton.textContent = "Set password";
-      passwordForm.append(passwordLabel, passwordButton);
+      const grid = document.createElement("div");
+      grid.className = "admin-manage-grid";
 
-      const resetForm = document.createElement("form"); resetForm.dataset.resetPasswordForm = user.user_id;
-      const resetButton = document.createElement("button"); resetButton.type = "submit"; resetButton.className = "admin-button secondary"; resetButton.textContent = "Send password reset email";
-      resetForm.append(resetButton);
-
-      const rolePanel = document.createElement("div"); rolePanel.className = "admin-role-panel";
-      const roleCopy = document.createElement("p");
-      if (user.role === "super_admin" && user.user_id === currentUserId && activeSuperAdminCount <= 1) {
-        roleCopy.textContent = "You are the only active Super Admin. Choose another active user to receive the role before your access is removed.";
-        const transferForm = document.createElement("form"); transferForm.dataset.transferRoleForm = user.user_id;
-        const successorLabel = document.createElement("label"); successorLabel.textContent = "Successor Super Admin";
-        const successorSelect = document.createElement("select"); successorSelect.name = "target_user"; successorSelect.required = true;
-        successorSelect.add(new Option("Choose an active user", ""));
-        eligibleSuccessors.forEach(candidate => successorSelect.add(new Option(userLabel(candidate), candidate.user_id)));
-        if (!eligibleSuccessors.length) successorSelect.disabled = true;
-        successorLabel.append(successorSelect);
-        const transferButton = document.createElement("button"); transferButton.type = "submit"; transferButton.className = "admin-button primary";
-        transferButton.textContent = eligibleSuccessors.length ? "Transfer admin access and remove me" : "No eligible successor available";
-        transferButton.disabled = !eligibleSuccessors.length;
-        transferForm.append(successorLabel, transferButton); rolePanel.append(roleCopy, transferForm);
+      const profileGroup = createAdminGroup("Profile and access", profileMissing
+        ? "This Auth account has no profile row yet. Initialize it before editing profile details or access."
+        : "Edit the learner profile or change the account's access status.");
+      if (profileMissing) {
+        const warning = document.createElement("div");
+        warning.className = "admin-inline-warning";
+        warning.textContent = "Needs setup: this account exists in Supabase Authentication but was not initialized in the app database.";
+        const repair = createAdminButton("Initialize account profile", "admin-button primary");
+        repair.dataset.repairUserProfile = user.user_id;
+        profileGroup.append(warning, repair);
       } else {
-        roleCopy.textContent = user.role === "super_admin" ? "This account has full Super Admin privileges." : "Grant this account full Super Admin privileges.";
-        const roleButton = document.createElement("button"); roleButton.type = "button"; roleButton.className = "admin-button secondary";
+        const profileForm = document.createElement("form");
+        profileForm.className = "admin-form-grid";
+        profileForm.dataset.profileForm = user.user_id;
+        profileForm.append(
+          createField("Display name", "display_name", user.display_name || "", { required: true, maxLength: 100 }),
+          createField("Username", "username", user.username || "", { required: true, maxLength: 30 }),
+          createField("Timezone", "timezone", user.timezone || "UTC", { maxLength: 80 })
+        );
+        profileForm.append(createAdminButton("Save profile", "admin-button secondary", "submit"));
+        profileGroup.append(profileForm);
+
+        const accessForm = document.createElement("form");
+        accessForm.className = "admin-form-grid admin-inline-access-form";
+        accessForm.dataset.rowAccessForm = user.user_id;
+        accessForm.append(
+          createField("Account action", "action", "suspend", { options: [
+            ["Activate", "activate"], ["Deactivate", "deactivate"], ["Suspend", "suspend"], ["Restore", "restore"]
+          ] }),
+          createField("Reason (optional)", "reason", "", { maxLength: 500, placeholder: "Reason for this change" })
+        );
+        accessForm.append(createAdminButton("Apply account action", "admin-button secondary", "submit"));
+        profileGroup.append(accessForm);
+      }
+
+      const emailGroup = createAdminGroup("Login credentials", "Change the sign-in email, set a password, or send a password reset link.");
+      const emailForm = document.createElement("form");
+      emailForm.className = "admin-form-grid";
+      emailForm.dataset.emailForm = user.user_id;
+      emailForm.append(createField("Login email", "email", user.email || "", { type: "email", required: true, maxLength: 320, autocomplete: "email" }));
+      emailForm.append(createAdminButton("Update email", "admin-button secondary", "submit"));
+
+      const passwordForm = document.createElement("form");
+      passwordForm.className = "admin-form-grid";
+      passwordForm.dataset.passwordForm = user.user_id;
+      passwordForm.append(createField("New password (minimum 8 characters)", "password", "", {
+        type: "password", required: true, minLength: 8, autocomplete: "new-password"
+      }));
+      passwordForm.append(createAdminButton("Set password", "admin-button secondary", "submit"));
+
+      const resetForm = document.createElement("form");
+      resetForm.dataset.resetPasswordForm = user.user_id;
+      resetForm.append(createAdminButton("Send password reset email", "admin-button secondary", "submit"));
+      emailGroup.append(emailForm, passwordForm, resetForm);
+
+      const trackGroup = createAdminGroup("Learning track", "Assign a track directly to this account.");
+      const assignForm = document.createElement("form");
+      assignForm.className = "admin-form-grid";
+      assignForm.dataset.rowAssignTrack = user.user_id;
+      const trackOptions = [["Choose a track", ""]].concat(tracks.map(track => [track.name || "Untitled track", track.id]));
+      assignForm.append(createField("Track to assign", "track_id", "", { options: trackOptions, required: true }));
+      const assignTrackButton = createAdminButton("Assign track", "admin-button secondary", "submit");
+      assignTrackButton.disabled = profileMissing;
+      assignForm.append(assignTrackButton);
+      if (profileMissing) {
+        const note = document.createElement("p");
+        note.className = "admin-muted-note";
+        note.textContent = "Initialize the account profile before assigning tracks.";
+        trackGroup.append(note);
+      }
+      trackGroup.append(assignForm);
+
+      const roleGroup = createAdminGroup("Administrator privileges", "Super Admin can control all accounts and learning tracks.");
+      const rolePanel = document.createElement("div");
+      rolePanel.className = "admin-role-panel";
+      const roleCopy = document.createElement("p");
+      if (profileMissing) {
+        roleCopy.textContent = "Initialize the account profile before changing administrator privileges.";
+        rolePanel.append(roleCopy);
+      } else if (user.role === "super_admin" && user.user_id === currentUserId && activeSuperAdminCount <= 1) {
+        roleCopy.textContent = "You are the only active Super Admin. Choose another active user to receive the role before your access is removed.";
+        const transferForm = document.createElement("form");
+        transferForm.dataset.transferRoleForm = user.user_id;
+        transferForm.className = "admin-form-grid";
+        const successorOptions = [["Choose an active user", ""]].concat(
+          eligibleSuccessors.map(candidate => [userLabel(candidate), candidate.user_id])
+        );
+        transferForm.append(createField("Successor Super Admin", "target_user", "", {
+          options: successorOptions, required: true
+        }));
+        const transferButton = createAdminButton(
+          eligibleSuccessors.length ? "Transfer admin access and remove me" : "No eligible successor available",
+          "admin-button primary",
+          "submit"
+        );
+        transferButton.disabled = !eligibleSuccessors.length;
+        transferForm.append(transferButton);
+        rolePanel.append(roleCopy, transferForm);
+      } else {
+        roleCopy.textContent = user.role === "super_admin"
+          ? "This account has full Super Admin privileges."
+          : "Grant this account full Super Admin privileges.";
+        const roleButton = createAdminButton(
+          user.role === "super_admin" ? "Remove Super Admin role" : "Make Super Admin"
+        );
         roleButton.dataset.roleAction = user.role === "super_admin" ? "revoke_super_admin" : "promote_super_admin";
-        roleButton.dataset.targetUser = user.user_id; roleButton.textContent = user.role === "super_admin" ? "Remove Super Admin role" : "Make Super Admin";
+        roleButton.dataset.targetUser = user.user_id;
         if (user.account_status !== "active") roleButton.disabled = true;
         rolePanel.append(roleCopy, roleButton);
       }
-      const deleteButton = document.createElement("button"); deleteButton.type = "button"; deleteButton.className = "admin-button admin-danger";
-      deleteButton.dataset.deleteUser = user.user_id; deleteButton.dataset.deleteEmail = user.email || ""; deleteButton.textContent = "Delete user account";
-      if (user.user_id === currentUserId) deleteButton.disabled = true;
-      details.append(emailForm, passwordForm, resetForm, rolePanel, deleteButton);
+      roleGroup.append(rolePanel);
 
-      actions.append(details);
-      body.append(row);
+      const securityGroup = createAdminGroup("Account security", "Revoke active sessions if access needs to be reset.");
+      const revokeSessions = createAdminButton("Revoke active sessions", "admin-button secondary");
+      revokeSessions.dataset.revokeUserSessions = user.user_id;
+      securityGroup.append(revokeSessions);
+
+      const dangerGroup = createAdminGroup("Danger zone", "Permanently remove this Auth account and its linked app data.");
+      const deleteButton = createAdminButton("Delete user account", "admin-button admin-danger");
+      deleteButton.dataset.deleteUser = user.user_id;
+      deleteButton.dataset.deleteEmail = user.email || "";
+      if (user.user_id === currentUserId) deleteButton.disabled = true;
+      dangerGroup.append(deleteButton);
+
+      grid.append(profileGroup, emailGroup, trackGroup, roleGroup, securityGroup, dangerGroup);
+      details.append(grid);
+      card.append(header, meta, details);
+      list.append(card);
     });
   }
 
   async function loadUsers() {
     const body = document.querySelector("[data-users-table]");
-    body.replaceChildren();
-    setEmptyRow(body, 6, "Loading users…");
+    setDirectoryMessage(body, "Loading accounts…");
     try {
       const result = await rpc("admin_list_users", {
         p_search: filters.users.search || null,
@@ -342,60 +477,123 @@
       fillAccessSelects();
     } catch (error) {
       showRpcError("Could not load users", error);
-      setEmptyRow(body, 6, "User data could not be loaded.");
+      setDirectoryMessage(body, "User data could not be loaded. Check the status message above.");
     }
   }
 
   function renderTracks(items) {
-    const body = document.querySelector("[data-tracks-table]");
-    body.replaceChildren();
+    const list = document.querySelector("[data-tracks-table]");
+    list.replaceChildren();
     if (!items.length) {
-      setEmptyRow(body, 7, "No tracks match this search.");
+      setDirectoryMessage(list, "No tracks match this search.");
       return;
     }
-    items.forEach(track => {
-      const row = document.createElement("tr");
-      const name = createCell(row, "");
-      const strong = document.createElement("strong");
-      strong.textContent = track.name || "Untitled track";
-      const description = document.createElement("small");
-      description.textContent = track.subtitle || track.description || track.id;
-      name.append(strong, description);
-      createCell(row, track.owner_display_name || track.owner_id);
-      createCell(row, track.visibility || "—");
-      createCell(row, track.module_count);
-      createCell(row, track.enrollment_count);
-      createCell(row, track.archived_at ? "Archived" : "Active"); 
-      const manageCell = createCell(row, "", "admin-row-actions");
-      const manage = document.createElement("details");
-      const manageSummary = document.createElement("summary"); manageSummary.textContent = "Manage track"; manage.append(manageSummary);
-      const editForm = document.createElement("form"); editForm.dataset.trackEditForm = track.id;
-      [["Name", "name", track.name], ["Subtitle", "subtitle", track.subtitle], ["Description", "description", track.description]].forEach(([label, key, value]) => {
-        const field = document.createElement("label"); field.textContent = label;
-        const input = document.createElement(key === "description" ? "textarea" : "input"); input.name = key; input.value = value || "";
-        if (key === "description") input.rows = 3; field.append(input); editForm.append(field);
-      });
-      const visLabel = document.createElement("label"); visLabel.textContent = "Visibility";
-      const vis = document.createElement("select"); vis.name = "visibility"; vis.add(new Option("Private", "private")); vis.add(new Option("Public", "public")); vis.value = track.visibility || "private"; visLabel.append(vis); editForm.append(visLabel);
-      const save = document.createElement("button"); save.type = "submit"; save.className = "admin-button secondary"; save.textContent = "Save track details"; editForm.append(save);
-      const archive = document.createElement("button"); archive.type = "button"; archive.className = "admin-button secondary"; archive.dataset.archiveTrack = track.id;
-      archive.dataset.archive = track.archived_at ? "false" : "true"; archive.textContent = track.archived_at ? "Restore track" : "Archive track";
-      const contentForm = document.createElement("form"); contentForm.className = "admin-content-editor"; contentForm.dataset.trackContentForm = track.id;
-      const help = document.createElement("p"); help.textContent = "Load the full JSON before editing. Saving synchronizes modules, topics, resources, tasks, and questions.";
-      const area = document.createElement("textarea"); area.name = "content_json"; area.rows = 10; area.spellcheck = false; area.placeholder = "Load content JSON to view the complete track structure.";
-      const load = document.createElement("button"); load.type = "button"; load.className = "admin-button secondary"; load.dataset.loadTrackContent = track.id; load.textContent = "Load content JSON";
-      const saveContent = document.createElement("button"); saveContent.type = "submit"; saveContent.className = "admin-button primary"; saveContent.textContent = "Save full content"; contentForm.append(help, area, load, saveContent);
-      const remove = document.createElement("button"); remove.type = "button"; remove.className = "admin-button admin-danger"; remove.dataset.deleteTrack = track.id; remove.dataset.trackName = track.name || ""; remove.textContent = "Permanently delete track";
-      manage.append(editForm, archive, contentForm, remove); manageCell.append(manage);
 
-      body.append(row);
+    items.forEach(track => {
+      const card = document.createElement("article");
+      card.className = "admin-record-card admin-track-card";
+
+      const header = document.createElement("div");
+      header.className = "admin-record-header";
+      const identity = document.createElement("div");
+      identity.className = "admin-record-identity";
+      const name = document.createElement("strong");
+      name.textContent = track.name || "Untitled track";
+      const subtitle = document.createElement("small");
+      subtitle.textContent = track.subtitle || track.description || "No description";
+      identity.append(name, subtitle);
+
+      const badges = document.createElement("div");
+      badges.className = "admin-record-badges";
+      const visibility = document.createElement("span");
+      visibility.className = "admin-role-pill";
+      visibility.textContent = String(track.visibility || "private");
+      const state = document.createElement("span");
+      state.className = "admin-status-pill";
+      state.dataset.status = track.archived_at ? "deactivated" : "active";
+      state.textContent = track.archived_at ? "Archived" : "Active";
+      badges.append(visibility, state);
+      header.append(identity, badges);
+
+      const meta = document.createElement("div");
+      meta.className = "admin-record-meta";
+      [["Owner", track.owner_display_name || track.owner_id || "—"], ["Modules", track.module_count ?? 0],
+        ["Enrollments", track.enrollment_count ?? 0], ["Track ID", track.id]].forEach(([label, value]) => {
+        const item = document.createElement("span");
+        const caption = document.createElement("small");
+        caption.textContent = label;
+        const content = document.createElement("strong");
+        content.textContent = String(value);
+        item.append(caption, content);
+        meta.append(item);
+      });
+
+      const toggle = createAdminButton("Manage track", "admin-button secondary admin-record-toggle");
+      toggle.dataset.toggleTrackDetails = track.id;
+      toggle.setAttribute("aria-expanded", "false");
+      header.append(toggle);
+
+      const details = document.createElement("div");
+      details.className = "admin-record-details";
+      details.hidden = true;
+      details.id = `track-details-${track.id}`;
+
+      const grid = document.createElement("div");
+      grid.className = "admin-manage-grid";
+
+      const editGroup = createAdminGroup("Track details", "Update the track title, description, and visibility.");
+      const editForm = document.createElement("form");
+      editForm.className = "admin-form-grid";
+      editForm.dataset.trackEditForm = track.id;
+      editForm.append(
+        createField("Track name", "name", track.name || "", { required: true, maxLength: 160 }),
+        createField("Subtitle", "subtitle", track.subtitle || "", { maxLength: 240 }),
+        createField("Description", "description", track.description || "", { multiline: true, rows: 4, maxLength: 4000 }),
+        createField("Visibility", "visibility", track.visibility || "private", {
+          options: [["Private", "private"], ["Public", "public"]]
+        })
+      );
+      editForm.append(createAdminButton("Save track details", "admin-button primary", "submit"));
+      editGroup.append(editForm);
+
+      const contentGroup = createAdminGroup("Track content", "Load the complete content JSON before editing. Omitted items may be removed when saved.");
+      const contentForm = document.createElement("form");
+      contentForm.className = "admin-content-editor";
+      contentForm.dataset.trackContentForm = track.id;
+      const area = createField("Learning Quest content JSON", "content_json", "", {
+        multiline: true, rows: 14, spellcheck: false,
+        placeholder: "Select Load content JSON to fetch this track's full structure."
+      });
+      area.querySelector("textarea").classList.add("admin-json-editor");
+      const contentActions = document.createElement("div");
+      contentActions.className = "admin-form-actions";
+      const load = createAdminButton("Load content JSON", "admin-button secondary");
+      load.dataset.loadTrackContent = track.id;
+      const saveContent = createAdminButton("Save full content", "admin-button primary", "submit");
+      contentActions.append(load, saveContent);
+      contentForm.append(area, contentActions);
+      contentGroup.append(contentForm);
+
+      const controls = document.createElement("div");
+      controls.className = "admin-track-controls";
+      const archive = createAdminButton(track.archived_at ? "Restore track" : "Archive track", "admin-button secondary");
+      archive.dataset.archiveTrack = track.id;
+      archive.dataset.archive = track.archived_at ? "false" : "true";
+      const remove = createAdminButton("Permanently delete track", "admin-button admin-danger");
+      remove.dataset.deleteTrack = track.id;
+      remove.dataset.trackName = track.name || "";
+      controls.append(archive, remove);
+
+      grid.append(editGroup, contentGroup);
+      details.append(grid, controls);
+      card.append(header, meta, details);
+      list.append(card);
     });
   }
 
   async function loadTracks() {
     const body = document.querySelector("[data-tracks-table]");
-    body.replaceChildren();
-    setEmptyRow(body, 6, "Loading tracks…");
+    setDirectoryMessage(body, "Loading tracks…");
     try {
       const result = await rpc("admin_list_tracks", {
         p_search: filters.tracks.search || null,
@@ -412,7 +610,7 @@
       fillAccessSelects();
     } catch (error) {
       showRpcError("Could not load tracks", error);
-      setEmptyRow(body, 7, "Track data could not be loaded.");
+      setDirectoryMessage(body, "Track data could not be loaded. Check the status message above.");
     }
   }
 
@@ -521,7 +719,15 @@
     event.preventDefault();
     const profileForm = event.target.closest("[data-profile-form]");
     const accessForm = event.target.closest("[data-row-access-form]");
-    if (profileForm) {
+    const assignForm = event.target.closest("[data-row-assign-track]");
+    if (assignForm) {
+      const values = new FormData(assignForm);
+      const saved = await submitForm(assignForm, "admin_link_user_track", {
+        p_user: assignForm.dataset.rowAssignTrack,
+        p_track: String(values.get("track_id") || "")
+      }, "Track assigned to account.");
+      if (saved) await Promise.all([loadUsers(), loadOverview()]);
+    } else if (profileForm) {
       const values = new FormData(profileForm);
       const saved = await submitForm(profileForm, "admin_update_profile", {
         p_user: profileForm.dataset.profileForm,
@@ -579,9 +785,16 @@
     setButtonBusy(button, true, "Creating…");
     try {
       await authAction("create_user", { display_name: String(values.get("display_name") || "").trim(), username: String(values.get("username") || "").trim(),
-        email: String(values.get("email") || "").trim(), password: String(values.get("password") || ""), track_id: String(values.get("track_id") || "") || undefined });
+        email: String(values.get("email") || "").trim().toLowerCase(), password: String(values.get("password") || ""), track_id: String(values.get("track_id") || "") || undefined });
       form.reset(); document.querySelector("[data-create-user-panel]").open = false; showMessage("User account created.", "success"); await loadUsers();
-    } catch (error) { showRpcError("Could not create user", error); }
+    } catch (error) {
+      const message = String(error?.message || "");
+      if (/already (?:been )?registered|already exists|duplicate key/i.test(message)) {
+        showMessage("This email is already registered in Supabase Authentication. Search the Users directory; accounts missing an app profile appear under Status: Needs setup.", "error");
+      } else {
+        showRpcError("Could not create user", error);
+      }
+    }
     finally { setButtonBusy(button, false); }
   });
   document.querySelector("[data-focus-create-user]").addEventListener("click", () => {
@@ -600,6 +813,46 @@
   });
 
   document.querySelector("[data-users-table]").addEventListener("click", async event => {
+    const toggle = event.target.closest("[data-toggle-user-details]");
+    if (toggle) {
+      const panel = toggle.closest(".admin-record-card")?.querySelector(".admin-record-details");
+      if (panel) {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute("aria-expanded", String(!panel.hidden));
+        toggle.textContent = panel.hidden ? "Manage account" : "Close management";
+      }
+      return;
+    }
+    const repair = event.target.closest("[data-repair-user-profile]");
+    if (repair) {
+      if (!window.confirm("Initialize this account's missing app profile and default learning records?")) return;
+      setButtonBusy(repair, true, "Initializing…");
+      try {
+        const result = await authAction("repair_user_profile", { target_user: repair.dataset.repairUserProfile });
+        showMessage(result?.already_initialized ? "This account profile is already initialized." : "Account profile initialized. The account can now be managed normally.", "success");
+        await Promise.all([loadUsers(), loadOverview()]);
+      } catch (error) {
+        showRpcError("Could not initialize account profile", error);
+      } finally {
+        setButtonBusy(repair, false);
+      }
+      return;
+    }
+    const revoke = event.target.closest("[data-revoke-user-sessions]");
+    if (revoke) {
+      if (!window.confirm("Revoke all active sessions for this account? The user will need to sign in again.")) return;
+      setButtonBusy(revoke, true, "Revoking…");
+      try {
+        await authAction("revoke_sessions", { target_user: revoke.dataset.revokeUserSessions });
+        showMessage("Active sessions revoked.", "success");
+        await loadActivity();
+      } catch (error) {
+        showRpcError("Could not revoke sessions", error);
+      } finally {
+        setButtonBusy(revoke, false);
+      }
+      return;
+    }
     const role = event.target.closest("[data-role-action]");
     if (role) {
       const id = role.dataset.targetUser, action = role.dataset.roleAction, user = users.find(item => item.user_id === id), name = user?.display_name || user?.email || "this account";
@@ -665,6 +918,16 @@
     }
   });
   document.querySelector("[data-tracks-table]").addEventListener("click", async event => {
+    const toggle = event.target.closest("[data-toggle-track-details]");
+    if (toggle) {
+      const panel = toggle.closest(".admin-record-card")?.querySelector(".admin-record-details");
+      if (panel) {
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute("aria-expanded", String(!panel.hidden));
+        toggle.textContent = panel.hidden ? "Manage track" : "Close management";
+      }
+      return;
+    }
     const archive = event.target.closest("[data-archive-track]");
     if (archive) {
       const value = archive.dataset.archive === "true";
