@@ -81,7 +81,7 @@
     recognition = null;
     if (hadError) setStatus(lastError, "error");
     else if ((finalTranscript + interimTranscript).trim()) {
-      setStatus("Voice text added. Review and edit your answer before copying the prompt.");
+      setStatus("Voice text added. Review your answer, then send it to your guide.");
     } else {
       setStatus("No speech was captured. Tap Speak and try again.");
     }
