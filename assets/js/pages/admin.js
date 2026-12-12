@@ -289,12 +289,19 @@
     const visibleUsers = users.filter(user => user.user_id !== currentUserId);
     const selectedVisible = visibleUsers.filter(user => selectedUsers.has(user.user_id)).length;
 
-    if (countNode) countNode.textContent = `${selectedUsers.size} selected`;
+    const tooManySelected = selectedUsers.size > 50;
+    if (countNode) {
+      countNode.textContent = tooManySelected
+        ? `${selectedUsers.size} selected — maximum 50 per batch`
+        : `${selectedUsers.size} selected`;
+    }
     if (deleteButton) {
-      deleteButton.disabled = selectedUsers.size === 0;
-      deleteButton.textContent = selectedUsers.size
-        ? `Delete selected accounts (${selectedUsers.size})`
-        : "Delete selected accounts";
+      deleteButton.disabled = selectedUsers.size === 0 || tooManySelected;
+      deleteButton.textContent = tooManySelected
+        ? "Select 50 accounts or fewer"
+        : selectedUsers.size
+          ? `Delete selected accounts (${selectedUsers.size})`
+          : "Delete selected accounts";
     }
     if (selectVisible) {
       selectVisible.checked = visibleUsers.length > 0 && selectedVisible === visibleUsers.length;
