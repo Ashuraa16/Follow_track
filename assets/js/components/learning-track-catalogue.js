@@ -18,7 +18,11 @@
     java: ["java", "spring", "springboot", "spring-boot"],
     data: ["data", "analytics", "analysis", "sql", "visualization"],
     cloud: ["cloud", "aws", "azure", "gcp", "deployment", "deploy"],
-    mobile: ["mobile", "android", "ios", "flutter", "kotlin"]
+    mobile: ["mobile", "android", "ios", "flutter", "kotlin"],
+    interview: ["interview", "job", "hiring", "technical", "coding", "dsa", "data structures", "algorithms", "system design"],
+    exam: ["exam", "certification", "assessment", "test", "syllabus", "mock test", "practice questions"],
+    python: ["python", "django", "flask", "fastapi", "pandas", "backend", "api"],
+    backend: ["backend", "api", "apis", "server", "servers", "rest", "database", "python", "java", "node"]
   };
 
   function tokens(value) {
@@ -52,7 +56,8 @@
     const name = String(track.name || "").toLocaleLowerCase();
     const subtitle = String(track.subtitle || "").toLocaleLowerCase();
     const description = String(track.description || "").toLocaleLowerCase();
-    const catalogueText = `${name} ${subtitle} ${description}`;
+    const curriculum = String(track.catalogue_text || "").toLocaleLowerCase();
+    const catalogueText = `${name} ${subtitle} ${description} ${curriculum}`;
     let score = 0;
     const matched = [];
 
@@ -61,6 +66,7 @@
       if (name.includes(word)) weight += 4;
       if (subtitle.includes(word)) weight += 2;
       if (description.includes(word)) weight += 1;
+      if (curriculum.includes(word)) weight += 1;
       if (weight > 0) {
         score += weight;
         matched.push(word);
@@ -69,13 +75,15 @@
 
     // Reward specific phrase overlap, while not ranking on "beginner" or "course".
     const compactGoal = String(profile?.goal || "").toLocaleLowerCase().trim();
-    if (compactGoal.length >= 5 && name.includes(compactGoal)) score += 8;
+    if (compactGoal.length >= 5 && catalogueText.includes(compactGoal)) score += 8;
+    if (/interview|job|placement|hiring/i.test(compactGoal) && /interview|career|job|placement|hiring|dsa|system design/i.test(catalogueText)) score += 5;
+    if (/exam|certification|test|competitive/i.test(compactGoal) && /exam|certification|test|assessment|practice|mock/i.test(catalogueText)) score += 5;
     if (levelWords.has("beginner") && /beginner|foundation|from scratch/i.test(catalogueText)) score += 1;
 
     return { ...track, score, matched_terms: [...new Set(matched)].slice(0, 6) };
   }
 
-  async function recommend(profile, limit = 3) {
+  async function recommend(profile, limit = 6) {
     if (!client) throw new Error("The track catalogue is unavailable. Refresh the page and try again.");
     const { data, error } = await client
       .from("learning_tracks")
@@ -83,14 +91,37 @@
       .eq("visibility", "public")
       .is("archived_at", null)
       .order("created_at", { ascending: false })
-      .limit(100);
+      .limit(250);
     if (error) throw error;
 
-    return (data || [])
-      .map(track => rankTrack(track, profile || {}))
+    const tracks = data || [];
+    const ids = tracks.map(track => track.id).filter(Boolean);
+    const curriculumByTrack = new Map();
+    if (ids.length) {
+      // Search the published curriculum as well as the track title/description.
+      // If a deployment has stricter read policies on curriculum tables, the
+      // public metadata search remains available as a safe fallback.
+      const [modulesResult, topicsResult] = await Promise.all([
+        client.from("track_modules").select("track_id,title").in("track_id", ids),
+        client.from("track_topics").select("track_id,title").in("track_id", ids)
+      ]);
+      if (!modulesResult.error) {
+        (modulesResult.data || []).forEach(row => {
+          curriculumByTrack.set(row.track_id, [curriculumByTrack.get(row.track_id) || "", row.title || ""].join(" "));
+        });
+      }
+      if (!topicsResult.error) {
+        (topicsResult.data || []).forEach(row => {
+          curriculumByTrack.set(row.track_id, [curriculumByTrack.get(row.track_id) || "", row.title || ""].join(" "));
+        });
+      }
+    }
+
+    return tracks
+      .map(track => rankTrack({ ...track, catalogue_text: curriculumByTrack.get(track.id) || "" }, profile || {}))
       .filter(track => track.score >= 3)
       .sort((a, b) => b.score - a.score)
-      .slice(0, Math.max(1, Math.min(Number(limit) || 3, 5)));
+      .slice(0, Math.max(1, Math.min(Number(limit) || 6, 10)));
   }
 
   async function enroll(trackId) {
