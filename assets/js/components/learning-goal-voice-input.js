@@ -25,6 +25,7 @@
   let updatingFromSpeech = false;
   let insertedCursor = 0;
   let preferredLocal = false;
+  let hasCompletedVoiceInput = false;
   let stopPromise = null;
   let stopResolver = null;
 
@@ -75,6 +76,7 @@
 
   function finishRecognition() {
     const hadError = Boolean(lastError);
+    if ((finalTranscript + interimTranscript).trim()) hasCompletedVoiceInput = true;
     setButtonState(false);
     recognition = null;
     if (hadError) setStatus(lastError, "error");
@@ -189,7 +191,7 @@
     Recognition.available({ langs: ["en-US"], processLocally: true })
       .then(result => {
         preferredLocal = result === "available";
-        if (preferredLocal && !listening) {
+        if (preferredLocal && !listening && !hasCompletedVoiceInput) {
           setStatus("On-device English speech is available. Audio can stay on your device. Tap Speak to start.");
         }
       })
