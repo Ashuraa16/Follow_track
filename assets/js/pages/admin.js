@@ -172,7 +172,7 @@
     });
     pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
     if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
-    if (name === "tracks") void loadTracks();
+    if (name === "tracks") void Promise.all([loadTracks(), loadUsers()]);
     if (name === "activity") void loadActivity();
     if (name === "access") void Promise.all([loadUsers(), loadTracks()]);
   }
@@ -253,7 +253,7 @@
 
   function fillAccessSelects() {
     const accountUsers = allActiveUsers.length ? allActiveUsers : users;
-    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"]').forEach(select => {
+    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"], [data-admin-import-track-form] select[name="user_id"]').forEach(select => {
       const selected = select.value;
       select.replaceChildren(new Option("Choose a user", ""));
       accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
@@ -879,6 +879,104 @@
   document.querySelector("[data-focus-create-user]").addEventListener("click", () => {
     const panel = document.querySelector("[data-create-user-panel]"); panel.open = true; panel.scrollIntoView({ behavior: "smooth", block: "center" }); panel.querySelector('input[name="display_name"]').focus();
   });
+  document.querySelector("[data-admin-import-track-form]").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const file = values.get("track_file");
+    const button = form.querySelector('[type="submit"]');
+    if (!(file instanceof File) || !file.size) {
+      showMessage("Choose a non-empty Follow Track file first.", "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showMessage("The track file is larger than 5 MB.", "error");
+      return;
+    }
+    setButtonBusy(button, true, "Validating file…");
+    clearMessage();
+    let trackId = null;
+    try {
+      const pack = JSON.parse(await file.text());
+      const errors = [];
+      if (!pack || pack.format !== "learning-quest-content") errors.push("Unsupported file format.");
+      if (Number(pack?.schemaVersion) !== 1) errors.push("The file must use schema version 1.");
+      if (!pack?.track || typeof pack.track.name !== "string" || !pack.track.name.trim()) errors.push("A track name is required.");
+      if (!Array.isArray(pack?.modules) || !pack.modules.length) errors.push("At least one module is required.");
+      if (Array.isArray(pack?.modules)) {
+        pack.modules.forEach((module, index) => {
+          if (!module || typeof module.title !== "string" || !module.title.trim()) errors.push("Module " + (index + 1) + " needs a title.");
+          if (!Array.isArray(module?.topics) || !module.topics.length) errors.push("Module " + (index + 1) + " needs at least one topic.");
+        });
+      }
+      if (errors.length) throw new Error(errors.join(" "));
+      const { data, error } = await client.rpc("import_learningquest_v1", { p_pack: pack });
+      if (error) throw error;
+      if (!data || typeof data !== "string") throw new Error("Supabase did not return a valid track ID.");
+      trackId = data;
+      const targetUser = String(values.get("user_id") || "");
+      if (targetUser) {
+        try {
+          await rpc("admin_link_user_track", { p_user: targetUser, p_track: trackId });
+        } catch (assignmentError) {
+          showMessage('Track "' + pack.track.name + '" was imported into the admin library, but assignment failed: ' + (assignmentError.message || "database error") + ". You can assign it from Access management.", "error");
+          await Promise.all([loadTracks(), loadOverview()]);
+          return;
+        }
+      }
+      form.reset();
+      showMessage(targetUser
+        ? 'Imported "' + pack.track.name + '" and assigned it. The learner will see a notice at their next login.'
+        : 'Imported "' + pack.track.name + '" into the admin library.', "success");
+      await Promise.all([loadTracks(), loadOverview()]);
+    } catch (error) {
+      console.error("Admin track import failed:", error);
+      showRpcError(trackId ? "Track imported but follow-up failed" : "Track import failed", error);
+    } finally {
+      setButtonBusy(button, false);
+    }
+  });
+
+  document.querySelector("[data-download-track-prompt]").addEventListener("click", () => {
+    const prompt = [
+      "Create a complete learning track that can be imported directly into Follow Track.",
+      "",
+      "Return ONLY valid JSON. Do not use Markdown fences or add commentary.",
+      "",
+      "Required structure:",
+      "{",
+      '  "format": "learning-quest-content",',
+      '  "schemaVersion": 1,',
+      '  "track": {"ownerName":"Learner","name":"Concise track name","subtitle":"Short outcome-focused subtitle","description":"One-sentence description"},',
+      '  "modules": [{"number":1,"title":"Module title","topics":["Topic",{"title":"Parent topic","subtopics":["Subtopic"]}],"questions":["Useful review question"],"tasks":["Practical task with an observable completion condition"]}],',
+      '  "coding": [],',
+      '  "machine": [],',
+      '  "rewards": []',
+      "}",
+      "",
+      "Rules:",
+      "- schemaVersion must be the number 1.",
+      "- Include all six top-level keys shown above; do not add custom keys.",
+      "- Create a coherent curriculum appropriate to the supplied goal and starting level.",
+      "- Every module needs a title, at least one topic, a questions array and at least one practical task.",
+      "- Topics may be strings or objects with a title and optional subtopics array of strings.",
+      "- coding and machine must always be arrays.",
+      "- Include one unique reward for every module, every coding challenge, every machine task, and one final track-completion reward. Use zero-based triggerIndex for module, coding and machine rewards. The final track reward uses triggerType track and no triggerIndex.",
+      "- Use specific, non-duplicated content. Include testing, debugging, security and deployment when relevant.",
+      "- Escape JSON strings correctly. Ensure the result parses as JSON and can be imported without editing."
+    ].join("\n");
+    const blob = new Blob([prompt], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "follow-track-ai-track-prompt.txt";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showMessage("AI track prompt downloaded. Paste it into ChatGPT, Copilot or another LLM.", "success");
+  });
+
   document.querySelector("[data-create-track-form]").addEventListener("submit", async event => {
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
     const saved = await submitForm(form, "admin_create_track", { p_changes: { name: String(values.get("name") || "").trim(), subtitle: String(values.get("subtitle") || "").trim(),
