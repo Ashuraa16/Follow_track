@@ -17,18 +17,12 @@
   const progressLabel = $("learningGuideProgressLabel");
   const stepCount = $("learningGuideStepCount");
   const startButton = $("learningGuideStart");
-  const localAIButton = $("learningGuideEnableAI");
-  const localAIButtonLabel = $("learningGuideAIButtonLabel");
-  const aiLoad = $("learningGuideAILoad");
-  const aiStatus = $("learningGuideAIStatus");
-  const aiProgressBar = $("learningGuideAIProgressBar");
   const recommendations = $("learningGuideRecommendations");
 
   if (!welcome || !session || !thread || !composer || !answerInput || !sendButton) return;
 
   const MAX_TURNS = 6;
   const SESSION_LIMIT_MS = 5 * 60 * 1000;
-  const AI_REPLY_LIMIT_MS = 2500;
   const REQUIRED_FIELDS = ["goal", "level", "mainGoal"];
   const profile = {
     goal: "",
@@ -64,11 +58,6 @@
   let active = false;
   let complete = false;
   let busy = false;
-  let localAIReady = false;
-  let localAILoading = false;
-  let localAIRequestInFlight = false;
-  let localAIUnavailableForSession = false;
-  let localHistory = [];
   let speechUtterance = null;
 
   function make(tag, className, text) {
@@ -298,37 +287,6 @@
       : "I have the essentials. I’ll check whether a matching track already exists in your library catalogue.";
   }
 
-  async function tryOptionalLocalAI() {
-    if (!localAIReady || localAIRequestInFlight || localAIUnavailableForSession ||
-        !window.FollowTrackLocalAgent?.isReady()) return null;
-    localAIRequestInFlight = true;
-    const request = window.FollowTrackLocalAgent.respond(localHistory, profile);
-    const timeout = new Promise(resolve => window.setTimeout(() => resolve(null), AI_REPLY_LIMIT_MS));
-    request.then(() => { localAIRequestInFlight = false; }, () => { localAIRequestInFlight = false; });
-    try {
-      const result = await Promise.race([request, timeout]);
-      if (!result) {
-        localAIUnavailableForSession = true;
-        return null;
-      }
-      const updated = result.profile || {};
-      ["goal", "level", "mainGoal", "learnerName", "rewardPreference"].forEach(key => {
-        if (!hasField(key) && typeof updated[key] === "string" && cleanText(updated[key])) {
-          profile[key] = cleanText(updated[key]);
-        }
-      });
-      syncHiddenFields();
-      if (nextField() && typeof result.reply === "string" && result.reply.trim() &&
-          !/joke|president|weather|recipe|homework answer/i.test(result.reply)) {
-        return cleanText(result.reply, 700);
-      }
-    } catch (error) {
-      localAIUnavailableForSession = true;
-      console.warn("Optional local AI timed out or failed; the instant guide will continue.", error);
-    }
-    return null;
-  }
-
   async function processAnswer(value) {
     if (!active || complete || busy) return;
     turns += 1;
@@ -337,14 +295,12 @@
     if (!messageIsOnTopic(value)) {
       const redirect = "I’m focused only on creating your Follow Track learning plan. I can’t help with unrelated questions here. Let’s get back to your learning goal: " +
         (currentField === "level" ? questionFor("level") : currentField === "outcome" ? questionFor("outcome") : questionFor("goal"));
-      localHistory.push({ role: "user", content: value }, { role: "assistant", content: redirect });
       appendMessage("assistant", redirect);
       if (turns >= MAX_TURNS) void finishBrief("I’ve reached the six-message limit, so I’ll prepare the best brief from the learning details you shared.");
       return;
     }
 
     captureProfile(value);
-    localHistory.push({ role: "user", content: value });
     currentField = nextField();
     if (!currentField) {
       void finishBrief("I have enough information to recommend a suitable learning track.");
@@ -358,16 +314,13 @@
     busy = true;
     renderThread();
     let reply = getFallbackReply();
-    const optionalReply = await tryOptionalLocalAI();
     currentField = nextField();
     if (!currentField) {
       busy = false;
       void finishBrief("Your learning goal, current level and target outcome are clear. I’ll check the catalogue for a matching track.");
       return;
     }
-    if (optionalReply) reply = optionalReply;
     busy = false;
-    localHistory.push({ role: "assistant", content: reply });
     appendMessage("assistant", reply);
     currentField = nextField();
   }
@@ -420,7 +373,7 @@
       return;
     }
     try {
-      const matches = await window.FollowTrackCatalogue.recommend(profile, 3);
+      const matches = await window.FollowTrackCatalogue.recommend(profile, 6);
       recommendations.replaceChildren(heading);
       if (!matches.length) {
         recommendations.appendChild(make("p", "learning-guide-catalogue-status",
@@ -428,6 +381,7 @@
         appendCustomDraftAction();
         return;
       }
+      recommendations.appendChild(make("p", "learning-guide-catalogue-status", `Found ${matches.length} relevant ${matches.length === 1 ? "track" : "tracks"} in the shared library. Review the match details and add the one that fits your goal.`));
       matches.forEach((track, index) => {
         const card = make("article", "learning-guide-recommendation-card");
         const rank = make("span", "learning-guide-recommendation-rank", index === 0 ? "BEST MATCH" : "CATALOGUE MATCH");
@@ -468,21 +422,36 @@
     if (complete) return;
     complete = true;
     active = false;
-    busy = false;
+    busy = true;
     if (timerHandle) window.clearInterval(timerHandle);
     timerHandle = null;
     stopSpeech();
     syncHiddenFields();
-    updatePromptPreview();
-    appendMessage("assistant", message || "Your learning brief is ready. I’ll look for a matching catalogue track first.");
     if (composer) composer.hidden = true;
-    if (completeCard) completeCard.hidden = false;
-    if (promptActions) promptActions.hidden = false;
     if (finishButton) finishButton.hidden = true;
-    if (completeCard) {
-      const copy = completeCard.querySelector("p");
-      if (copy) copy.textContent = "Your learning brief is ready. I’ll first check the Follow Track catalogue for something that already matches. You can still build a custom track if no match fits.";
+    appendMessage("assistant", message || "I have enough detail. I’m preparing your learning brief and checking the shared track library now.");
+    updateProgress();
+
+    // Keep a visible preparation state before revealing the generated prompt.
+    await new Promise(resolve => window.setTimeout(resolve, 650));
+    busy = false;
+    updatePromptPreview();
+    if (promptActions) {
+      promptActions.hidden = false;
+      promptActions.classList.add("is-generated");
     }
+    const preview = $("learningGuidePromptPreview");
+    if (preview) preview.open = true;
+    const copyStatus = $("copyStatus");
+    if (copyStatus) copyStatus.textContent = "Your prompt has been generated. Preview it, then copy it into any AI assistant you use.";
+    const promptPill = $("promptLivePill");
+    if (promptPill) promptPill.textContent = "PROMPT READY";
+    if (completeCard) {
+      completeCard.hidden = false;
+      const copy = completeCard.querySelector("p");
+      if (copy) copy.textContent = "Your prompt is ready. Copy it into an AI assistant if you want a detailed custom curriculum, or choose a matching track from the library below.";
+    }
+    appendMessage("assistant", "Your custom prompt is generated and visible below. Copy it, paste it into any AI assistant, download the returned track file, and import that file here. I’m also showing matching tracks from the shared library.");
     updateProgress();
     await loadRecommendations();
   }
@@ -492,7 +461,6 @@
     if (timerHandle) window.clearInterval(timerHandle);
     timerHandle = null;
     messages = [];
-    localHistory = [];
     turns = 0;
     currentField = "goal";
     startedAt = 0;
@@ -500,7 +468,6 @@
     active = false;
     complete = false;
     busy = false;
-    localAIUnavailableForSession = false;
     Object.keys(profile).forEach(key => { profile[key] = ""; });
     syncHiddenFields();
     if (recommendations) {
@@ -534,8 +501,8 @@
       sendButton.textContent = "Send answer ↑";
     }
     appendMessage("assistant",
-      "I’m your Follow Track builder. I’ll help shape a learning track—not answer general questions. What do you want to learn or become?");
-    answerInput.placeholder = "Example: I want to become a Python backend developer…";
+      "Hi! I’m your Follow Track learning assistant. Tell me what you’re aiming for — a new skill, a job role, an interview or an exam. I’ll understand your goal, check the available track library, and show you the closest matches before suggesting a custom track.");
+    answerInput.placeholder = "Tell me what you want to learn, build or prepare for…";
     answerInput.focus();
     timerHandle = window.setInterval(() => {
       if (!active || complete) return;
@@ -567,58 +534,12 @@
     if (active && !complete) answerInput.focus();
   }
 
-  async function startOptionalAI() {
-    if (localAILoading) return;
-    const agent = window.FollowTrackLocalAgent;
-    if (!agent) {
-      if (aiStatus) aiStatus.textContent = "The optional local AI component could not be loaded. The instant guide is ready to use.";
-      return;
-    }
-    if (!agent.isSupported()) {
-      if (aiStatus) {
-        aiStatus.classList.add("is-error");
-        aiStatus.textContent = "This browser does not support WebGPU. The instant guide works without it.";
-      }
-      return;
-    }
-    localAILoading = true;
-    if (localAIButton) localAIButton.disabled = true;
-    if (localAIButtonLabel) localAIButtonLabel.textContent = "Preparing optional model…";
-    if (aiLoad) aiLoad.hidden = false;
-    if (aiStatus) {
-      aiStatus.classList.remove("is-error");
-      aiStatus.textContent = "Downloading the optional 0.5B local model. You can keep using the guide while this prepares.";
-    }
-    if (aiProgressBar) aiProgressBar.style.width = "2%";
-    try {
-      await agent.initialize(report => {
-        if (aiStatus && report?.text) aiStatus.textContent = report.text;
-        if (aiProgressBar && Number.isFinite(report?.progress)) {
-          aiProgressBar.style.width = Math.max(2, Math.min(100, report.progress * 100)) + "%";
-        }
-      });
-      localAIReady = true;
-      if (aiStatus) aiStatus.textContent = "Optional private AI is ready. The instant guide remains available.";
-      if (localAIButtonLabel) localAIButtonLabel.textContent = "Private AI ready";
-    } catch (error) {
-      if (aiStatus) {
-        aiStatus.classList.add("is-error");
-        aiStatus.textContent = error?.message || "The optional model could not load. Continue with the instant guide.";
-      }
-      if (localAIButtonLabel) localAIButtonLabel.textContent = "Try optional AI again";
-    } finally {
-      localAILoading = false;
-      if (localAIButton) localAIButton.disabled = false;
-    }
-  }
-
   function finishNow() {
     if (!active || complete || !hasField("goal")) return;
     void finishBrief("You chose to finish the brief now. I’ll use the learning information you’ve shared and show any close catalogue matches.");
   }
 
   startButton?.addEventListener("click", startConversation);
-  localAIButton?.addEventListener("click", startOptionalAI);
   $("learningGuideRestart")?.addEventListener("click", resetConversation);
   $("builderClose")?.addEventListener("click", resetConversation);
   $("builderOverlay")?.addEventListener("click", event => {
