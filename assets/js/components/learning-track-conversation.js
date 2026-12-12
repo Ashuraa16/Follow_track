@@ -119,8 +119,6 @@
     if (words.some(word => ON_TOPIC_WORDS.has(word))) return true;
     const goalWords = new Set(tokens(profile.goal));
     if (words.some(word => goalWords.has(word))) return true;
-    if (currentField === "level" && text.length < 120) return true;
-    if (currentField === "outcome" && text.length < 180) return true;
     return false;
   }
 
