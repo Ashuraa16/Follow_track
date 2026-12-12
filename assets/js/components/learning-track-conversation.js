@@ -110,7 +110,7 @@
   function messageIsOnTopic(value) {
     const text = cleanText(value);
     if (!hasField("goal")) {
-      return /\\b(i want to become|i would like to become|i'd like to become|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project)\\b/i.test(text);
+      return /\b(i want to become|i would like to become|i'd like to become|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project)\b/i.test(text);
     }
     if (currentField === "level" && LEVEL_CUES.test(text)) return true;
     if (currentField === "outcome" && OUTCOME_CUES.test(text)) return true;
