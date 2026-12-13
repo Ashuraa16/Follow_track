@@ -167,6 +167,9 @@
   }
 
   function importFailureMessage(importError) {
+    if (importError?.code === "42501" || /not assigned|Super Admin to grant access/i.test(String(importError?.message || ""))) {
+      return "This track is not assigned to your account. Ask the Super Admin to grant access; the share code cannot bypass track permissions.";
+    }
     if (importError?.code === "P0002" || /shared track is no longer available|share link is invalid/i.test(String(importError?.message || ""))) {
       return "This share link is invalid, inactive, or has been revoked.";
     }
@@ -226,7 +229,7 @@
       showError("Importing the shared track…", true);
       await importPendingShareTrack();
       const destination = window.FollowTrackAccess.destinationFor(currentAccess, window.FollowTrackConfig);
-      showError("Track imported. Opening your workspace.", true);
+      showError("Track access confirmed. Opening your workspace.", true);
       window.location.replace(destination);
     } catch (importError) {
       console.error("Could not resume the shared-track import:", importError);
