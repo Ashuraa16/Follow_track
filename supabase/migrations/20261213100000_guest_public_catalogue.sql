@@ -117,9 +117,11 @@ begin
        where m.track_id = p_track
     ), '[]'::jsonb),
     'topics', coalesce((
-      select jsonb_agg(t.topic_id order by t.module_position, t.root_position, t.root_created_at, t.root_id, t.child_position, t.child_created_at, t.child_id)
+      select jsonb_agg(t.topic_id order by t.module_position, t.module_created_at, t.module_id, t.root_position, t.root_created_at, t.root_id, t.child_position, t.child_created_at, t.child_id)
         from (
           select m.position as module_position,
+                 m.created_at as module_created_at,
+                 m.id as module_id,
                  root.position as root_position,
                  root.created_at as root_created_at,
                  root.id as root_id,
@@ -139,13 +141,13 @@ begin
         ) t
     ), '[]'::jsonb),
     'questions', coalesce((
-      select jsonb_agg(q.id order by m.position, q.position, q.id)
+      select jsonb_agg(q.id order by m.position, m.created_at, m.id, q.position, q.id)
         from public.interview_questions q
         join public.track_modules m on m.id = q.module_id and m.track_id = p_track
        where q.track_id = p_track
     ), '[]'::jsonb),
     'tasks', coalesce((
-      select jsonb_agg(pt.id order by m.position, pt.position, pt.id)
+      select jsonb_agg(pt.id order by m.position, m.created_at, m.id, pt.position, pt.id)
         from public.practice_tasks pt
         join public.track_modules m on m.id = pt.module_id and m.track_id = p_track
        where pt.track_id = p_track
