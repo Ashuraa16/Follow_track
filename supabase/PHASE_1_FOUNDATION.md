@@ -26,14 +26,19 @@ This phase adds the database contract for admin-reviewed account registration. I
 - Approval only changes the review state to `approved` and invitation state to `pending`. It does not create an Auth user. A later trusted Edge Function action must send the Supabase Auth invitation. This keeps account creation behind the approval boundary.
 - Existing account/profile creation triggers remain unchanged. They run only after the approved invitation creates an Auth user.
 
-## Required follow-on integration
+## Subsequent phases implemented on the feature branch
 
-The next application phases must:
+The planned follow-on work is now staged on the same isolated feature branch:
 
-1. Add a public `registration-request` Edge Function with JWT verification disabled only for that endpoint, strict request validation, CAPTCHA verification, request-size limits, origin checks, and HMAC-based rate limiting.
-2. Extend the existing `admin-auth` Edge Function to invite approved applicants using the Auth Admin API from the trusted server. The function must be idempotent, check username/email collisions again, record invitation attempts, and recover cleanly from partial failures.
-3. Add the Super Admin queue, pending badge, applicant details, approve/reject actions, invitation retry, and audit feedback.
-4. Replace direct browser `auth.signUp()` with the public Edge Function. No password is collected or stored in the application registration request.
+1. Public registration Edge Function with origin validation, request-size limits, Cloudflare Turnstile verification, HMAC IP/email throttling, and service-role-only request submission.
+2. Super Admin request queue with pending counts, applicant details, approval/rejection, invitation retry, and audit records.
+3. Admin-issued Supabase Auth invitations and a dedicated invitation password-acceptance page. Direct public signup is disabled in the repository configuration.
+4. Public guest dashboard using scoped public-track RPCs and IndexedDB with localStorage fallback, export, and restore.
+5. Idempotent guest-progress migration restricted to tracks already assigned by the Super Admin. XP and streak totals remain server-owned.
+6. Super Admin-only public/private visibility controls and share-link resolution that never grants membership.
+7. Security hardening so existing share links stop working when the owner loses account or track access.
+
+See PHASE_2_REGISTRATION_ADMIN.md through PHASE_7_SECURITY_RELEASE_READINESS.md for the implementation details and remaining release gates.
 
 ## Migration-history blocker
 
