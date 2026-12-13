@@ -290,6 +290,7 @@
           await window.FollowTrackAuth.signOut();
           throw new Error(currentAccess.reason || "This account is currently unable to sign in.");
         }
+        try { localStorage.removeItem(approvalReceiptKey); } catch (_) {}
         await importPendingShareTrack();
         const params = new URLSearchParams(window.location.search);
         let destination = window.FollowTrackAccess.destinationFor(currentAccess, window.FollowTrackConfig);
