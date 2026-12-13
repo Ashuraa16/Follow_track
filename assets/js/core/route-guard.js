@@ -33,13 +33,29 @@
 
   async function resolveSignedInDestination() {
     const currentAccess = await access.getCurrentAccess();
-    if (currentAccess.available === false) return config.dashboardUrl;
-    if (currentAccess.is_active !== true) {
+    const protectedPage = page === "dashboard" || page === "admin";
+    const rejectAccess = async message => {
       await auth.signOut();
-      markUnauthenticated(currentAccess.reason || "This account is currently unable to sign in.");
+      if (protectedPage) {
+        redirect(`${config.loginUrl}?message=${encodeURIComponent(message)}`);
+      } else {
+        markUnauthenticated(message);
+      }
       return null;
+    };
+
+    if (currentAccess.available !== true) {
+      return rejectAccess("Could not verify account access. Please try again.");
     }
-    return access.destinationFor(currentAccess, config);
+    if (currentAccess.is_active !== true) {
+      return rejectAccess(currentAccess.reason || "Your account is awaiting Super Admin approval.");
+    }
+
+    const destination = access.destinationFor(currentAccess, config);
+    if (!destination) {
+      return rejectAccess("Could not verify account access. Please try again.");
+    }
+    return destination;
   }
 
   auth.init().then(async ({ data, error }) => {
