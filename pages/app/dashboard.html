@@ -10792,7 +10792,7 @@
         $("sessionDock").hidden = true;
         $("focusFullscreen").hidden = true;
         $("focusSyllabusPanel").hidden = true;
-        if ($("storageIndicatorText") && syncState === "saved") $("storageIndicatorText").textContent = "Saved to Supabase";
+        if ($("storageIndicatorText") && syncState === "saved") $("storageIndicatorText").textContent = guestMode ? "Saved in this browser" : "Saved to Supabase";
         return;
       }
       const elapsed = sessionElapsedMs(active);
@@ -10870,6 +10870,7 @@
         activeModule = moduleIndex;
         recentTopic = topicIndex;
         persistLearningPosition();
+        await save();
         $("sessionModal").hidden = true;
         renderSession();
         openFocusFullscreen();
@@ -11103,6 +11104,15 @@
       $("confirmReset").disabled = true;
       state = fresh;
       try {
+        if (guestMode) {
+          activeModule = -1; recentTopic = -1; query = ""; $("search").value = ""; phase = "all";
+          document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x.dataset.phase === "all"));
+          await save();
+          render(); renderSession();
+          $("resetModal").hidden = true;
+          toast("Guest progress reset. Your local track content is unchanged.");
+          return;
+        }
         const { error } = await supabaseClient.rpc("reset_track_progress", { p_track: activeTrackId });
         if (error) throw error;
         await loadCloudData(activeTrackId);
