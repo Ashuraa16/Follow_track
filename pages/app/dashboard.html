@@ -9709,7 +9709,7 @@
           retainedCount += 1;
           continue;
         }
-        if (record.migrationCompleted) {
+        if (record.migrationCompleted || record.migrationBlocked) {
           retainedCount += 1;
           continue;
         }
@@ -9749,6 +9749,9 @@
         }
 
         if (data?.status === "content_changed") {
+          record.migrationBlocked = true;
+          record.migrationResult = data;
+          await store.saveTrack(record);
           retainedCount += 1;
           toast("A guest track changed after your last save. Its local progress was retained and was not merged into the newer curriculum.");
           continue;
