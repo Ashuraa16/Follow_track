@@ -6,6 +6,7 @@ const targets = [
   "assets/js/core/shared-track-import.js",
   "assets/js/core/guest-storage.js",
   "assets/js/pages/auth-pages.js",
+  "assets/js/pages/invite-acceptance.js",
   "assets/js/pages/admin.js",
   "pages/app/dashboard.html"
 ];
