@@ -20,6 +20,13 @@
     document.documentElement.dataset.ftAuthResolved = "ready";
   }
 
+  function markGuest() {
+    document.documentElement.dataset.ftAuthResolved = "guest";
+    document.documentElement.dataset.authState = "guest";
+    document.documentElement.classList.remove("ft-loading");
+    if (document.body) document.body.classList.remove("ft-loading");
+  }
+
   function markUnauthenticated(message) {
     if (message && page === "login") {
       const params = new URLSearchParams(window.location.search);
@@ -44,16 +51,15 @@
 
   auth.init().then(async ({ data, error }) => {
     if (error) {
-      if (page === "dashboard" || page === "admin") redirect(`${config.loginUrl}?message=${encodeURIComponent("Sign in again to continue.")}`);
+      if (page === "dashboard") { markGuest(); return; }
+      if (page === "admin") redirect(`${config.loginUrl}?message=${encodeURIComponent("Sign in again to continue.")}`);
       return;
     }
     const session = data.session;
     if (page === "dashboard" || page === "admin") {
       if (!session) {
-        const intended = page === "dashboard"
-          ? `${window.location.pathname}${window.location.search}${window.location.hash}`
-          : null;
-        redirect(intended ? `${config.loginUrl}?return=${encodeURIComponent(intended)}` : config.loginUrl);
+        if (page === "dashboard") { markGuest(); return; }
+        redirect(config.loginUrl);
       } else {
         const destination = await resolveSignedInDestination();
         if (!destination) return;
@@ -82,7 +88,9 @@
       }
     }
   }).catch(() => {
-    if (page === "dashboard" || page === "admin") {
+    if (page === "dashboard") {
+      markGuest();
+    } else if (page === "admin") {
       redirect(`${config.loginUrl}?message=${encodeURIComponent("Could not verify account access. Try again.")}`);
     } else {
       markUnauthenticated(page === "login"
@@ -94,13 +102,15 @@
   window.addEventListener("followtrack:auth", event => {
     const { event: authEvent, session } = event.detail;
     if (!session && ["SIGNED_OUT", "USER_DELETED"].includes(authEvent)) {
-      if (page === "dashboard" || page === "admin") redirect(config.loginUrl);
+      if (page === "dashboard") markGuest();
+      if (page === "admin") redirect(config.loginUrl);
     }
   });
 
   if (page === "dashboard" || page === "admin") {
     window.setInterval(async () => {
-      if (document.hidden || document.documentElement.dataset.ftAuthResolved !== "ready") return;
+      if (document.hidden || document.documentElement.dataset.ftAuthResolved !== "ready"
+        || (page === "dashboard" && document.documentElement.dataset.authState === "guest")) return;
       try {
         const currentAccess = await access.getCurrentAccess({ refresh: true });
         if (currentAccess.is_active !== true) {
