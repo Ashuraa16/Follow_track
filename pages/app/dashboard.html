@@ -11,7 +11,8 @@
   <title>Follow Track — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
-    html[data-ft-auth-resolved="ready"] .shell { visibility: visible; }
+    html[data-ft-auth-resolved="ready"] .shell,
+    html[data-ft-auth-resolved="authenticated-empty"] .shell { visibility: visible; }
     :root {
       --bg: #080b13;
       --panel: #101621;
@@ -8021,6 +8022,7 @@
     function setAuthLifecycleState(status) {
       authLifecycle.status = status;
       document.documentElement.dataset.authState = status;
+      document.documentElement.dataset.ftAuthResolved = status;
       setProtectedUiLocked(!["ready", "authenticated-empty"].includes(status));
     }
     function isCurrentAuthGeneration(userId, generation) {
