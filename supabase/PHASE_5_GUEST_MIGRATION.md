@@ -31,6 +31,7 @@ A receipt and all progress writes commit in one transaction. Repeating the same 
 
 - A guest snapshot is migrated only when its content version matches the current canonical track version. If curriculum content changed, the local snapshot is retained rather than mapping indexes to the wrong topics.
 - Curriculum triggers increment \`learning_tracks.content_version\` for content and metadata edits, so the version check covers all exported curriculum tables.
+- The current guest state stores completion indexes but not per-topic or per-task completion timestamps. Newly imported completion timestamps are therefore set to migration time; existing cloud timestamps are preserved. The migration does not fabricate an earlier completion history.
 - The migration does not award XP or trust guest streaks, daily activity totals, or XP counters. Those remain server-owned. Imported focus sessions are marked as guest imports and do not award XP or inflate activity totals.
 - Local data is deleted only after the RPC confirms a completed migration. If a focus session cannot be restored because another active session exists or its state is invalid, the completed progress is merged but the local record is retained for backup/review.
 - Migration failures, missing assignments, and content-version mismatches never delete local guest records.
