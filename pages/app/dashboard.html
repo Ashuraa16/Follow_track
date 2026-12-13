@@ -8998,6 +8998,12 @@
       requestAnimationFrame(() => $("hamburger").focus({ preventScroll: true }));
     }
     function syncTrackActions() {
+      if (guestMode) {
+        ["editTrack","import","duplicateTrack","removeTrack","trackSwitcher","trackHomeCreate","trackHomeImport","shareActiveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        syncMoreMenuActions();
+        syncShareHeader();
+        return;
+      }
       const hasTrack = Boolean(activeTrackId);
       $("editTrack").hidden = true;
       $("export").hidden = !hasTrack;
@@ -9897,6 +9903,9 @@
       updateViewHeader();
       render();
       renderSession();
+      if ($("sessionStrip")) $("sessionStrip").hidden = true;
+      syncTrackActions();
+      syncMoreMenuActions();
       setSyncStatus("saved", "Guest mode · saved in this browser");
       setAuthLifecycleState("ready");
       saveLocalOnlySnapshot(data.pack);
@@ -11197,6 +11206,10 @@
       }
     });
     function syncMoreMenuActions() {
+      if (guestMode) {
+        ["authNavButton","profileAvatar","signOut","editTrack","export","import","reset","trackSwitcher","duplicateTrack","removeTrack","moreEditTrack","moreExport","moreReset","guestAccountLabel","guestAuthActions","signedInQuestActions","moreMenu"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        return;
+      }
       const signedIn = Boolean(authUser);
       const hasTrack = signedIn && Boolean(activeTrackId);
       const trackActionLabel = "Remove Track";
