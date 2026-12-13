@@ -103,5 +103,21 @@ $function$;
 revoke all on function public.submit_learningquest_v1(jsonb) from public, anon;
 grant execute on function public.submit_learningquest_v1(jsonb) to authenticated;
 
+drop policy if exists workspace_items_owner_delete on public.workspace_items;
+drop policy if exists workspace_items_owner_update on public.workspace_items;
+drop policy if exists workspace_sections_owner_delete on public.workspace_sections;
+drop policy if exists workspace_sections_owner_update on public.workspace_sections;
+
+drop policy if exists super_admin_access_guard on public.track_share_links;
+drop policy if exists track_share_links_owner_insert on public.track_share_links;
+drop policy if exists track_share_links_owner_update on public.track_share_links;
+drop policy if exists track_share_links_owner_select on public.track_share_links;
+create policy track_share_links_admin_manage
+  on public.track_share_links for all to authenticated
+  using (public.is_super_admin()) with check (public.is_super_admin());
+create policy track_share_links_read_self
+  on public.track_share_links for select to authenticated
+  using (user_id=(select auth.uid()) and public.has_track_access((select auth.uid()),track_id));
+
 notify pgrst, 'reload schema';
 commit;
