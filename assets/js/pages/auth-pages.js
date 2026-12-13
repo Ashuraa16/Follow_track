@@ -244,10 +244,11 @@
     submit.disabled = true;
     showError("");
     const email = form.querySelector('[name="email"]')?.value.trim();
+    const identifier = email;
     const password = form.querySelector('[name="password"]')?.value || "";
 
     if (mode === "login") {
-      if (!email) { submit.disabled = false; showError("Enter your email address."); form.querySelector('[name="email"]')?.focus(); return; }
+      if (!identifier) { submit.disabled = false; showError("Enter your email address or username."); form.querySelector('[name="email"]')?.focus(); return; }
       if (!password) { submit.disabled = false; showError("Enter your password."); form.querySelector('[name="password"]')?.focus(); return; }
     }
     if (mode === "signup") {
@@ -271,7 +272,19 @@
         showError("Password updated. Redirecting to your dashboard.", true);
         window.setTimeout(() => window.location.replace("/pages/app/dashboard.html"), 500);
       } else if (mode === "login") {
-        const { data, error: authError } = await client.auth.signInWithPassword({ email, password });
+        let data, authError;
+        if (identifier.includes("@")) {
+          const result = await client.auth.signInWithPassword({ email: identifier, password });
+          data = result.data;
+          authError = result.error;
+        } else {
+          const result = await client.functions.invoke("username-auth", { body: { username: identifier, password } });
+          if (result.error) throw result.error;
+          if (!result.data?.session) throw new Error("Sign-in did not create a valid session.");
+          const sessionResult = await client.auth.setSession({ access_token: result.data.session.access_token, refresh_token: result.data.session.refresh_token });
+          data = sessionResult.data;
+          authError = sessionResult.error;
+        }
         if (authError) throw authError;
         if (!data.session) throw new Error("Sign-in did not create a valid session.");
         let currentAccess;
