@@ -55,15 +55,17 @@ function isServiceKey(key: string): boolean {
   return key.startsWith("eyJ") && jwtRole(key) === "service_role";
 }
 
-const serviceClient = createClient(supabaseUrl, serviceKey, {
-  auth: { persistSession: false, autoRefreshToken: false },
-  global: {
-    headers: {
-      apikey: serviceKey,
-      Authorization: "Bearer " + serviceKey,
+const serviceClient = supabaseUrl && isServiceKey(serviceKey)
+  ? createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      headers: {
+        apikey: serviceKey,
+        Authorization: "Bearer " + serviceKey,
+      },
     },
-  },
-});
+  })
+  : null;
 
 function allowedOrigins(): Set<string> {
   const configured = (Deno.env.get("FOLLOWTRACK_ALLOWED_ORIGINS") ?? "")
@@ -169,7 +171,7 @@ Deno.serve(async request => {
   }
 
   try {
-    if (!supabaseUrl || !isServiceKey(serviceKey)) {
+    if (!serviceClient) {
       return jsonResponse({ error: "Registration service is not configured." }, 503, origin);
     }
 
