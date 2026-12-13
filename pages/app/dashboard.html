@@ -9899,7 +9899,7 @@
       $("authOverlay").hidden = true;
       $("authStatusActions").hidden = true;
       if ($("trackHomePage")) $("trackHomePage").hidden = true;
-      document.querySelector(".shell")?.classList.remove("track-home-active", "auth-required");
+      document.querySelector(".shell")?.classList.remove("track-home-active", "auth-required", "no-active-track");
       applyTrackBranding();
       renderPhases();
       updateViewHeader();
