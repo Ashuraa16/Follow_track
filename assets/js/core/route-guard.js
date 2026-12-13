@@ -50,6 +50,15 @@
     const session = data.session;
     if (page === "dashboard" || page === "admin") {
       if (!session) {
+        const params = new URLSearchParams(window.location.search);
+        const guestCode = params.get("import") || "";
+        const validGuestRoute = page === "dashboard"
+          && params.get("guest") === "1"
+          && /^[0-9A-Za-z]{8}$/.test(guestCode);
+        if (validGuestRoute) {
+          markUnauthenticated();
+          return;
+        }
         const intended = page === "dashboard"
           ? `${window.location.pathname}${window.location.search}${window.location.hash}`
           : null;
