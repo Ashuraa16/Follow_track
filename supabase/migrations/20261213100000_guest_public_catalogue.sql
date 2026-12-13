@@ -117,11 +117,15 @@ begin
        where m.track_id = p_track
     ), '[]'::jsonb),
     'topics', coalesce((
-      select jsonb_agg(t.topic_id order by t.module_position, t.root_position, t.child_position)
+      select jsonb_agg(t.topic_id order by t.module_position, t.root_position, t.root_created_at, t.root_id, t.child_position, t.child_created_at, t.child_id)
         from (
           select m.position as module_position,
                  root.position as root_position,
+                 root.created_at as root_created_at,
+                 root.id as root_id,
                  coalesce(child.position, 0) as child_position,
+                 child.created_at as child_created_at,
+                 coalesce(child.id, root.id) as child_id,
                  case when child.id is null then root.id else child.id end as topic_id
             from public.track_topics root
             join public.track_modules m
