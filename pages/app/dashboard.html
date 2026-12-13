@@ -7374,6 +7374,9 @@
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
           <button class="builder-secondary" id="importQuest" type="button">Add from file</button>
+          <button class="builder-secondary" id="guestBackupExport" type="button" hidden>Export guest backup</button>
+          <button class="builder-secondary" id="guestBackupImport" type="button" hidden>Restore guest backup</button>
+          <input id="guestBackupFile" type="file" accept=".json,application/json" hidden>
           <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
@@ -8993,7 +8996,9 @@
         : `${tracks.length} ${tracks.length === 1 ? "track" : "tracks"} in your library`;
       $("returnToTrack").hidden = !activeTrackId;
       list.innerHTML = !tracks.length
-        ? '<div class="quest-library-empty"><b>No tracks yet</b><p>Create a blank track to plan your next goal, or import a track you already have.</p></div>'
+        ? (guestMode
+            ? '<div class="quest-library-empty"><b>No public tracks are available</b><p>The Super Admin has not published a track for guest access yet. You can still restore a local guest backup.</p></div>'
+            : '<div class="quest-library-empty"><b>No tracks yet</b><p>Create a blank track to plan your next goal, or import a track you already have.</p></div>')
         : !matchingTracks.length
           ? '<div class="quest-library-empty"><b>No matching tracks</b><p>Try another search term to find a track in your library.</p></div>'
           : matchingTracks.map(row => {
