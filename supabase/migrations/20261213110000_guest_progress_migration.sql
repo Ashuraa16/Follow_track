@@ -1,5 +1,89 @@
 begin;
 
+-- The guest migration compares a content version before applying index-based
+-- progress. Keep that version authoritative for every exported curriculum row.
+create or replace function public.bump_learning_track_content_version()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if tg_op = 'DELETE' then
+    update public.learning_tracks
+       set content_version = coalesce(content_version, 0) + 1,
+           updated_at = pg_catalog.now()
+     where id = old.track_id;
+    return old;
+  elsif tg_op = 'UPDATE' and old.track_id is distinct from new.track_id then
+    update public.learning_tracks
+       set content_version = coalesce(content_version, 0) + 1,
+           updated_at = pg_catalog.now()
+     where id = old.track_id;
+    update public.learning_tracks
+       set content_version = coalesce(content_version, 0) + 1,
+           updated_at = pg_catalog.now()
+     where id = new.track_id;
+    return new;
+  else
+    update public.learning_tracks
+       set content_version = coalesce(content_version, 0) + 1,
+           updated_at = pg_catalog.now()
+     where id = new.track_id;
+    return new;
+  end if;
+end;
+$function$;
+
+create or replace function public.bump_learning_track_metadata_version()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if old.name is distinct from new.name
+     or old.subtitle is distinct from new.subtitle
+     or old.description is distinct from new.description
+     or old.owner_display_name is distinct from new.owner_display_name
+     or old.position is distinct from new.position then
+    new.content_version := coalesce(old.content_version, 0) + 1;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists learning_tracks_metadata_content_version on public.learning_tracks;
+create trigger learning_tracks_metadata_content_version
+before update of name, subtitle, description, owner_display_name, position
+on public.learning_tracks
+for each row execute function public.bump_learning_track_metadata_version();
+
+drop trigger if exists track_modules_content_version on public.track_modules;
+create trigger track_modules_content_version
+after insert or update or delete on public.track_modules
+for each row execute function public.bump_learning_track_content_version();
+
+drop trigger if exists track_topics_content_version on public.track_topics;
+create trigger track_topics_content_version
+after insert or update or delete on public.track_topics
+for each row execute function public.bump_learning_track_content_version();
+
+drop trigger if exists interview_questions_content_version on public.interview_questions;
+create trigger interview_questions_content_version
+after insert or update or delete on public.interview_questions
+for each row execute function public.bump_learning_track_content_version();
+
+drop trigger if exists practice_tasks_content_version on public.practice_tasks;
+create trigger practice_tasks_content_version
+after insert or update or delete on public.practice_tasks
+for each row execute function public.bump_learning_track_content_version();
+
+drop trigger if exists rewards_content_version on public.rewards;
+create trigger rewards_content_version
+after insert or update or delete on public.rewards
+for each row execute function public.bump_learning_track_content_version();
+
 -- Preserve provenance so analytics can distinguish sessions imported from
 -- browser-only guest state from sessions recorded in an authenticated session.
 alter table public.focus_sessions
@@ -348,6 +432,14 @@ begin
       v_configured_seconds := floor((v_active->>'configuredMs')::numeric / 1000)::integer;
       v_module_index := coalesce((v_active->>'moduleIndex')::integer, -1);
       v_topic_index := coalesce((v_active->>'topicIndex')::integer, -1);
+      v_topics_completed := greatest(
+        0,
+        least(
+          1000,
+          pg_catalog.jsonb_array_length(coalesce(v_progress->'topics', '[]'::jsonb))
+            - coalesce((v_active->>'topicsAtStart')::integer, 0)
+        )
+      );
       v_module_id := case when v_module_index between 0 and pg_catalog.cardinality(v_module_ids) - 1
         then v_module_ids[v_module_index + 1] else null end;
       v_topic_id := case when v_topic_index between 0 and pg_catalog.cardinality(v_topic_ids) - 1
@@ -368,16 +460,17 @@ begin
           v_user, p_track, v_started_at, 'active',
           left(coalesce(v_active->>'title', 'Guest focus session'), 120),
           v_configured_seconds, v_configured_seconds, v_module_id, v_topic_id,
-          0, v_paused_at,
+          v_topics_completed, v_paused_at,
           greatest(0, least(604800, coalesce((v_active->>'pausedMs')::numeric / 1000, 0)::integer)),
           'guest_import'
         )
         returning id into v_active_session_id;
 
-        update public.track_progress
-           set active_session_id = v_active_session_id,
-               updated_at = pg_catalog.now()
-         where user_id = v_user and track_id = p_track;
+        insert into public.track_progress (user_id, track_id, active_session_id, updated_at)
+        values (v_user, p_track, v_active_session_id, pg_catalog.now())
+        on conflict (user_id, track_id) do update
+          set active_session_id = excluded.active_session_id,
+              updated_at = pg_catalog.now();
         v_sessions_migrated := v_sessions_migrated + 1;
       else
         v_active_session_skipped := true;
