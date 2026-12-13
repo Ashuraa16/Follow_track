@@ -443,3 +443,57 @@ body {
   .admin-registration-actions .admin-button { width: 100%; }
   .admin-registration-meta { display: grid; gap: 6px; }
 }
+
+
+/* Registration review inside the Users workspace */
+.admin-registration-in-users {
+  margin: 0 0 22px;
+  padding: 20px;
+  scroll-margin-top: 24px;
+}
+.admin-registration-in-users .admin-section-heading {
+  margin-bottom: 16px;
+}
+.admin-registration-in-users .admin-directory-panel {
+  margin-top: 14px;
+}
+.admin-registration-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-width: 520px;
+  padding: 0;
+  color: var(--admin-text, #f4f6fb);
+  background: #111827;
+  border: 1px solid rgba(148, 163, 184, .28);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .55);
+}
+.admin-registration-dialog::backdrop {
+  background: rgba(2, 6, 16, .76);
+  backdrop-filter: blur(5px);
+}
+.admin-registration-dialog-content {
+  padding: 28px;
+}
+.admin-registration-dialog h2 {
+  margin: 10px 0 8px;
+  font-size: 22px;
+}
+.admin-registration-dialog p {
+  margin: 0;
+  color: #aab4c5;
+  line-height: 1.6;
+}
+.admin-registration-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+@media (max-width: 560px) {
+  .admin-registration-dialog-actions {
+    flex-direction: column-reverse;
+  }
+  .admin-registration-dialog-actions .admin-button {
+    width: 100%;
+  }
+}
