@@ -1831,6 +1831,7 @@ function mountImport(){
   document.getElementById('imp').dataset.sheet=sheet;
   document.querySelectorAll('[data-import]').forEach(b=>b.insertAdjacentHTML('afterbegin',I('imp')));
   setTimeout(()=>{dwelled=true;updateDock()},8000);updateDock();
+  if(new URLSearchParams(location.search).get('import_paused')==='1')setTimeout(openImport,0);
 }
 function updateDock(){const d=document.getElementById('dock');if(!d)return;
   const on=matchMedia('(max-width:1320px)').matches&&!ss.get('ft_dock_x')&&!impOpen&&(dwelled||scrollY>160);
@@ -1846,34 +1847,7 @@ function showImportError(error){
   const message=unavailable?'This share link is invalid, inactive, or has been revoked.':'Could not import this track. Please try again.';
   document.getElementById('imp-body').innerHTML=`<div class="imh">${I('x')}</div><h2 id="imp-t">Import failed</h2><p class="imp-sub" role="status">${esc(message)}</p><button class="lnk" data-imp-close>Close</button>`;
 }
-function goImport(){
-  openImport();
-  return;
-  try{
-    const importer=window.FollowTrackShareImport;
-    if(!importer)throw new Error('The shared-track import service is unavailable.');
-    importer.rememberCode(SHARE_CODE);
-    const client=SHARE_CONFIG.getClient();
-    const {data,error}=await client.auth.getSession();
-    if(error)throw error;
-    if(!data.session){
-      window.alert('Login and sign up are currently paused. You can still use this learning track in guest mode. Your progress and changes will be saved only in this browser using local storage. Sign in later to sync your progress.');
-      location.href=SHARE_CONFIG.journeyUrl+'?guest=1&import='+encodeURIComponent(SHARE_CODE);
-      return;
-    }
-    if(data.session){
-      document.getElementById('imp-body').innerHTML=`<div class="imh">${I('imp')}</div><h2 id="imp-t">Importing track…</h2><p class="imp-sub" role="status">Saving this track to your library.</p>`;
-      await importer.importTrack(SHARE_CODE);
-      document.getElementById('imp-body').innerHTML=`<div class="imh ok">${I('check')}</div><h2 id="imp-t">Track imported</h2><p class="imp-sub">It’s in your library with fresh progress, ready for you to start.</p><button class="cta big" data-imp-dashboard>Open my dashboard</button>`;
-      document.querySelector('#imp [data-imp-dashboard]').focus({preventScroll:true});
-      return;
-    }
-    if(!AUTH[mode])throw new Error('The sign-in page is not configured.');
-    const destination=new URL(AUTH[mode],location.origin);
-    destination.searchParams.set('import',SHARE_CODE);
-    location.href=destination.pathname+destination.search;
-  }catch(error){showImportError(error)}
-}
+function goImport(){ openImport(); }
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-import]'))return openImport();
   const g=e.target.closest('[data-imp-go]');if(g)return goImport(g.dataset.impGo);
