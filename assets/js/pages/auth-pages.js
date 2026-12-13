@@ -9,6 +9,7 @@
   let pendingAvatarDataUrl = null;
   let shareImportPromise = null;
   let resumingShareImport = false;
+  let signupCompleted = false;
 
   async function prepareAvatar(file) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -340,6 +341,7 @@
         });
         if (authError) throw authError;
         pendingAvatarDataUrl = null;
+        signupCompleted = true;
         let approvalReminderSaved = true;
         try {
           localStorage.setItem(approvalReceiptKey, JSON.stringify({ token: approvalReceipt.token, createdAt: new Date().toISOString() }));
@@ -383,7 +385,7 @@
       }
       else showError(mode === "forgot" ? "Could not send the recovery email. Try again." : "The request could not be completed. Try again.");
     } finally {
-      submit.disabled = false;
+      submit.disabled = signupCompleted;
     }
   });
 
