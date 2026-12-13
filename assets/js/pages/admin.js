@@ -862,6 +862,33 @@
     }
   }
 
+  async function submitTrackAssignment(form, userId, trackId) {
+    const button = form.querySelector('[type="submit"]');
+    setButtonBusy(button, true, "Assigning…");
+    clearMessage();
+    try {
+      if (!userId || !trackId) throw new Error("Choose both a user and a track.");
+      await rpc("admin_link_user_track", { p_user: userId, p_track: trackId });
+      const { data, error } = await client
+        .from("user_tracks")
+        .select("track_id, archived_at, admin_removed_at")
+        .eq("user_id", userId)
+        .eq("track_id", trackId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data || data.archived_at || data.admin_removed_at) {
+        throw new Error("The assignment request completed, but no active learner membership was found. Refresh and retry.");
+      }
+      showMessage("Track assigned and verified in the learner's library.", "success");
+      return true;
+    } catch (error) {
+      showRpcError("Could not verify track assignment", error);
+      return false;
+    } finally {
+      setButtonBusy(button, false);
+    }
+  }
+
   document.querySelectorAll("[data-section]").forEach(button => {
     button.addEventListener("click", () => openSection(button.dataset.section));
   });
@@ -917,10 +944,11 @@
     const assignForm = event.target.closest("[data-row-assign-track]");
     if (assignForm) {
       const values = new FormData(assignForm);
-      const saved = await submitForm(assignForm, "admin_link_user_track", {
-        p_user: assignForm.dataset.rowAssignTrack,
-        p_track: String(values.get("track_id") || "")
-      }, "Track assigned to account.");
+      const saved = await submitTrackAssignment(
+        assignForm,
+        assignForm.dataset.rowAssignTrack,
+        String(values.get("track_id") || "")
+      );
       if (saved) await Promise.all([loadUsers(), loadOverview()]);
     } else if (profileForm) {
       const values = new FormData(profileForm);
@@ -1134,7 +1162,11 @@
   });
   document.querySelector("[data-assign-track-form]").addEventListener("submit", async event => {
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
-    const saved = await submitForm(form, "admin_link_user_track", { p_user: String(values.get("user_id") || ""), p_track: String(values.get("track_id") || "") }, "Track assigned to user.");
+    const saved = await submitTrackAssignment(
+      form,
+      String(values.get("user_id") || ""),
+      String(values.get("track_id") || "")
+    );
     if (saved) { form.reset(); await Promise.all([loadUsers(), loadOverview()]); }
   });
 

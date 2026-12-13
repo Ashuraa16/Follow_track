@@ -11,7 +11,8 @@
   <title>Follow Track — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
-    html[data-ft-auth-resolved="ready"] .shell { visibility: visible; }
+    html[data-ft-auth-resolved="ready"] .shell,
+    html[data-ft-auth-resolved="authenticated-empty"] .shell { visibility: visible; }
     :root {
       --bg: #080b13;
       --panel: #101621;
@@ -6267,6 +6268,19 @@
       font: 750 18px Manrope, sans-serif
     }
 
+    .track-home-library-tools {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-width: 0
+    }
+
+    .track-home-library-tools .track-home-search {
+      flex: 1 1 220px
+    }
+
     .track-home-search {
       width: min(100%, 320px);
       min-height: 40px;
@@ -7421,7 +7435,10 @@
             <h2 id="trackHomeListTitle">Your library</h2>
             <p id="trackHomeCount">Loading your tracks…</p>
           </div>
-          <input class="track-home-search" id="trackHomeSearch" type="search" placeholder="Search your tracks…" aria-label="Search your tracks">
+          <div class="track-home-library-tools">
+            <button class="btn subtle" id="trackHomeRefresh" type="button">Refresh tracks</button>
+            <input class="track-home-search" id="trackHomeSearch" type="search" placeholder="Search your tracks…" aria-label="Search your tracks">
+          </div>
         </div>
         <div class="quest-library-list" id="questLibraryList" role="list" aria-label="Tracks in your library" aria-live="polite"></div>
         <div class="track-home-note" id="questLibraryNote" role="status">Your tracks and progress are saved to your account.</div>
@@ -8005,6 +8022,7 @@
     function setAuthLifecycleState(status) {
       authLifecycle.status = status;
       document.documentElement.dataset.authState = status;
+      document.documentElement.dataset.ftAuthResolved = status;
       setProtectedUiLocked(!["ready", "authenticated-empty"].includes(status));
     }
     function isCurrentAuthGeneration(userId, generation) {
@@ -8919,8 +8937,10 @@
             const detail = String(track.subtitle || track.description || "A personal learning track");
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
             const canShare = Boolean(trackId);
-            const removeAriaLabel = `Remove ${name} from your library`;
-            const removeButton = "";
+            const removeAriaLabel = `Permanently remove ${name} and delete your progress for this track`;
+            const removeButton = authUser && trackId
+              ? `<button class="btn subtle track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}" title="Permanently delete your progress for this track">Remove</button>`
+              : "";
             const shareLink = shareLinksByTrack.get(trackId);
             const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = canShare && trackId
@@ -9227,6 +9247,24 @@
     });
     window.addEventListener("resize", positionSharePanel, { passive: true });
     $("trackHomeSearch").addEventListener("input", () => renderTrackHome());
+    $("trackHomeRefresh").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const originalLabel = button.textContent;
+      button.textContent = "Refreshing…";
+      try {
+        const refreshed = await refreshAvailableTracks();
+        if (!refreshed) throw new Error("Your account session changed. Sign in again and retry.");
+        toast("Your track library is up to date");
+      } catch (error) {
+        console.error("Manual track library refresh failed:", error);
+        $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
+        toast("Could not refresh tracks. Try again.");
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    });
     window.addEventListener("focus", () => {
       if (authUser && !localOnlyMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
@@ -9872,6 +9910,7 @@
       clearAuthMessage();
     }
     async function startGuestSession(code) {
+      throw new Error("Guest track importing is temporarily paused while the dashboard is being fixed.");
       if (!/^[0-9A-Za-z]{8}$/.test(code || "")) throw new Error("This shared track link is invalid.");
       const { data, error } = await supabaseClient.rpc("get_shared_track_guest_pack", { p_code: code });
       if (error) throw error;
@@ -9957,7 +9996,12 @@
           } else {
             const params = new URLSearchParams(window.location.search);
             if (params.get("guest") === "1" && params.get("import")) {
-              try { await startGuestSession(params.get("import")); }
+              const guestImportCode = params.get("import");
+              if (/^[0-9A-Za-z]{8}$/.test(guestImportCode)) {
+                window.location.replace(`/pages/share.html?code=${encodeURIComponent(guestImportCode)}&import_paused=1`);
+                return;
+              }
+              try { await startGuestSession(guestImportCode); }
               catch (guestError) {
                 console.error("Guest track setup failed:", guestError);
                 setSyncStatus("error", "Guest track unavailable");
@@ -10218,7 +10262,7 @@
       trackRemovalTrigger = trigger;
       $("trackRemovalKicker").textContent = "REMOVE FROM MY LIBRARY";
       $("trackRemovalTitle").textContent = `Remove "${trackName}" from your library?`;
-      $("trackRemovalDescription").textContent = "This removes the track from your library and clears only your track-specific progress. The shared track and other learners’ progress remain available. Your account-wide XP, rank, achievements and league history are not affected.";
+      $("trackRemovalDescription").textContent = "This permanently removes the track from your library and deletes all of your progress for this track, including completed topics, practice and interview progress, focus history, and track activity. The shared track and other learners’ progress remain available. Your account-wide XP, rank, achievements and league history are not affected.";
       $("trackRemovalError").hidden = true;
       $("trackRemovalError").textContent = "";
       $("confirmTrackRemoval").textContent = "Remove from My Tracks";

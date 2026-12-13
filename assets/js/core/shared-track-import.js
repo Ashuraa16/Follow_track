@@ -3,8 +3,10 @@
   const CODE_RE = /^[0-9A-Za-z]{8}$/;
   const TRACK_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const STORAGE_KEY = "ft_import";
+  const IMPORT_PAUSED = true;
 
   function getPendingCode() {
+    if (IMPORT_PAUSED) { try { window.sessionStorage.removeItem(STORAGE_KEY); } catch (_) {} return null; }
     const queryCode = new URLSearchParams(window.location.search).get("import");
     if (CODE_RE.test(queryCode || "")) return queryCode;
     try {
@@ -16,6 +18,7 @@
   }
 
   function rememberCode(code) {
+    if (IMPORT_PAUSED) throw new Error("Track importing is temporarily paused while the guest dashboard is being fixed.");
     if (!CODE_RE.test(code || "")) throw new Error("This share link is invalid.");
     try {
       window.sessionStorage.setItem(STORAGE_KEY, code);
@@ -29,6 +32,7 @@
   }
 
   async function importTrack(code) {
+    if (IMPORT_PAUSED) throw new Error("Track importing is temporarily paused while the guest dashboard is being fixed.");
     if (!CODE_RE.test(code || "")) throw new Error("This share link is invalid.");
     const client = window.FollowTrackSupabase && window.FollowTrackSupabase.client;
     if (!client || typeof client.rpc !== "function") {
