@@ -10766,6 +10766,10 @@
       }
     }
     function persistLearningPosition() {
+      if (guestMode) {
+        if (activeTrackId && window.FollowTrackGuestStore) void window.FollowTrackGuestStore.setActiveTrackId(activeTrackId);
+        return;
+      }
       const key = learningPositionStorageKey(authUser?.id, activeTrackId);
       if (!key) return;
       try {
@@ -11013,9 +11017,9 @@
       $("topicCount").textContent = `${n} / ${progress.totalTopics} Learning Topics`;
       $("phaseCount").textContent = `${c} / ${DATA.modules.length} modules cleared`;
       $("categoryProgress").textContent = `${progress.completedInterviewQuestions} / ${progress.totalInterviewQuestions} Interview Questions · ${progress.completedPracticalTasks} / ${progress.totalPracticalTasks} Practical Tasks`;
-      $("xp").innerHTML = `${Number(globalStats.lifetime_xp || 0).toLocaleString()} <em>XP</em>`;
+      $("xp").innerHTML = `${Number(guestMode ? points() : globalStats.lifetime_xp || 0).toLocaleString()} <em>XP</em>`;
       $("cleared").innerHTML = `${c} <em>/ ${DATA.modules.length}</em>`;
-      $("streak").innerHTML = `${Number(globalStats.current_streak || 0)} <em>days</em>`;
+      $("streak").innerHTML = `${Number(guestMode ? state.streak : globalStats.current_streak || 0)} <em>days</em>`;
       $("claimed").innerHTML = `${state.claimed.length} <em>/ ${rewards.length}</em>`;
       $("rank").textContent = globalStats.rank_name || "Rookie";
       if ($("achievementCount")) $("achievementCount").innerHTML = `${Number(globalStats.achievement_count || 0)} <em>earned</em>`;
@@ -11065,6 +11069,10 @@
       })[view] || "";
     }
     function setView(v) {
+      if (guestMode && v === "workspace") {
+        toast("Sign in to use the cloud workspace. Your learning progress remains saved locally.");
+        return;
+      }
       view = v;
       phase = "all";
       renderPhases();
@@ -11431,7 +11439,7 @@
       window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
     }
     async function recordLearningEvent(eventType, eventKey, xp, title, sourceId = null) {
-      if (!supabaseClient || !authUser || !activeTrackId) return;
+      if (guestMode || !supabaseClient || !authUser || !activeTrackId) return;
       try {
         if (xp > 0) {
           await supabaseClient.rpc("award_xp", {
