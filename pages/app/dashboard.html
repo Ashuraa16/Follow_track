@@ -9693,6 +9693,90 @@
       if (expectedUserId !== authLifecycle.userId || expectedGeneration !== authLifecycle.generation) return;
       handleSignedOut(message);
     }
+    async function migrateAssignedGuestProgress(userId, generation) {
+      const store = window.FollowTrackGuestStore;
+      if (!store || !supabaseClient) return false;
+      const records = await store.listTracks();
+      if (!records.length) return false;
+      const assignedIds = new Set((availableTracks || []).map(row => row.track_id));
+      let cloudChanged = false;
+      let migratedCount = 0;
+      let retainedCount = 0;
+
+      for (const record of records) {
+        if (!record?.trackId) continue;
+        if (!assignedIds.has(record.trackId)) {
+          retainedCount += 1;
+          continue;
+        }
+        if (record.migrationCompleted) {
+          retainedCount += 1;
+          continue;
+        }
+        if (!record.progress || !Number.isInteger(Number(record.contentVersion))) {
+          retainedCount += 1;
+          continue;
+        }
+        if (!record.migrationId) {
+          record.migrationId = crypto.randomUUID();
+          await store.saveTrack(record);
+        }
+        if (!isCurrentAuthGeneration(userId, generation)) return cloudChanged;
+
+        const { data, error } = await supabaseClient.rpc("migrate_guest_track_progress", {
+          p_track: record.trackId,
+          p_idempotency_key: record.migrationId,
+          p_payload: {
+            schemaVersion: 1,
+            contentVersion: Number(record.contentVersion),
+            progress: record.progress
+          }
+        });
+
+        if (error) {
+          console.warn("Guest progress migration was not completed; local data was retained.", {
+            trackId: record.trackId,
+            message: error.message
+          });
+          retainedCount += 1;
+          continue;
+        }
+
+        if (data?.status === "content_changed") {
+          retainedCount += 1;
+          toast("A guest track changed after your last save. Its local progress was retained and was not merged into the newer curriculum.");
+          continue;
+        }
+
+        if (data?.status === "completed" && data?.migrated === true) {
+          cloudChanged = true;
+          if (data.active_session_skipped) {
+            record.migrationCompleted = true;
+            record.migrationResult = data;
+            await store.saveTrack(record);
+            retainedCount += 1;
+          } else {
+            await store.deleteTrack(record.trackId);
+            migratedCount += 1;
+          }
+        } else {
+          retainedCount += 1;
+        }
+      }
+
+      if (cloudChanged) {
+        toast(
+          migratedCount
+            ? migratedCount + " guest track progress record" + (migratedCount === 1 ? "" : "s") + " migrated. XP and streaks remain server-calculated."
+            : "Guest learning progress merged with your account. XP and streaks remain server-calculated."
+        );
+      }
+      if (retainedCount) {
+        toast("Some guest data remains in this browser because its track is not assigned, its content changed, or a focus session needs review. Export a backup before clearing browser data.");
+      }
+      return cloudChanged;
+    }
+
     async function initializeAuthenticatedSession(session, { force = false } = {}) {
       const sessionUserId = session?.user?.id;
       if (!sessionUserId) {
@@ -9749,6 +9833,13 @@
           renderProfileAvatar(profileDisplayName);
           const loaded = await loadCloudData(null, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
+
+          const guestProgressMigrated = await migrateAssignedGuestProgress(sessionUserId, generation);
+          if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
+          if (guestProgressMigrated) {
+            const refreshed = await loadCloudData(activeTrackId, sessionUserId, generation);
+            if (!refreshed || !isCurrentAuthGeneration(sessionUserId, generation)) return;
+          }
 
           TRACK.ownerName = profileDisplayName;
           applyTrackBranding();
