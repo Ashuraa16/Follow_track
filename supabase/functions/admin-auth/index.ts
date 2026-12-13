@@ -652,7 +652,7 @@ async function removeAvatar(
     .from(avatarBucket)
     .list(body.target_user, { limit: 100 });
   if (listError) throw listError;
-  const paths = (files ?? []).map((file) => `${body.target_user}/${file.name}`);
+  const paths = (files ?? []).map((file: { name: string }) => `${body.target_user}/${file.name}`);
 
   const { error: authError } = await context.serviceClient.auth.admin.updateUserById(
     body.target_user,
