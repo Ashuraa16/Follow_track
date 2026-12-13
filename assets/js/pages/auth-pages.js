@@ -8,6 +8,9 @@
   const error = document.querySelector("[data-auth-error]");
   let pendingAvatarDataUrl = null;
   let shareImportPromise = null;
+  let turnstileWidgetId = null;
+  let turnstileToken = "";
+  let registrationSubmitted = false;
   let resumingShareImport = false;
 
   async function prepareAvatar(file) {
@@ -103,6 +106,47 @@
     error.textContent = message;
     error.classList.toggle("success", success);
   }
+
+  function mountRegistrationCaptcha() {
+    if (mode !== "signup") return;
+    const siteKey = window.FollowTrackConfig?.turnstileSiteKey || "";
+    const container = form.querySelector("[data-turnstile-widget]");
+    const status = form.querySelector("[data-turnstile-status]");
+    if (!siteKey) {
+      if (status) status.textContent = "Registration security verification is not configured yet.";
+      submit.disabled = true;
+      return;
+    }
+    if (!window.turnstile || !container) {
+      if (status) status.textContent = "Security verification could not load. Refresh the page to retry.";
+      submit.disabled = true;
+      return;
+    }
+    try {
+      turnstileWidgetId = window.turnstile.render(container, {
+        sitekey: siteKey,
+        callback(token) {
+          turnstileToken = token;
+          if (status) status.textContent = "Security verification complete.";
+        },
+        "expired-callback"() {
+          turnstileToken = "";
+          if (status) status.textContent = "Security verification expired. Complete it again.";
+        },
+        "error-callback"() {
+          turnstileToken = "";
+          if (status) status.textContent = "Security verification failed to load. Refresh the page and retry.";
+        }
+      });
+      submit.disabled = false;
+    } catch (_) {
+      if (status) status.textContent = "Security verification could not be initialized.";
+      submit.disabled = true;
+    }
+  }
+
+  mountRegistrationCaptcha();
+
 
   const initialMessage = new URLSearchParams(window.location.search).get("message");
   if (initialMessage) showError(initialMessage);
@@ -244,7 +288,6 @@
       if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) { submit.disabled = false; showError("Username must be 3–30 characters using letters, numbers, dots, underscores or hyphens."); form.querySelector('[name="username"]')?.focus(); return; }
       if (!email) { submit.disabled = false; showError("Enter your email address."); form.querySelector('[name="email"]')?.focus(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { submit.disabled = false; showError("Enter a valid email address, for example name@example.com."); form.querySelector('[name="email"]')?.focus(); return; }
-      if (!password || password.length < 8) { submit.disabled = false; showError("Use a password with at least 8 characters."); form.querySelector('[name="password"]')?.focus(); return; }
     }
 
     try {
@@ -288,50 +331,65 @@
         }
         window.location.replace(destination);
       } else if (mode === "signup") {
-        const name = form.querySelector('[name="name"]')?.value.trim();
-        const username = form.querySelector('[name="username"]')?.value.trim().toLowerCase();
+        const name = form.querySelector('[name="name"]')?.value.trim() || "";
+        const username = form.querySelector('[name="username"]')?.value.trim().toLowerCase() || "";
+        const requestNote = form.querySelector('[name="request_note"]')?.value.trim() || "";
+        const captchaToken = turnstileToken || (
+          turnstileWidgetId !== null && window.turnstile
+            ? window.turnstile.getResponse(turnstileWidgetId)
+            : ""
+        );
         if (!name) throw new Error("Enter your name.");
-        if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) throw new Error("Username must be 3–30 characters using letters, numbers, dots, underscores or hyphens.");
-        const { data: available, error: usernameError } = await client.rpc("check_username_available", { p_username: username });
-        if (usernameError) throw new Error("Could not verify username availability.");
-        if (available === false) throw new Error("That username is already taken.");
-        const emailRedirect = new URL("/pages/auth/login.html", window.location.origin);
-        const importCode = pendingShareCode();
-        if (importCode) emailRedirect.searchParams.set("import", importCode);
-        const { data, error: authError } = await client.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: emailRedirect.toString(),
-            data: { display_name: name, username }
-          }
-        });
-        if (authError) throw authError;
-        if (pendingAvatarDataUrl) {
-          if (data.session) {
-            try {
-              await uploadSignupAvatar(data.session);
-            } catch (_) {
-              showError("Account created, but the profile picture could not be uploaded. You can add it from the profile menu.", true);
+        if (name.length < 2 || name.length > 80) throw new Error("Name must be between 2 and 80 characters.");
+        if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
+          throw new Error("Username must be 3–30 characters using letters, numbers, dots, underscores or hyphens.");
+        }
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          throw new Error("Enter a valid email address.");
+        }
+        if (requestNote.length > 500) throw new Error("The optional note must be 500 characters or fewer.");
+        if (!window.FollowTrackConfig?.turnstileSiteKey || !captchaToken) {
+          throw new Error("Complete the security verification before submitting your request.");
+        }
+
+        const { data: requestResult, error: requestError } = await client.functions.invoke(
+          "registration-request",
+          {
+            body: {
+              display_name: name,
+              username,
+              email,
+              request_note: requestNote,
+              turnstile_token: captchaToken
             }
-          } else {
-            sessionStorage.setItem("ft_pending_signup_avatar", JSON.stringify({
-              email: String(email || "").trim().toLowerCase(),
-              dataUrl: pendingAvatarDataUrl
-            }));
           }
+        );
+        if (requestError) {
+          let serverMessage = requestResult?.error;
+          if (!serverMessage && requestError.context && typeof requestError.context.clone === "function") {
+            try {
+              const responseBody = await requestError.context.clone().json();
+              serverMessage = responseBody?.error || responseBody?.message;
+            } catch {
+              // Keep the SDK error if the response body is not JSON.
+            }
+          }
+          throw new Error(serverMessage || requestError.message || "Registration request failed.");
         }
-        if (data.session) {
-          await importPendingShareTrack();
-          window.location.replace("/pages/app/dashboard.html");
-        } else {
-          showError(
-            importCode
-              ? "Account created. Confirm your email, then sign in to import this track."
-              : "Account created. Check your email to confirm it, then sign in.",
-            true
-          );
+        if (requestResult?.submitted !== true) {
+          throw new Error(requestResult?.error || "The registration request could not be completed.");
         }
+
+        registrationSubmitted = true;
+        const importCode = pendingShareCode();
+        showError(
+          importCode
+            ? "Your request has been received. If approved, you will receive an invitation. Your shared track will remain ready to import after you sign in."
+            : "Your request has been received. If approved, you will receive a secure invitation email. No account is created until approval.",
+          true
+        );
+        submit.textContent = "Request submitted";
+        form.querySelectorAll("input, textarea").forEach(field => { field.disabled = true; });
       } else if (mode === "forgot") {
         const { error: authError } = await client.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/pages/auth/login.html`
@@ -349,6 +407,7 @@
       else if (/already registered|user already exists/i.test(message)) showError("An account with this email already exists.");
       else if (/weak password|password.*short/i.test(message)) showError("Use a stronger password with at least 8 characters.");
       else if (/network|fetch/i.test(message)) showError("Network connection failed. Check your connection and try again.");
+      else if (/security verification|captcha|turnstile/i.test(message)) showError(message);
       else if (authError?.code === "P0002" || /shared track is no longer available|share link is invalid/i.test(message)) {
         showError("This share link is invalid, inactive, or has been revoked.");
       }
@@ -358,7 +417,13 @@
       }
       else showError(mode === "forgot" ? "Could not send the recovery email. Try again." : "The request could not be completed. Try again.");
     } finally {
-      submit.disabled = false;
+      if (mode === "signup" && !registrationSubmitted && turnstileWidgetId !== null && window.turnstile) {
+        turnstileToken = "";
+        try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+      }
+      submit.disabled = registrationSubmitted || (
+        mode === "signup" && !window.FollowTrackConfig?.turnstileSiteKey
+      );
     }
   });
 
