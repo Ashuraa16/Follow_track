@@ -1854,6 +1854,11 @@ async function goImport(mode){
     const client=SHARE_CONFIG.getClient();
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
+    if(!data.session){
+      window.alert('Login and sign up are currently paused. You can still use this learning track in guest mode. Your progress and changes will be saved only in this browser using local storage. Sign in later to sync your progress.');
+      location.href=SHARE_CONFIG.journeyUrl+'?guest=1&import='+encodeURIComponent(SHARE_CODE);
+      return;
+    }
     if(data.session){
       document.getElementById('imp-body').innerHTML=`<div class="imh">${I('imp')}</div><h2 id="imp-t">Importing track…</h2><p class="imp-sub" role="status">Saving this track to your library.</p>`;
       await importer.importTrack(SHARE_CODE);
