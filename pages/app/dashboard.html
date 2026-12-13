@@ -8521,7 +8521,7 @@
     }
     function syncShareHeader() {
       const activeTrack = availableTracks.find(row => row.track_id === activeTrackId);
-      const allowed = Boolean(activeTrack && activeTrack.track_id);
+      const allowed = Boolean(!guestMode && activeTrack && activeTrack.track_id);
       $("shareActiveTrack").hidden = !allowed;
       $("shareActiveChip").hidden = !allowed || !shareLinksByTrack.has(activeTrackId);
       $("shareActiveTrack").textContent = shareLinksByTrack.has(activeTrackId) ? "Manage sharing" : "Share progress";
