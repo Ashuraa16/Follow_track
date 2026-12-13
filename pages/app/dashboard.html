@@ -8919,8 +8919,10 @@
             const detail = String(track.subtitle || track.description || "A personal learning track");
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
             const canShare = Boolean(trackId);
-            const removeAriaLabel = `Remove ${name} from your library`;
-            const removeButton = "";
+            const removeAriaLabel = `Permanently remove ${name} and delete your progress for this track`;
+            const removeButton = authUser && trackId
+              ? `<button class="btn subtle track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}" title="Permanently delete your progress for this track">Remove</button>`
+              : "";
             const shareLink = shareLinksByTrack.get(trackId);
             const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = canShare && trackId
@@ -10218,7 +10220,7 @@
       trackRemovalTrigger = trigger;
       $("trackRemovalKicker").textContent = "REMOVE FROM MY LIBRARY";
       $("trackRemovalTitle").textContent = `Remove "${trackName}" from your library?`;
-      $("trackRemovalDescription").textContent = "This removes the track from your library and clears only your track-specific progress. The shared track and other learners’ progress remain available. Your account-wide XP, rank, achievements and league history are not affected.";
+      $("trackRemovalDescription").textContent = "This permanently removes the track from your library and deletes all of your progress for this track, including completed topics, practice and interview progress, focus history, and track activity. The shared track and other learners’ progress remain available. Your account-wide XP, rank, achievements and league history are not affected.";
       $("trackRemovalError").hidden = true;
       $("trackRemovalError").textContent = "";
       $("confirmTrackRemoval").textContent = "Remove from My Tracks";
