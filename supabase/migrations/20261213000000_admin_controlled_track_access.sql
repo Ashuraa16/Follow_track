@@ -59,17 +59,44 @@ revoke all on function public.remove_track_from_library(uuid) from public, anon,
 revoke all on function public.import_learningquest_v1(jsonb) from public, anon, authenticated;
 
 -- Submit validated content as a canonical track, without granting creator membership.
+create or replace function public.is_track_owner(p_track uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $function$
+  select p_track is not null and public.is_super_admin((select auth.uid()))
+$function$;
+
+update public.user_tracks set role='member' where role='owner';
+revoke all on function public.import_track_from_share(text) from public, anon, authenticated;
+
 create or replace function public.submit_learningquest_v1(p_pack jsonb)
 returns uuid language plpgsql security definer set search_path = ''
 as $function$
-declare v_user uuid := auth.uid(); v_track uuid;
+declare
+  v_user uuid := auth.uid();
+  v_track uuid;
+  v_was_member boolean := false;
+  v_track_key text;
 begin
   if v_user is null then raise exception using errcode='42501', message='Sign in before submitting a track.'; end if;
   if not public.is_account_active(v_user) then raise exception using errcode='42501', message='Your account is not active.'; end if;
+  if p_pack is null or jsonb_typeof(p_pack->'track') <> 'object' then
+    raise exception using errcode='22023', message='A valid learning track is required.';
+  end if;
+  v_track_key := md5(jsonb_build_object('name', btrim(p_pack->'track'->>'name'),
+    'modules', coalesce(p_pack->'modules', '[]'::jsonb))::text);
+  select exists(
+    select 1 from public.learning_tracks lt
+    join public.user_tracks ut on ut.track_id=lt.id and ut.user_id=v_user
+    where lt.owner_id=v_user and lt.import_key=v_track_key
+      and ut.admin_removed_at is null and ut.archived_at is null
+  ) into v_was_member;
   v_track := public.import_learningquest_v1(p_pack);
-  delete from public.track_progress where user_id=v_user and track_id=v_track;
-  delete from public.user_tracks where user_id=v_user and track_id=v_track;
-  update public.profiles set active_track_id=null, updated_at=pg_catalog.now() where id=v_user and active_track_id=v_track;
+  if not v_was_member then
+    delete from public.track_progress where user_id=v_user and track_id=v_track;
+    delete from public.user_tracks where user_id=v_user and track_id=v_track;
+    update public.profiles set active_track_id=null, updated_at=pg_catalog.now()
+      where id=v_user and active_track_id=v_track;
+  end if;
   return v_track;
 end;
 $function$;
