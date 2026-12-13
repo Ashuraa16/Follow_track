@@ -581,7 +581,7 @@
       badges.className = "admin-record-badges";
       const visibility = document.createElement("span");
       visibility.className = "admin-role-pill";
-      visibility.textContent = String(track.visibility || "private");
+      visibility.textContent = "Admin assigned access";
       const state = document.createElement("span");
       state.className = "admin-status-pill";
       state.dataset.status = track.archived_at ? "deactivated" : "active";
@@ -615,7 +615,7 @@
       const grid = document.createElement("div");
       grid.className = "admin-manage-grid";
 
-      const editGroup = createAdminGroup("Track details", "Update the track title, description, and visibility.");
+      const editGroup = createAdminGroup("Track details", "Update the canonical track details. Access is controlled separately through user assignment.");
       const editForm = document.createElement("form");
       editForm.className = "admin-form-grid";
       editForm.dataset.trackEditForm = track.id;
@@ -627,9 +627,7 @@
         createField("Track name", "name", track.name || "", { required: true, maxLength: 160 }),
         createField("Subtitle", "subtitle", track.subtitle || "", { maxLength: 240 }),
         descriptionField,
-        createField("Visibility", "visibility", track.visibility || "private", {
-          options: [["Private", "private"], ["Public", "public"]]
-        })
+
       );
       editForm.append(createAdminButton("Save track details", "admin-button primary", "submit"));
       editGroup.append(editForm);
@@ -980,7 +978,7 @@
   document.querySelector("[data-create-track-form]").addEventListener("submit", async event => {
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
     const saved = await submitForm(form, "admin_create_track", { p_changes: { name: String(values.get("name") || "").trim(), subtitle: String(values.get("subtitle") || "").trim(),
-      description: String(values.get("description") || "").trim(), visibility: String(values.get("visibility") || "private"), source: "admin", schema_version: 1 } }, "Track created.");
+      description: String(values.get("description") || "").trim(), source: "admin", schema_version: 1 } }, "Track created.");
     if (saved) { form.reset(); await Promise.all([loadTracks(), loadOverview()]); }
   });
   document.querySelector("[data-assign-track-form]").addEventListener("submit", async event => {
@@ -1162,7 +1160,7 @@
     event.preventDefault(); const edit = event.target.closest("[data-track-edit-form]"), content = event.target.closest("[data-track-content-form]");
     if (edit) {
       const v = new FormData(edit), saved = await submitForm(edit, "admin_update_track", { p_track: edit.dataset.trackEditForm, p_changes: {
-        name: String(v.get("name") || "").trim(), subtitle: String(v.get("subtitle") || ""), description: String(v.get("description") || ""), visibility: String(v.get("visibility") || "private")
+        name: String(v.get("name") || "").trim(), subtitle: String(v.get("subtitle") || ""), description: String(v.get("description") || ""), 
       } }, "Track details updated.");
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
     } else if (content) {
