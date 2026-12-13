@@ -137,11 +137,11 @@ async function authorizedContext(request: Request) {
         Authorization: `Bearer ${serviceRoleKey}`,
       },
     },
-  });
+  }) as ReturnType<typeof createClient>;
   const callerClient = createClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
-  });
+  }) as ReturnType<typeof createClient>;
 
   const { data: authData, error: authError } = await serviceClient.auth.getUser(token);
   if (authError || !authData?.user) {
@@ -173,7 +173,7 @@ async function recordAuthAction(
   targetUser: string,
   metadata: Record<string, unknown> = {},
 ) {
-  const { error } = await callerClient.rpc("admin_record_auth_action", {
+  const { error } = await (callerClient as any).rpc("admin_record_auth_action", {
     p_action: action,
     p_target_user: targetUser,
     p_metadata: metadata,
@@ -195,7 +195,7 @@ async function updateProfile(
   userId: string,
   changes: Record<string, unknown>,
 ) {
-  const { error } = await serviceClient
+  const { error } = await (serviceClient as any)
     .from("profiles")
     .update({ ...changes, updated_at: new Date().toISOString() })
     .eq("id", userId);
@@ -393,6 +393,27 @@ async function setPassword(
     {},
   );
   return { user_id: body.target_user };
+}
+
+async function repairUserProfile(
+  context: Awaited<ReturnType<typeof authorizedContext>>,
+  body: Record<string, unknown>,
+) {
+  if (!validUuid(body.target_user)) {
+    throw new Error("A valid target user is required.");
+  }
+  const { data, error } = await (context.callerClient as any).rpc(
+    "admin_repair_user_profile",
+    { p_user: body.target_user },
+  );
+  if (error) throw error;
+  await recordAuthAction(
+    context.callerClient,
+    "profile_repaired",
+    body.target_user,
+    { result: data },
+  );
+  return { user_id: body.target_user, result: data };
 }
 
 async function sendPasswordReset(
