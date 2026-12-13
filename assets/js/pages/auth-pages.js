@@ -120,6 +120,8 @@
   if (initialMessage) showError(initialMessage);
 
   function pendingShareCode() {
+    // Shared-track imports are temporarily paused; do not resume stale import codes during sign-in.
+    return null;
     const direct = window.FollowTrackShareImport?.getPendingCode() || null;
     if (direct) return direct;
     try {
