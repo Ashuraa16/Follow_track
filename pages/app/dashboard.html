@@ -9411,7 +9411,7 @@
 
       const [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult] = await Promise.all([
         supabaseClient.from("track_modules").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).is("parent_topic_id", null).order("position"),
+        supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("interview_questions").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
