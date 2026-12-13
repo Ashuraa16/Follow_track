@@ -33,7 +33,7 @@ function getServiceKey(): string {
     ?? "";
 }
 
-const serviceKey = getServiceKey();
+const serviceKey = getServiceKey() || "";
 
 function jwtRole(key: string): string | null {
   if (!key.startsWith("eyJ")) return null;
