@@ -82,6 +82,19 @@ begin
   ) then
     raise exception 'Unexpected direct RLS policies exist on registration foundation tables';
   end if;
+
+  if has_function_privilege(
+       'anon',
+       'public.admin_claim_registration_invitation(uuid)',
+       'EXECUTE'
+     )
+     or not has_function_privilege(
+       'authenticated',
+       'public.admin_claim_registration_invitation(uuid)',
+       'EXECUTE'
+     ) then
+    raise exception 'Invitation claim RPC grants do not match the Super Admin boundary';
+  end if;
 end;
 $test$;
 
