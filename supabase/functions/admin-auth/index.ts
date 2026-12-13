@@ -241,6 +241,7 @@ async function createUser(
       password: body.password,
       email_confirm: true,
       user_metadata: { display_name: displayName, username },
+      app_metadata: { follow_track_admin_created: true },
     });
 
   if (createError || !created.user) {

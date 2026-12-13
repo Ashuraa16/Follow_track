@@ -7864,6 +7864,28 @@
     let activeSessionId = null;
     let globalStats = { lifetime_xp: 0, current_streak: 0, longest_streak: 0, active_days: 0, rank_name: "Rookie" };
     let supabaseClient = window.FollowTrackSupabase.client, authUser = null, authProfile = null, authMode = "signin", saveQueue = Promise.resolve();
+    let localOnlyMode = false;
+    function localOnlyStorageKey(userId = authUser?.id) {
+      return userId ? `followTrack_localOnly_v1:${userId}` : null;
+    }
+    function saveLocalOnlySnapshot(pack = null) {
+      if (!localOnlyMode || !authUser) return;
+      const content = pack || {
+        format: "learning-quest-content", schemaVersion: 1,
+        track: { ownerName: TRACK.ownerName || "Learner", name: TRACK.name, subtitle: TRACK.subtitle || "", description: TRACK.description || "" },
+        modules: DATA.modules.map(module => ({ title: module.title, topics: module.topics, questions: module.questions || [], tasks: module.tasks || [] })),
+        coding: DATA.coding || [], machine: DATA.machine || [],
+        rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : rewards
+      };
+      try {
+        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state }));
+        setSyncStatus("saved", "Saved in this browser only");
+      } catch (error) {
+        console.error("Local-only save failed:", error);
+        setSyncStatus("error", "Browser storage is unavailable");
+        toast("Could not save locally. Check this browser's storage space and permissions.");
+      }
+    }
     let progressSavePromise = null, progressSaveResolve = null, progressSaveTimer = 0, progressSaveInFlight = false;
     const pendingProgressSnapshots = new Map();
     const persistedProgressByTrack = new Map();
@@ -8120,7 +8142,7 @@
       }).join("");
     }
     async function refreshGlobalStats() {
-      if (!supabaseClient || !authUser) return;
+      if (localOnlyMode || !supabaseClient || !authUser) return;
       if (globalStatsRefreshPromise) {
         globalStatsRefreshPending = true;
         return globalStatsRefreshPromise;
@@ -8409,6 +8431,10 @@
       }
     }
     async function save() {
+      if (localOnlyMode && authUser) {
+        saveLocalOnlySnapshot();
+        return true;
+      }
       if (!supabaseClient || !authUser) {
         setSyncStatus("error", "Not connected — sign in to sync");
         return false;
@@ -8861,6 +8887,11 @@
         : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (localOnlyMode) {
+        renderTrackHome(availableTracks);
+        syncTrackActions();
+        return true;
+      }
       if (!expectedUserId || !supabaseClient || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       const { data, error } = await supabaseClient
         .from("user_tracks")
@@ -9144,10 +9175,10 @@
     window.addEventListener("resize", positionSharePanel, { passive: true });
     $("trackHomeSearch").addEventListener("input", () => renderTrackHome());
     window.addEventListener("focus", () => {
-      if (authUser) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
+      if (authUser && !localOnlyMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && authUser) {
+      if (document.visibilityState === "visible" && authUser && !localOnlyMode) {
         void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
       }
     });
@@ -9156,6 +9187,7 @@
     $("trackHomeExport").addEventListener("click", () => $("export").click());
     $("returnToTrack").addEventListener("click", closeTrackHome);
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (localOnlyMode) return true;
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       setSyncStatus("loading", "Loading from Supabase…");
       const { data: trackRows, error } = await supabaseClient
@@ -9348,6 +9380,7 @@
       closeShareControls(false, true);
       authUser = null;
       authProfile = null;
+      localOnlyMode = false;
       trackRemovalTarget = null;
       trackRemovalTrigger = null;
       profileAvatarUrl = "";
@@ -9511,6 +9544,56 @@
           profileDisplayName = authUser.user_metadata?.display_name || authUser.user_metadata?.username || "Learner";
           failedProfileAvatarUrl = "";
           renderProfileAvatar(profileDisplayName);
+
+          const { data: accessState, error: accessError } = await supabaseClient.rpc("get_my_access");
+          if (accessError) throw accessError;
+          if (accessState?.account_status === "pending_approval") {
+            localOnlyMode = true;
+            authProfile = { id: sessionUserId, display_name: profileDisplayName, username: authUser.user_metadata?.username || "", avatar_url: "", active_track_id: null };
+            const storageKey = localOnlyStorageKey(sessionUserId);
+            let localSaved = null;
+            try {
+              const raw = storageKey ? localStorage.getItem(storageKey) : null;
+              localSaved = raw ? JSON.parse(raw) : null;
+            } catch (localError) { console.warn("Could not read local-only track data:", localError); }
+            if (localSaved?.pack) {
+              try {
+                restoreTrackContent(localSaved.pack);
+                activeTrackId = localSaved.trackId || `local-${sessionUserId}`;
+                state = normalizeProgressState(localSaved.progress, DATA);
+                activeTrackModuleIds = DATA.modules.map((_, index) => `local-module-${index}`);
+                activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => `local-topic-${mi}-${ti}`));
+                activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => `local-question-${mi}-${i}`));
+                activeTrackTaskIds = DATA.modules.flatMap((module, mi) => (module.tasks || []).map((_, i) => `local-task-${mi}-${i}`));
+                availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
+              } catch (localError) {
+                console.warn("The saved local-only track could not be restored:", localError);
+                if (storageKey) localStorage.removeItem(storageKey);
+                availableTracks = [];
+                clearActiveTrack();
+              }
+            } else {
+              availableTracks = [];
+              clearActiveTrack();
+            }
+            renderTrackHome(availableTracks);
+            applyTrackBranding();
+            $("authOverlay").hidden = true;
+            $("authStatusActions").hidden = true;
+            showAuthMessage("");
+            syncMoreMenuActions();
+            setSyncStatus("saved", "Local-only mode — awaiting admin approval");
+            setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
+            openTrackHome();
+            toast("Account awaiting Super Admin approval. Your tracks stay in this browser and are not sent to Supabase.");
+            return;
+          }
+          if (accessState?.is_active !== true) {
+            showAuthStatusPanel({ status: "account-restricted", title: "Account access is restricted",
+              message: accessState?.reason || "A Super Admin must activate this account before it can access Follow Track.", allowSignOut: true });
+            return;
+          }
+          localOnlyMode = false;
 
           authLifecycle.status = "profile-loading";
           $("authTitle").textContent = "Loading your profile";
@@ -9698,7 +9781,7 @@
       const isRecovery = mode === "recovery";
       $("authTitle").textContent = isSignup ? "Create your account" : isRecovery ? "Choose a new password" : "Welcome back";
       $("authDescription").textContent = isSignup
-        ? "Create an account to save your tracks and keep your progress synced."
+        ? "Create an account. A Super Admin must approve database access; until then, your tracks stay in this browser."
         : isRecovery
           ? "Enter and confirm a new password to finish account recovery."
           : "Sign in to open your tracks and continue learning.";
@@ -9901,7 +9984,7 @@
             setAuthMode("signin");
             $("authPassword").value = "";
             authMessageType = "success";
-            showAuthMessage("Account created. Check your email to confirm it, then sign in here.");
+            showAuthMessage("Signup received. Confirm your email. A Super Admin must approve your account before database access is enabled.");
           }
         } else {
           const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -12039,15 +12122,25 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       try {
         $("builderLoading").hidden = false;
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
-        $("loadingCaption").textContent = kind === "progress"
-          ? "Saving your progress to your account…"
-          : "Submitting the track for administrator review…";
+        $("loadingCaption").textContent = localOnlyMode
+          ? "Saving only in this browser. No Supabase application data will be created."
+          : kind === "progress" ? "Saving your progress to your account…" : "Submitting the track for administrator review…";
         if (kind === "progress") {
-          const nextState = normalizeProgressState({ ...state, ...x.state });
-          state = nextState;
-          if (!(await save())) throw new Error("Supabase could not save the restored progress.");
-          render();
-          renderSession();
+          state = normalizeProgressState({ ...state, ...x.state });
+          if (!(await save())) throw new Error("Progress could not be saved.");
+          render(); renderSession();
+        } else if (localOnlyMode) {
+          if (!authUser) throw new Error("Sign in to save a local track.");
+          restoreTrackContent(x);
+          activeTrackId = `local-${authUser.id}`;
+          activeTrackModuleIds = DATA.modules.map((_, index) => `local-module-${index}`);
+          activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => `local-topic-${mi}-${ti}`));
+          activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => `local-question-${mi}-${i}`));
+          activeTrackTaskIds = DATA.modules.flatMap((module, mi) => (module.tasks || []).map((_, i) => `local-task-${mi}-${i}`));
+          state = normalizeProgressState(null, DATA);
+          availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
+          saveLocalOnlySnapshot(x);
+          render(); renderSession();
         } else {
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
           const { data: trackId, error: importError } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: x });
@@ -12059,7 +12152,9 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         closeBuilder();
         if (kind === "content") {
           openTrackHome();
-          toast("Track submitted. It will appear after a Super Admin assigns access.");
+          toast(localOnlyMode
+            ? "Track saved locally. Re-import it after your account is approved to submit it for admin review."
+            : "Track submitted. It will appear after a Super Admin approves it.");
         } else {
           toast("Progress restored successfully");
         }
@@ -12253,16 +12348,6 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       try {
         TRACK = newTrack; DATA = newData; rewards = nextRewards; state = nextState; rebuildIndexes();
         if (activeTrackId) {
-          const { error } = await supabaseClient.rpc("update_track", {
-            p_track: activeTrackId,
-            p_changes: {
-              name: newTrack.name,
-              owner_display_name: newTrack.ownerName,
-              subtitle: newTrack.subtitle || "",
-              description: newTrack.description || ""
-            }
-          });
-          if (error) throw error;
           const packToSave = {
             format: "learning-quest-content",
             schemaVersion: 1,
@@ -12292,11 +12377,26 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
             machine: newData.machine,
             rewards: serializeRewards(nextRewards)
           };
-          const { error: contentError } = await supabaseClient.rpc("save_track_content", {
-            p_track: activeTrackId,
-            p_pack: packToSave
-          });
-          if (contentError) throw contentError;
+          if (localOnlyMode) {
+            saveLocalOnlySnapshot(packToSave);
+          } else {
+            const { error } = await supabaseClient.rpc("update_track", {
+              p_track: activeTrackId,
+              p_changes: { name: newTrack.name, owner_display_name: newTrack.ownerName,
+                subtitle: newTrack.subtitle || "", description: newTrack.description || "" }
+            });
+            if (error) throw error;
+            const { error: contentError } = await supabaseClient.rpc("save_track_content", {
+              p_track: activeTrackId, p_pack: packToSave
+            });
+            if (contentError) throw contentError;
+          }
+        }
+        if (localOnlyMode) {
+          availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
+          renderTrackHome(availableTracks); render(); renderSession();
+          closeTrackEditor(true); toast("Track updated and saved in this browser only.");
+          return;
         }
         if (!(await loadCloudData(activeTrackId))) throw new Error("The updated learning track could not be reloaded.");
         notifyShareProgressUpdate();

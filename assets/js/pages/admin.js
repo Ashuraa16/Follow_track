@@ -379,8 +379,8 @@
       badges.className = "admin-record-badges";
       const statusBadge = document.createElement("span");
       statusBadge.className = "admin-status-pill";
-      statusBadge.dataset.status = user.account_status || "active";
-      statusBadge.textContent = String(user.account_status || "active").replaceAll("_", " ");
+      statusBadge.dataset.status = profileMissing ? "pending_approval" : (user.account_status || "active");
+      statusBadge.textContent = profileMissing ? "Pending approval" : String(user.account_status || "active").replaceAll("_", " ");
       const roleBadge = document.createElement("span");
       roleBadge.className = "admin-role-pill";
       roleBadge.textContent = user.role === "super_admin" ? "Super Admin" : "User";
@@ -419,9 +419,9 @@
       if (profileMissing) {
         const warning = document.createElement("div");
         warning.className = "admin-inline-warning";
-        warning.textContent = "Needs setup: this account exists in Supabase Authentication but was not initialized in the app database.";
-        const repair = createAdminButton("Initialize account profile", "admin-button primary");
-        repair.dataset.repairUserProfile = user.user_id;
+        warning.textContent = "Pending approval: this signup has an Auth identity only. No Follow Track profile or application data exists yet.";
+        const repair = createAdminButton("Approve account", "admin-button primary");
+        repair.dataset.approveUser = user.user_id;
         profileGroup.append(warning, repair);
       } else {
         const profileForm = document.createElement("form");
@@ -1291,18 +1291,18 @@
       }
       return;
     }
-    const repair = event.target.closest("[data-repair-user-profile]");
-    if (repair) {
-      if (!window.confirm("Initialize this account's missing app profile and default learning records?")) return;
-      setButtonBusy(repair, true, "Initializing…");
+    const approveUser = event.target.closest("[data-approve-user]");
+    if (approveUser) {
+      if (!window.confirm("Approve this signup? This creates the user's Follow Track profile and enables application access.")) return;
+      setButtonBusy(approveUser, true, "Approving…");
       try {
-        const result = await authAction("repair_user_profile", { target_user: repair.dataset.repairUserProfile });
-        showMessage(result?.already_initialized ? "This account profile is already initialized." : "Account profile initialized. The account can now be managed normally.", "success");
-        await Promise.all([loadUsers(), loadOverview()]);
+        await rpc("admin_approve_user", { p_user: approveUser.dataset.approveUser });
+        showMessage("Account approved. The user can now access Follow Track.", "success");
+        await Promise.all([loadUsers(), loadOverview(), loadActivity()]);
       } catch (error) {
-        showRpcError("Could not initialize account profile", error);
+        showRpcError("Could not approve account", error);
       } finally {
-        setButtonBusy(repair, false);
+        setButtonBusy(approveUser, false);
       }
       return;
     }
