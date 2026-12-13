@@ -36,7 +36,8 @@ Do not put the Turnstile secret or Supabase secret key in frontend files.
 - Approval marks the request as approved and invitation pending.
 - The Super Admin Edge Function action sends the Supabase Auth invitation.
 - Supabase creates the unconfirmed Auth identity only at this point. The existing \`on_auth_user_created\` trigger initializes the profile and related account rows.
-- The applicant follows the invitation link, confirms the email, and sets a password through Supabase's invitation flow.
+- The invitation redirects to the dedicated `/pages/auth/invite.html` acceptance page. That page verifies the invited session, checks that the account is active, and requires the applicant to set and confirm a password before redirecting to the learner dashboard.
+- Configure the exact invitation redirect URL in Supabase Auth's allowed redirect URLs and set `SIGNUP_INVITE_REDIRECT_URL=https://followtrack-henna.vercel.app/pages/auth/invite.html` in the Edge Function environment.
 - Existing accounts can continue using the current login and password recovery pages.
 
 ## Deployment state
