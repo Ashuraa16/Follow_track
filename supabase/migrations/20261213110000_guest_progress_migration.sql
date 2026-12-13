@@ -246,7 +246,7 @@ begin
 
   -- Match the frontend flattenTopics() ordering: a parent with children is
   -- represented by its ordered children; a leaf parent represents itself.
-  select coalesce(pg_catalog.array_agg(t.topic_id order by t.module_position, t.root_position, t.child_position), array[]::uuid[])
+  select coalesce(pg_catalog.array_agg(t.topic_id order by t.module_position, t.root_position, t.root_created_at, t.root_id, t.child_position, t.child_created_at, t.child_id), array[]::uuid[])
     into v_topic_ids
     from (
       select m.position as module_position,
