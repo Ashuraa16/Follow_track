@@ -207,8 +207,12 @@
     button.addEventListener("click", () => {
       stopSpeech();
       speechUtterance = new SpeechSynthesisUtterance(text);
-      speechUtterance.lang = "en-US";
-      speechUtterance.rate = 0.98;
+      speechUtterance.lang = "en-IN";
+      speechUtterance.rate = 0.9;
+      speechUtterance.pitch = 1.05;
+      const availableVoices = window.speechSynthesis.getVoices();
+      const preferredVoice = availableVoices.find(voice => /^en-IN$/i.test(voice.lang)) || availableVoices.find(voice => /^en-/i.test(voice.lang));
+      if (preferredVoice) speechUtterance.voice = preferredVoice;
       button.textContent = "Ⅱ Speaking…";
       speechUtterance.onend = () => {
         speechUtterance = null;
@@ -297,14 +301,8 @@
     turns += 1;
     appendMessage("user", value);
 
-    if (!messageIsOnTopic(value)) {
-      const redirect = "I’m focused only on creating your Follow Track learning plan. I can’t help with unrelated questions here. Let’s get back to your learning goal: " +
-        (currentField === "level" ? questionFor("level") : currentField === "outcome" ? questionFor("outcome") : questionFor("goal"));
-      appendMessage("assistant", redirect);
-      if (turns >= MAX_TURNS) void finishBrief("I’ve reached the conversation limit, so I’ll prepare the best brief from the learning details you shared.");
-      return;
-    }
-
+    // Keep the conversation cooperative: accept natural-language answers instead of
+    // rejecting them with brittle keyword checks that trap learners in repeated prompts.
     captureProfile(value);
     currentField = nextField();
     if (!currentField) {
