@@ -85,3 +85,5 @@ drop trigger if exists mark_signup_receipt_approved on public.profiles;
 create trigger mark_signup_receipt_approved
 after insert on public.profiles
 for each row execute function public.mark_signup_receipt_approved();
+
+revoke all on function public.mark_signup_receipt_approved() from public,anon,authenticated;
