@@ -2,6 +2,7 @@
   "use strict";
   const auth = window.FollowTrackAuth;
   const receiptKey = "ft_signup_approval_receipt_v1";
+  let lastApprovalNoticeStatus = null;
 
   function renderApprovalNotice(status) {
     document.querySelector("[data-approval-notice]")?.remove();
@@ -28,9 +29,12 @@
       const { data, error } = await client.rpc("get_signup_approval_status", { p_receipt: receipt.token });
       if (error) throw error;
       const status = data?.status;
-      if (status === "approved") renderApprovalNotice("approved");
-      else if (status === "pending") renderApprovalNotice("pending");
-      else if (status === "invalid") localStorage.removeItem(receiptKey);
+      if ((status === "approved" || status === "pending") && status !== lastApprovalNoticeStatus) {
+        lastApprovalNoticeStatus = status;
+        renderApprovalNotice(status);
+      } else if (status === "invalid") {
+        localStorage.removeItem(receiptKey);
+      }
     } catch (error) {
       console.warn("Could not check signup approval status:", error);
     }
