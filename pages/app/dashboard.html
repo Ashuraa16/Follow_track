@@ -12722,7 +12722,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     }, error => {
       console.error("Application startup did not complete:", error);
       setSyncStatus("error", "Application startup failed");
-      showAuthOverlay();
+      if (!guestMode) showAuthOverlay();
       appBootReady = true;
       dismissAppBoot();
     });
