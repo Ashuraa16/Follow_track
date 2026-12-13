@@ -120,7 +120,23 @@
   if (initialMessage) showError(initialMessage);
 
   function pendingShareCode() {
-    return window.FollowTrackShareImport?.getPendingCode() || null;
+    const direct = window.FollowTrackShareImport?.getPendingCode() || null;
+    if (direct) return direct;
+    try {
+      const prefix = "followTrack_guest_v1:";
+      const guestSnapshots = Object.keys(window.localStorage)
+        .filter(key => key.startsWith(prefix))
+        .map(key => {
+          try { return JSON.parse(window.localStorage.getItem(key) || "null"); } catch (_) { return null; }
+        })
+        .filter(snapshot => /^[0-9A-Za-z]{8}$/.test(snapshot?.shareCode || ""))
+        .sort((left, right) => Number(right.savedAt || 0) - Number(left.savedAt || 0));
+      const code = guestSnapshots[0]?.shareCode;
+      if (code) window.FollowTrackShareImport?.rememberCode(code);
+      return code || null;
+    } catch (_) {
+      return null;
+    }
   }
 
   function preserveImportOnAuthLinks() {
