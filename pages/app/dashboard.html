@@ -8927,7 +8927,7 @@
       $("trackHomeExport").hidden = !hasTrack;
       $("reset").hidden = !hasTrack;
       $("trackSwitcher").hidden = !availableTracks.length;
-      $("duplicateTrack").hidden = !hasTrack;
+      $("duplicateTrack").hidden = true;
       $("removeTrack").hidden = true;
       $("moreEditTrack").hidden = true;
       $("moreExport").hidden = !hasTrack;
@@ -9305,7 +9305,7 @@
         ).join("");
       }
       const duplicate = $("duplicateTrack");
-      if (duplicate) duplicate.hidden = !activeTrackId;
+      if (duplicate) duplicate.hidden = true;
       const removeButton = $("removeTrack");
       if (removeButton) removeButton.hidden = true;
       renderTrackHome(activeRows);
@@ -11024,7 +11024,7 @@
       $("signedInQuestActions").hidden = !signedIn;
       $("signedInNavigation").hidden = !hasTrack;
       $("signedInAccountActions").hidden = !signedIn;
-      $("moreDuplicateTrack").hidden = $("duplicateTrack").hidden;
+      $("moreDuplicateTrack").hidden = true;
       $("moreRemoveTrack").hidden = true;
       $("moreRemoveTrackLabel").textContent = trackActionLabel;
       $("moreRemoveTrack").setAttribute("aria-label", trackActionTitle);
