@@ -9756,7 +9756,7 @@
 
         if (data?.status === "completed" && data?.migrated === true) {
           cloudChanged = true;
-          if (data.active_session_skipped) {
+          if (data.active_session_skipped || Number(data.sessions_skipped || 0) > 0) {
             record.migrationCompleted = true;
             record.migrationResult = data;
             await store.saveTrack(record);
