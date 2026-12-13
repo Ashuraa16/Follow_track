@@ -9,7 +9,19 @@ const corsHeaders = {
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+function serviceApiKey(): string {
+  const isKey = (value: unknown): value is string => typeof value === "string" && (value.startsWith("sb_secret_") || value.startsWith("eyJ"));
+  const findKey = (value: unknown): string => {
+    if (isKey(value)) return value;
+    if (typeof value !== "object" || value === null) return "";
+    for (const child of Object.values(value)) { const found = findKey(child); if (found) return found; }
+    return "";
+  };
+  const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (keys) { try { const found = findKey(JSON.parse(keys)); if (found) return found; } catch (_) {} }
+  return Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+}
+const serviceKey = serviceApiKey();
 
 const admin = createClient(supabaseUrl, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
