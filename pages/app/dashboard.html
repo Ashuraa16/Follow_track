@@ -6798,7 +6798,7 @@
       <p id="trackRemovalDescription"></p>
       <p class="auth-error" id="trackRemovalError" role="alert" hidden></p>
       <div class="modal-actions track-removal-actions">
-        <button class="btn danger" id="confirmTrackRemoval" type="button">Remove Track</button>
+        <button class="btn danger" id="confirmTrackRemoval" type="button">Remove from My Tracks</button>
         <button class="btn" id="cancelTrackRemoval" type="button">Cancel</button>
       </div>
     </section>
@@ -7351,8 +7351,8 @@
               <div class="more-menu-label">Account and track</div>
               <div class="more-menu-actions">
               <button type="button" role="menuitem" data-more-action="editTrack" id="moreEditTrack"><span class="more-icon">✎</span>Edit track</button>
-              <button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Export</button>
-              <button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Import</button>
+              <button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Save track file</button>
+              <button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Add from file</button>
               <button type="button" role="menuitem" data-more-action="reset" id="moreReset"><span class="more-icon">↺</span>Reset progress</button>
               <button type="button" role="menuitem" data-more-action="profile" id="moreProfile"><span class="more-icon">●</span>Edit profile</button>
               <button type="button" role="menuitem" data-more-action="duplicateTrack" id="moreDuplicateTrack" hidden><span class="more-icon">⧉</span>Duplicate track</button>
@@ -7373,8 +7373,8 @@
         </div>
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
-          <button class="builder-secondary" id="importQuest" type="button">Import a track</button>
-          <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Export current track</button>
+          <button class="builder-secondary" id="importQuest" type="button">Add from file</button>
+          <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
       </header>
@@ -7703,7 +7703,7 @@
             <div><b>Download this learning track</b>
               <p>Save your syllabus, topics, questions and practical tasks as a reusable file.</p>
             </div>
-            <button class="builder-secondary" id="simpleDownloadTrack">↓ Download track</button>
+            <button class="builder-secondary" id="simpleDownloadTrack">↓ Save track file</button>
           </div>
           <div class="simple-save-row">
             <div><b>Back up my progress</b>
@@ -10020,10 +10020,10 @@
       trackRemovalTrigger = trigger;
       $("trackRemovalKicker").textContent = "REMOVE FROM MY LIBRARY";
       $("trackRemovalTitle").textContent = `Remove "${trackName}" from your library?`;
-      $("trackRemovalDescription").textContent = "This removes only your membership and track-specific progress, rewards, sessions, workspace progress, share links, and activity. Shared content and other people's progress will remain. Your account-wide XP, rank, achievements, and league history will remain. Owners must transfer ownership or resolve active members first.";
+      $("trackRemovalDescription").textContent = "This removes the track from your library and clears only your track-specific progress. The shared track and other learners’ progress remain available. Your account-wide XP, rank, achievements and league history are not affected.";
       $("trackRemovalError").hidden = true;
       $("trackRemovalError").textContent = "";
-      $("confirmTrackRemoval").textContent = "Remove Track";
+      $("confirmTrackRemoval").textContent = "Remove from My Tracks";
       $("trackRemovalModal").hidden = false;
       requestAnimationFrame(() => $("cancelTrackRemoval").focus({ preventScroll: true }));
     }
