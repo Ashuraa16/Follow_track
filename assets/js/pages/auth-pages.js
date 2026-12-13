@@ -201,14 +201,13 @@
     showError("Checking account access…", true);
     try {
       const currentAccess = await window.FollowTrackAccess.getCurrentAccess();
-      if (currentAccess.available === false) {
-        showError("Admin access is not configured yet. Continuing to the learner dashboard.", true);
-      } else if (currentAccess.account_status === "pending_approval") {
-        window.location.replace("/pages/app/dashboard.html");
-        return;
-      } else if (currentAccess.is_active !== true) {
+      if (currentAccess.available !== true) {
         await window.FollowTrackAuth.signOut();
-        throw new Error(currentAccess.reason || "This account is currently unable to sign in.");
+        throw new Error("Could not verify account access. Please try again.");
+      }
+      if (currentAccess.is_active !== true) {
+        await window.FollowTrackAuth.signOut();
+        throw new Error(currentAccess.reason || "Your account is awaiting Super Admin approval.");
       }
       showError("Importing the shared track…", true);
       await importPendingShareTrack();
@@ -311,14 +310,13 @@
           await window.FollowTrackAuth.signOut();
           throw new Error("Could not verify account access. Try again.");
         }
-        if (currentAccess.available === false) {
-          showError("Admin access is not configured yet. Continuing to the learner dashboard.", true);
-        } else if (currentAccess.account_status === "pending_approval") {
-          window.location.replace("/pages/app/dashboard.html");
-          return;
-        } else if (currentAccess.is_active !== true) {
+        if (currentAccess.available !== true) {
           await window.FollowTrackAuth.signOut();
-          throw new Error(currentAccess.reason || "This account is currently unable to sign in.");
+          throw new Error("Could not verify account access. Please try again.");
+        }
+        if (currentAccess.is_active !== true) {
+          await window.FollowTrackAuth.signOut();
+          throw new Error(currentAccess.reason || "Your account is awaiting Super Admin approval.");
         }
         try { localStorage.removeItem(approvalReceiptKey); } catch (_) {}
         await importPendingShareTrack();
@@ -387,7 +385,7 @@
         showError("Sign-up emails are temporarily limited. Wait a few minutes, then try again.");
       } else
       if (/invalid login credentials/i.test(message)) showError("Email/username or password is incorrect.");
-      else if (/awaiting administrator approval/i.test(message)) showError("Your account is awaiting Super Admin approval. You can use the local-only dashboard while you wait.");
+      else if (/awaiting (?:administrator|super admin) approval/i.test(message)) showError("Your account is awaiting Super Admin approval. You can sign in after it is approved. A shared track can still be opened in local-only guest mode from its original share link.");
       else if (/email not confirmed/i.test(message)) showError("Confirm your email before signing in.");
       else if (/already registered|user already exists/i.test(message)) showError("An account with this email already exists.");
       else if (/weak password|password.*short/i.test(message)) showError("Use a stronger password with at least 8 characters.");
