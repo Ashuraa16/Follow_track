@@ -129,7 +129,7 @@ async function authorizedContext(request: Request) {
   const token = bearerToken(request);
   if (!token) throw Object.assign(new Error("Authentication required."), { status: 401 });
 
-  const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+  const serviceClient: any = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       headers: {
@@ -137,11 +137,11 @@ async function authorizedContext(request: Request) {
         Authorization: `Bearer ${serviceRoleKey}`,
       },
     },
-  }) as ReturnType<typeof createClient>;
-  const callerClient = createClient(supabaseUrl, anonKey, {
+  });
+  const callerClient: any = createClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
-  }) as ReturnType<typeof createClient>;
+  });
 
   const { data: authData, error: authError } = await serviceClient.auth.getUser(token);
   if (authError || !authData?.user) {
