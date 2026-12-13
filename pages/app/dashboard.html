@@ -10816,7 +10816,7 @@
       if (remaining === 0 && !active.pausedAt) finishFocusSession(true);
     }
     function openSessionModal() {
-      if (!authUser || !activeTrackId) { setAuthMode("signin"); showAuthOverlay(); toast("Sign in to start a synced focus session"); return; }
+      if ((!authUser && !guestMode) || !activeTrackId) { setAuthMode("signin"); showAuthOverlay(); toast("Sign in or open a public track to start a focus session"); return; }
       if (state.activeSession) { openFocusFullscreen(); return; }
       $("sessionTitle").value = "Deep study session";
       $("sessionModule").innerHTML = DATA.modules.map((m, i) => `<option value="${i}" ${i === activeModule ? "selected" : ""}>${esc(m.title)}</option>`).join("");
@@ -10844,15 +10844,18 @@
       const title = $("sessionTitle").value.trim() || "Focus session";
       $("sessionStartConfirmed").disabled = true;
       try {
-        const { data, error } = await supabaseClient.rpc("start_focus_session", {
-          p_track: activeTrackId,
-          p_duration_seconds: minutes * 60,
-          p_title: title,
-          p_module: activeTrackModuleIds[moduleIndex] || null,
-          p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
-        });
-        if (error) throw error;
-        const row = data || {};
+        let row = {};
+        if (!guestMode) {
+          const { data, error } = await supabaseClient.rpc("start_focus_session", {
+            p_track: activeTrackId,
+            p_duration_seconds: minutes * 60,
+            p_title: title,
+            p_module: activeTrackModuleIds[moduleIndex] || null,
+            p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
+          });
+          if (error) throw error;
+          row = data || {};
+        }
         activeSessionId = row.id || null;
         state.activeSession = {
           startedAt: row.started_at ? new Date(row.started_at).getTime() : Date.now(),
@@ -10879,15 +10882,18 @@
       }
     }
     async function pauseOrResumeFocusSession() {
-      if (!activeSessionId || !state.activeSession) return;
+      if (!state.activeSession) return;
       const paused = Boolean(state.activeSession.pausedAt);
-      const { error } = await supabaseClient.rpc(paused ? "resume_focus_session" : "pause_focus_session", { p_session: activeSessionId });
-      if (error) { toast(`Could not ${paused ? "resume" : "pause"} the session`); console.error(error); return; }
+      if (activeSessionId) {
+        const { error } = await supabaseClient.rpc(paused ? "resume_focus_session" : "pause_focus_session", { p_session: activeSessionId });
+        if (error) { toast(`Could not ${paused ? "resume" : "pause"} the session`); console.error(error); return; }
+      } else if (!guestMode) return;
       const now = Date.now();
       if (paused) {
         state.activeSession.pausedMs = Number(state.activeSession.pausedMs || 0) + Math.max(0, now - state.activeSession.pausedAt);
         state.activeSession.pausedAt = null;
       } else state.activeSession.pausedAt = now;
+      await save();
       renderSession();
       toast(paused ? "Session resumed" : "Session paused");
     }
@@ -10896,11 +10902,12 @@
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("cancel_focus_session", { p_session: activeSessionId });
         if (error) { toast("Could not cancel the session"); console.error(error); return; }
-      }
+      } else if (!guestMode) return;
       activeSessionId = null;
       state.activeSession = null;
       $("focusFullscreen").hidden = true;
       $("focusSyllabusPanel").hidden = true;
+      await save();
       renderSession();
       toast("Study session cancelled");
     }
@@ -10913,7 +10920,7 @@
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("finish_focus_session", { p_session: activeSessionId, p_topics_completed: topicsCompleted });
         if (error) { toast("Could not save the session. It remains active locally."); console.error(error); return; }
-      }
+      } else if (!guestMode) return;
       if (elapsed >= 60000) {
         state.sessions.push({ startedAt: active.startedAt, endedAt: Date.now(), durationMs: elapsed, topicsCompleted });
         state.sessions = state.sessions.slice(-100);
@@ -10935,11 +10942,12 @@
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("reset_focus_session", { p_session: activeSessionId });
         if (error) { toast("Could not reset the session in Supabase"); console.error(error); return; }
-      }
+      } else if (!guestMode) return;
       state.activeSession.startedAt = Date.now();
       state.activeSession.pausedAt = null;
       state.activeSession.pausedMs = 0;
       state.activeSession.topicsAtStart = state.topics.length;
+      await save();
       renderSession();
       toast("Focus session reset");
     }
