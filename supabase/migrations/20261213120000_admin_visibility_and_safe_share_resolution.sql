@@ -15,7 +15,7 @@ declare
 begin
   perform public.assert_super_admin();
 
-  if p_track is null or p_visibility not in ('public', 'private') then
+  if p_track is null or p_visibility is null or p_visibility not in ('public', 'private') then
     raise exception using errcode = '22023', message = 'Choose a valid track and visibility.';
   end if;
 
