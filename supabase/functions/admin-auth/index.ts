@@ -1004,6 +1004,139 @@ async function getUserDetails(
   return result;
 }
 
+
+async function sendRegistrationInvitation(
+  context: Awaited<ReturnType<typeof authorizedContext>>,
+  body: Record<string, unknown>,
+) {
+  if (!validUuid(body.request_id)) {
+    throw new Error("A valid registration request is required.");
+  }
+
+  const { data: claim, error: claimError } = await context.callerClient.rpc(
+    "admin_claim_registration_invitation",
+    { p_request_id: body.request_id },
+  );
+  if (claimError) throw claimError;
+
+  if (claim?.claimed !== true) {
+    return {
+      request_id: body.request_id,
+      invitation_status: claim?.invitation_status ?? "unknown",
+      already_sent: claim?.already_sent === true,
+      in_progress: claim?.in_progress === true,
+    };
+  }
+
+  const applicant = claim.request as {
+    id: string;
+    display_name: string;
+    username: string;
+    email: string;
+  } | undefined;
+  if (
+    !applicant?.id
+    || !validEmail(applicant.email)
+    || typeof applicant.username !== "string"
+    || typeof applicant.display_name !== "string"
+  ) {
+    throw new Error("The approved registration request contains incomplete applicant details.");
+  }
+
+  try {
+    const { data: usernameExists, error: usernameError } =
+      await context.callerClient.rpc("admin_username_exists", {
+        p_username: applicant.username,
+      });
+    if (usernameError) throw usernameError;
+    if (usernameExists === true) {
+      throw new Error("The requested username has since been taken. Update the request before sending the invitation.");
+    }
+
+    const redirectTo = Deno.env.get("SIGNUP_INVITE_REDIRECT_URL")
+      ?? "https://followtrack-henna.vercel.app/pages/auth/login.html";
+    const { data, error } = await context.serviceClient.auth.admin.inviteUserByEmail(
+      applicant.email,
+      {
+        data: {
+          display_name: applicant.display_name,
+          username: applicant.username,
+        },
+        redirectTo,
+      },
+    );
+    if (error) throw error;
+    if (!data?.user?.id) {
+      throw new Error("Supabase did not return the invited Auth user.");
+    }
+
+    const sentAt = new Date().toISOString();
+    const { error: updateError } = await context.serviceClient
+      .from("registration_requests")
+      .update({
+        invitation_status: "sent",
+        invitation_sent_at: sentAt,
+        invitation_error: null,
+        auth_user_id: data.user.id,
+        updated_at: sentAt,
+      })
+      .eq("id", applicant.id)
+      .eq("review_status", "approved");
+    if (updateError) {
+      console.error("Registration invitation sent but request state update failed", {
+        request_id: applicant.id,
+        auth_user_id: data.user.id,
+        error: updateError.message,
+      });
+      throw new Error("The invitation may have been sent, but its status could not be saved. Check the Auth Users list before retrying.");
+    }
+
+    const { error: auditError } = await context.serviceClient
+      .from("admin_audit_logs")
+      .insert({
+        actor_id: context.caller.id,
+        action: "registration_invitation_sent",
+        target_user_id: data.user.id,
+        target_type: "user",
+        target_id: data.user.id,
+        metadata: { registration_request_id: applicant.id },
+      });
+    if (auditError) {
+      console.error("Invitation sent but audit record could not be written", {
+        request_id: applicant.id,
+        auth_user_id: data.user.id,
+        error: auditError.message,
+      });
+    }
+
+    return {
+      request_id: applicant.id,
+      user_id: data.user.id,
+      invitation_status: "sent",
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const { error: stateError } = await context.serviceClient
+      .from("registration_requests")
+      .update({
+        invitation_status: "failed",
+        invitation_error: message.slice(0, 1000),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", applicant.id)
+      .eq("review_status", "approved")
+      .eq("invitation_status", "sending");
+    if (stateError) {
+      console.error("Registration invitation failure could not be recorded", {
+        request_id: applicant.id,
+        error: stateError.message,
+        original_error: message,
+      });
+    }
+    throw error;
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -1017,6 +1150,9 @@ Deno.serve(async (request) => {
     const body = await request.json() as Record<string, unknown>;
     const action = typeof body.action === "string" ? body.action : "";
 
+    if (action === "send_registration_invitation") {
+      return jsonResponse(await sendRegistrationInvitation(context, body));
+    }
     if (action === "create_user") return jsonResponse(await createUser(context, body));
     if (action === "promote_super_admin") {
       return jsonResponse(await promoteSuperAdmin(context, body));
