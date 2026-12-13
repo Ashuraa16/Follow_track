@@ -247,7 +247,7 @@ begin
 
   -- Match the frontend flattenTopics() ordering: a parent with children is
   -- represented by its ordered children; a leaf parent represents itself.
-  select coalesce(pg_catalog.array_agg(t.topic_id order by t.module_position, t.root_position, t.root_created_at, t.root_id, t.child_position, t.child_created_at, t.child_id), array[]::uuid[])
+  select coalesce(pg_catalog.array_agg(t.topic_id order by t.module_position, t.module_created_at, t.module_id, t.root_position, t.root_created_at, t.root_id, t.child_position, t.child_created_at, t.child_id), array[]::uuid[])
     into v_topic_ids
     from (
       select m.position as module_position,
@@ -265,13 +265,13 @@ begin
          and root.parent_topic_id is null
     ) t;
 
-  select coalesce(pg_catalog.array_agg(q.id order by m.position, q.position, q.id), array[]::uuid[])
+  select coalesce(pg_catalog.array_agg(q.id order by m.position, m.created_at, m.id, q.position, q.id), array[]::uuid[])
     into v_question_ids
     from public.interview_questions q
     join public.track_modules m on m.id = q.module_id and m.track_id = p_track
    where q.track_id = p_track;
 
-  select coalesce(pg_catalog.array_agg(pt.id order by m.position, pt.position, pt.id), array[]::uuid[])
+  select coalesce(pg_catalog.array_agg(pt.id order by m.position, m.created_at, m.id, pt.position, pt.id), array[]::uuid[])
     into v_task_ids
     from public.practice_tasks pt
     join public.track_modules m on m.id = pt.module_id and m.track_id = p_track
