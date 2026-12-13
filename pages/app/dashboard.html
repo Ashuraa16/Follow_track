@@ -8947,11 +8947,17 @@
           return `${track.name || ""} ${track.subtitle || ""} ${track.description || ""}`.toLocaleLowerCase().includes(search);
         })
         : tracks;
-      const greetingName = String(profileDisplayName || authUser?.user_metadata?.display_name || authUser?.user_metadata?.username || "Learner").trim() || "Learner";
-      $("trackHomeGreeting").textContent = `WELCOME BACK, ${greetingName.toLocaleUpperCase()}`;
-      $("questLibraryDescription").textContent = tracks.length
-        ? "All your learning tracks in one place. Continue where you left off or start something new."
-        : "Your library is ready. Create your first track or import one to get started.";
+      const greetingName = guestMode ? "Guest learner" : String(profileDisplayName || authUser?.user_metadata?.display_name || authUser?.user_metadata?.username || "Learner").trim() || "Learner";
+      $("trackHomeGreeting").textContent = guestMode ? "EXPLORE FOLLOW TRACK" : `WELCOME BACK, ${greetingName.toLocaleUpperCase()}`;
+      $("questLibraryDescription").textContent = guestMode
+        ? "Explore tracks published by the Super Admin. Your progress is saved only in this browser."
+        : tracks.length
+          ? "All your learning tracks in one place. Continue where you left off or start something new."
+          : "Your library is ready. Create your first track or import one to get started.";
+      $("createQuest").hidden = guestMode;
+      $("importQuest").hidden = guestMode;
+      $("guestBackupExport").hidden = !guestMode;
+      $("guestBackupImport").hidden = !guestMode;
       $("trackHomeCount").textContent = search
         ? `Showing ${matchingTracks.length} of ${tracks.length} ${tracks.length === 1 ? "track" : "tracks"}`
         : `${tracks.length} ${tracks.length === 1 ? "track" : "tracks"} in your library`;
@@ -8966,22 +8972,25 @@
             const isActive = trackId === activeTrackId;
             const name = String(track.name || "Learning track");
             const detail = String(track.subtitle || track.description || "A personal learning track");
-            const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
+            const ownership = row.role === "guest" ? "Public track" : row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
             const isOwner = row.role === "owner";
             const removeAriaLabel = `Remove ${name} from your library`;
             const removeButton = "";
             const shareLink = shareLinksByTrack.get(trackId);
-            const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
+            const shareChip = row.local_progress ? '<span class="track-home-shared-chip">SAVED LOCALLY</span>' : shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = isOwner && trackId
               ? `<button class="btn subtle track-home-share" type="button" data-share-track="${esc(trackId)}">${shareLink ? "Manage sharing" : "Share progress"}</button>`
               : "";
             return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
           }).join("");
-      $("questLibraryNote").textContent = authUser
-        ? "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment."
-        : "Sign in to save tracks and progress to your account.";
+      $("questLibraryNote").textContent = guestMode
+        ? "Guest mode: progress is saved on this device. Export a backup regularly; clearing browser data can remove local progress."
+        : authUser
+          ? "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment."
+          : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (guestMode) return refreshGuestTracks();
       if (!expectedUserId || !supabaseClient || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       const { data, error } = await supabaseClient
         .from("user_tracks")
@@ -8996,16 +9005,16 @@
       return true;
     }
     function openTrackHome() {
-      if (!authUser) {
+      if (!authUser && !guestMode) {
         showAuthOverlay();
         return;
       }
       renderTrackHome(availableTracks);
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
-      void refreshAvailableTracks().catch(error => {
-        console.error("Could not refresh the assigned track list:", error);
-        $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
+      void (guestMode ? refreshGuestTracks() : refreshAvailableTracks()).catch(error => {
+        console.error("Could not refresh the track library:", error);
+        $("questLibraryNote").textContent = "Could not refresh the library. Check your connection and try again.";
       });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
@@ -9059,7 +9068,13 @@
       syncShareHeader();
     }
     async function selectTrackById(trackId) {
-      if (!authUser || !trackId || !availableTracks.some(row => row.track_id === trackId)) return;
+      if (!trackId || !availableTracks.some(row => row.track_id === trackId)) return;
+      if (guestMode) {
+        try { await loadGuestTrack(trackId); }
+        catch (error) { console.error("Could not open public guest track:", error); toast(error?.message || "Could not open this public track."); }
+        return;
+      }
+      if (!authUser) return;
       if (trackId === activeTrackId) {
         closeTrackHome();
         return;
@@ -9728,9 +9743,7 @@
       authLifecycle.userId = null;
       authLifecycle.initPromise = null;
       authLifecycle.retryAction = null;
-      resetUserScopedAppState();
-      setSyncStatus("offline", "Sign in to sync");
-      window.location.replace(message ? `/pages/auth/login.html?message=${encodeURIComponent(message)}` : "/index.html");
+      void initializeGuestSession(message);
     }
     async function retryAuthBootstrap() {
       if (!supabaseClient) {
@@ -9884,8 +9897,7 @@
           if (data.session) {
             await initializeAuthenticatedSession(data.session);
           } else {
-            setSyncStatus("offline", "Sign in to sync");
-            showAuthOverlay();
+            await initializeGuestSession();
           }
         } catch (error) {
           handleAuthInitializationError(error);
@@ -12603,7 +12615,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     window.addEventListener("followtrack:auth", event => {
       const { event: authEvent, session } = event.detail || {};
       if (authEvent === "SIGNED_OUT") {
-        if (authLifecycle.status !== "unauthenticated") handleSignedOut();
+        if (!["unauthenticated", "guest-ready"].includes(authLifecycle.status)) handleSignedOut();
       } else if (authEvent === "PASSWORD_RECOVERY" && session) {
         if (typeof showPasswordRecovery === "function") showPasswordRecovery(session);
       } else if (authEvent === "SIGNED_IN" && session) {
