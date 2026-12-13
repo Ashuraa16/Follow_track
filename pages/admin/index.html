@@ -123,7 +123,10 @@
             <label>Assign to learner <span class="admin-optional">Optional</span><select name="user_id"><option value="">Keep in admin library</option></select></label>
             <div class="admin-create-actions"><button type="submit" class="admin-button primary">Validate and import</button><small>The file is checked before it is saved. If a learner is selected, they receive a new-track notice at their next login.</small></div>
           </form>
-          <div class="admin-form-actions"><button type="button" class="admin-button secondary" data-download-track-prompt>Download AI track prompt</button></div>
+          <div class="admin-form-actions">
+            <button type="button" class="admin-button secondary" data-copy-track-prompt>Copy AI track prompt</button>
+            <button type="button" class="admin-button secondary" data-download-track-prompt>Download AI track prompt</button>
+          </div>
         </article>
         <details class="admin-panel admin-create-panel">
           <summary>Create a learning track</summary>
@@ -135,12 +138,21 @@
             <div class="admin-create-actions"><button type="submit" class="admin-button primary">Create track</button><small>New tracks start with no modules. Use Manage → Content JSON to add the learning structure.</small></div>
           </form>
         </details>
+        <article class="admin-panel admin-directory-panel">
+          <div class="admin-panel-heading"><div><h3>Pending track approvals</h3><p data-pending-track-count>Loading pending submissions…</p></div></div>
+          <div class="admin-directory-list" data-pending-tracks-table aria-live="polite"><p class="admin-empty-state">Loading pending submissions…</p></div>
+        </article>
         <form class="admin-filters" data-track-filters>
           <label class="wide">Search<input name="search" type="search" placeholder="Track name or description"></label>
           <button type="submit" class="admin-button primary">Search tracks</button>
         </form>
         <div class="admin-panel admin-directory-panel">
           <div class="admin-panel-heading"><div><h3>Canonical tracks</h3><p data-tracks-count>Loading tracks…</p></div></div>
+          <div class="admin-bulk-toolbar" data-bulk-track-toolbar>
+            <label class="admin-select-visible"><input type="checkbox" data-select-visible-tracks> <span>Select visible tracks</span></label>
+            <span class="admin-bulk-count" data-selected-track-count>0 selected</span>
+            <button type="button" class="admin-button admin-danger" data-bulk-delete-tracks disabled>Delete selected tracks</button>
+          </div>
           <div class="admin-directory-list" data-tracks-table aria-live="polite"><p class="admin-empty-state">Loading tracks…</p></div>
           <div class="admin-pagination"><button type="button" class="admin-button secondary" data-tracks-prev>Previous</button><span data-tracks-page>Page 1</span><button type="button" class="admin-button secondary" data-tracks-next>Next</button></div>
         </div>

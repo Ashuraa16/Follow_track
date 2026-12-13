@@ -15,6 +15,7 @@
   let eligibleSuccessors = [];
   let allActiveUsers = [];
   const selectedUsers = new Map();
+  const selectedTracks = new Map();
 
 
   function showMessage(message, kind = "info") {
@@ -172,7 +173,7 @@
     });
     pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
     if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
-    if (name === "tracks") void Promise.all([loadTracks(), loadUsers()]);
+    if (name === "tracks") void Promise.all([loadTracks(), loadUsers(), loadPendingTracks()]);
     if (name === "activity") void loadActivity();
     if (name === "access") void Promise.all([loadUsers(), loadTracks()]);
   }
@@ -306,6 +307,29 @@
     if (selectVisible) {
       selectVisible.checked = visibleUsers.length > 0 && selectedVisible === visibleUsers.length;
       selectVisible.indeterminate = selectedVisible > 0 && selectedVisible < visibleUsers.length;
+    }
+  }
+
+  function updateBulkTrackSelectionUI() {
+    const countNode = document.querySelector("[data-selected-track-count]");
+    const deleteButton = document.querySelector("[data-bulk-delete-tracks]");
+    const selectVisible = document.querySelector("[data-select-visible-tracks]");
+    const selectedVisible = tracks.filter(track => selectedTracks.has(track.id)).length;
+    const tooManySelected = selectedTracks.size > 50;
+    if (countNode) countNode.textContent = tooManySelected
+      ? `${selectedTracks.size} selected — maximum 50 per batch`
+      : `${selectedTracks.size} selected`;
+    if (deleteButton) {
+      deleteButton.disabled = selectedTracks.size === 0 || tooManySelected;
+      deleteButton.textContent = tooManySelected
+        ? "Select 50 tracks or fewer"
+        : selectedTracks.size
+          ? `Delete selected tracks (${selectedTracks.size})`
+          : "Delete selected tracks";
+    }
+    if (selectVisible) {
+      selectVisible.checked = tracks.length > 0 && selectedVisible === tracks.length;
+      selectVisible.indeterminate = selectedVisible > 0 && selectedVisible < tracks.length;
     }
   }
 
@@ -560,6 +584,7 @@
     list.replaceChildren();
     if (!items.length) {
       setDirectoryMessage(list, "No tracks match this search.");
+      updateBulkTrackSelectionUI();
       return;
     }
 
@@ -570,12 +595,26 @@
       const header = document.createElement("div");
       header.className = "admin-record-header";
       const identity = document.createElement("div");
-      identity.className = "admin-record-identity";
+      identity.className = "admin-record-identity admin-record-identity-with-select";
+      const selectorLabel = document.createElement("label");
+      selectorLabel.className = "admin-record-select";
+      selectorLabel.title = "Select this track for bulk deletion.";
+      const selector = document.createElement("input");
+      selector.type = "checkbox";
+      selector.dataset.selectTrack = track.id;
+      selector.checked = selectedTracks.has(track.id);
+      selector.setAttribute("aria-label", `Select ${track.name || "track"} for bulk deletion`);
+      const selectorText = document.createElement("span");
+      selectorText.textContent = "Select";
+      selectorLabel.append(selector, selectorText);
+      const identityText = document.createElement("div");
+      identityText.className = "admin-record-identity-text";
       const name = document.createElement("strong");
       name.textContent = track.name || "Untitled track";
       const subtitle = document.createElement("small");
       subtitle.textContent = track.subtitle || track.description || "No description";
-      identity.append(name, subtitle);
+      identityText.append(name, subtitle);
+      identity.append(selectorLabel, identityText);
 
       const badges = document.createElement("div");
       badges.className = "admin-record-badges";
@@ -586,7 +625,11 @@
       state.className = "admin-status-pill";
       state.dataset.status = track.archived_at ? "deactivated" : "active";
       state.textContent = track.archived_at ? "Archived" : "Active";
-      badges.append(visibility, state);
+      const approval = document.createElement("span");
+      approval.className = "admin-status-pill";
+      approval.dataset.status = track.approval_status || "approved";
+      approval.textContent = String(track.approval_status || "approved").replaceAll("_", " ");
+      badges.append(visibility, state, approval);
       header.append(identity, badges);
 
       const meta = document.createElement("div");
@@ -665,6 +708,7 @@
       card.append(header, meta, details);
       list.append(card);
     });
+    updateBulkTrackSelectionUI();
   }
 
   async function loadTracks() {
@@ -687,6 +731,79 @@
     } catch (error) {
       showRpcError("Could not load tracks", error);
       setDirectoryMessage(body, "Track data could not be loaded. Check the status message above.");
+    }
+  }
+
+  function renderPendingTracks(items) {
+    const list = document.querySelector("[data-pending-tracks-table]");
+    list.replaceChildren();
+    if (!items.length) {
+      setDirectoryMessage(list, "No tracks are waiting for approval.");
+      return;
+    }
+    items.forEach(track => {
+      const card = document.createElement("article");
+      card.className = "admin-record-card admin-track-card";
+      const header = document.createElement("div");
+      header.className = "admin-record-header";
+      const identity = document.createElement("div");
+      identity.className = "admin-record-identity";
+      const name = document.createElement("strong");
+      name.textContent = track.name || "Untitled submission";
+      const subtitle = document.createElement("small");
+      subtitle.textContent = track.subtitle || track.description || "No description supplied.";
+      identity.append(name, subtitle);
+      const badges = document.createElement("div");
+      badges.className = "admin-record-badges";
+      const state = document.createElement("span");
+      state.className = "admin-status-pill";
+      state.dataset.status = "pending";
+      state.textContent = "Awaiting review";
+      badges.append(state);
+      header.append(identity, badges);
+      const meta = document.createElement("div");
+      meta.className = "admin-record-meta";
+      [["Submitted by", track.owner_display_name || track.owner_id || "Unknown user"],
+       ["Modules", track.module_count ?? 0], ["Topics", track.topic_count ?? 0],
+       ["Submitted", formatDate(track.submitted_at || track.created_at)]].forEach(([label, value]) => {
+        const item = document.createElement("span");
+        const caption = document.createElement("small");
+        caption.textContent = label;
+        const content = document.createElement("strong");
+        content.textContent = String(value);
+        item.append(caption, content);
+        meta.append(item);
+      });
+      const description = document.createElement("p");
+      description.className = "admin-empty-state";
+      description.textContent = track.description || "No additional description.";
+      const actions = document.createElement("div");
+      actions.className = "admin-track-controls";
+      const approve = createAdminButton("Approve and assign", "admin-button primary");
+      approve.dataset.reviewTrack = track.id;
+      approve.dataset.reviewAction = "approve";
+      const reject = createAdminButton("Reject submission", "admin-button admin-danger");
+      reject.dataset.reviewTrack = track.id;
+      reject.dataset.reviewAction = "reject";
+      actions.append(approve, reject);
+      card.append(header, meta, description, actions);
+      list.append(card);
+    });
+  }
+
+  async function loadPendingTracks() {
+    const body = document.querySelector("[data-pending-tracks-table]");
+    setDirectoryMessage(body, "Loading pending submissions…");
+    try {
+      const result = await rpc("admin_list_pending_tracks", { p_limit: 100, p_offset: 0 });
+      const items = Array.isArray(result?.items) ? result.items : [];
+      const total = Number(result?.total || 0);
+      document.querySelector("[data-pending-track-count]").textContent =
+        `${total.toLocaleString()} submission${total === 1 ? "" : "s"} awaiting review`;
+      renderPendingTracks(items);
+    } catch (error) {
+      showRpcError("Could not load pending track submissions", error);
+      setDirectoryMessage(body, "Pending submissions could not be loaded. Check the status message above.");
     }
   }
 
@@ -775,6 +892,7 @@
   document.querySelector("[data-track-filters]").addEventListener("submit", event => {
     event.preventDefault();
     filters.tracks.search = String(new FormData(event.currentTarget).get("search") || "").trim();
+    selectedTracks.clear();
     pages.tracks = 0;
     void loadTracks();
   });
@@ -908,7 +1026,7 @@
         });
       }
       if (errors.length) throw new Error(errors.join(" "));
-      const { data, error } = await client.rpc("import_learningquest_v1", { p_pack: pack });
+      const { data, error } = await client.rpc("admin_import_learningquest_v1", { p_pack: pack });
       if (error) throw error;
       if (!data || typeof data !== "string") throw new Error("Supabase did not return a valid track ID.");
       trackId = data;
@@ -926,7 +1044,7 @@
       showMessage(targetUser
         ? 'Imported "' + pack.track.name + '" and assigned it. The learner will see a notice at their next login.'
         : 'Imported "' + pack.track.name + '" into the admin library.', "success");
-      await Promise.all([loadTracks(), loadOverview()]);
+      await Promise.all([loadTracks(), loadPendingTracks(), loadOverview()]);
     } catch (error) {
       console.error("Admin track import failed:", error);
       showRpcError(trackId ? "Track imported but follow-up failed" : "Track import failed", error);
@@ -935,34 +1053,67 @@
     }
   });
 
-  document.querySelector("[data-download-track-prompt]").addEventListener("click", () => {
-    const prompt = [
-      "Create a complete learning track that can be imported directly into Follow Track.",
+  function buildAdminTrackPrompt() {
+    return [
+      "ROLE: Follow Track senior curriculum architect.",
+      "Create a complete, accurate, practical learning track. Ask one concise clarification question only if a missing choice materially changes the curriculum; otherwise state assumptions and proceed.",
       "",
-      "Return ONLY valid JSON. Do not use Markdown fences or add commentary.",
+      "INPUT: [Insert the learning goal, audience, starting level, target outcome, and any constraints here.]",
       "",
-      "Required structure:",
+      "DESIGN:",
+      "- Build a coherent progression from prerequisites and foundations through intermediate and advanced practice to a realistic capstone.",
+      "- Use specific, non-duplicated topics and meaningful module outcomes.",
+      "- Every module must include at least one topic, at least one review question, and at least one practical task with an observable completion condition.",
+      "- Include coding and machine-build tasks only when relevant. Cover testing, debugging, security, deployment, reliability, performance, and maintainability where appropriate.",
+      "- Do not invent current versions, certifications, citations, job guarantees, or personal facts.",
+      "- Choose a concise track name, subtitle, and one-sentence description.",
+      "- Generate one unique surprise reward per module, one per coding challenge, one per machine task, and one final track-completion reward. Use zero-based triggerIndex values.",
+      "",
+      "OUTPUT: Return ONLY valid JSON. No Markdown fences, commentary, or extra top-level keys.",
       "{",
       '  "format": "learning-quest-content",',
       '  "schemaVersion": 1,',
-      '  "track": {"ownerName":"Learner","name":"Concise track name","subtitle":"Short outcome-focused subtitle","description":"One-sentence description"},',
+      '  "track": {"ownerName":"Follow Track Admin","name":"Concise track name","subtitle":"Short outcome-focused subtitle","description":"One-sentence description"},',
       '  "modules": [{"number":1,"title":"Module title","topics":["Topic",{"title":"Parent topic","subtopics":["Subtopic"]}],"questions":["Useful review question"],"tasks":["Practical task with an observable completion condition"]}],',
       '  "coding": [],',
       '  "machine": [],',
-      '  "rewards": []',
+      '  "rewards": [{"id":"reward-module-1","type":"surprise","title":"Specific reward","description":"Safe, realistic reward","icon":"✨","triggerType":"module","triggerIndex":0,"reason":"Why this milestone earns it"},{"id":"reward-track-final","type":"surprise","title":"Final reward","description":"Specific completion reward","icon":"🏆","triggerType":"track","reason":"Full track completed"}]',
       "}",
       "",
-      "Rules:",
-      "- schemaVersion must be the number 1.",
-      "- Include all six top-level keys shown above; do not add custom keys.",
-      "- Create a coherent curriculum appropriate to the supplied goal and starting level.",
-      "- Every module needs a title, at least one topic, a questions array and at least one practical task.",
-      "- Topics may be strings or objects with a title and optional subtopics array of strings.",
-      "- coding and machine must always be arrays.",
-      "- Include one unique reward for every module, every coding challenge, every machine task, and one final track-completion reward. Use zero-based triggerIndex for module, coding and machine rewards. The final track reward uses triggerType track and no triggerIndex.",
-      "- Use specific, non-duplicated content. Include testing, debugging, security and deployment when relevant.",
-      "- Escape JSON strings correctly. Ensure the result parses as JSON and can be imported without editing."
+      "VALIDATION:",
+      "- format must equal learning-quest-content and schemaVersion must be the number 1.",
+      "- Include all six top-level keys shown above and no custom keys.",
+      "- modules must be non-empty. Every module needs a title, topics array, questions array, and tasks array.",
+      "- topics must be non-empty strings or objects with a non-empty title and optional subtopics array of non-empty strings.",
+      "- coding and machine must always be arrays; rewards must always be an array.",
+      "- Every reward needs unique id, type, title, description, icon, triggerType, and a valid zero-based triggerIndex except for the final track reward.",
+      "- Reward coverage must equal modules.length + coding.length + machine.length + 1.",
+      "- Ensure the JSON parses, strings are correctly escaped, and the complete curriculum is not truncated."
     ].join("\n");
+  }
+
+  document.querySelector("[data-copy-track-prompt]").addEventListener("click", async () => {
+    const prompt = buildAdminTrackPrompt();
+    try {
+      await navigator.clipboard.writeText(prompt);
+      showMessage("AI track creation prompt copied. Paste it into your preferred AI assistant.", "success");
+    } catch (error) {
+      const area = document.createElement("textarea");
+      area.value = prompt;
+      area.className = "admin-json-editor";
+      area.setAttribute("aria-label", "AI track creation prompt");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.append(area);
+      area.select();
+      const copied = document.execCommand("copy");
+      area.remove();
+      showMessage(copied ? "AI track creation prompt copied." : "Clipboard access was blocked. Use Download AI track prompt instead.", copied ? "success" : "error");
+    }
+  });
+
+  document.querySelector("[data-download-track-prompt]").addEventListener("click", () => {
+    const prompt = buildAdminTrackPrompt();
     const blob = new Blob([prompt], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -972,7 +1123,7 @@
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showMessage("AI track prompt downloaded. Paste it into ChatGPT, Copilot or another LLM.", "success");
+    showMessage("AI track creation prompt downloaded.", "success");
   });
 
   document.querySelector("[data-create-track-form]").addEventListener("submit", async event => {
@@ -985,6 +1136,73 @@
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
     const saved = await submitForm(form, "admin_link_user_track", { p_user: String(values.get("user_id") || ""), p_track: String(values.get("track_id") || "") }, "Track assigned to user.");
     if (saved) { form.reset(); await Promise.all([loadUsers(), loadOverview()]); }
+  });
+
+  document.querySelector("[data-tracks-table]").addEventListener("change", event => {
+    const checkbox = event.target.closest("[data-select-track]");
+    if (!checkbox) return;
+    const track = tracks.find(item => item.id === checkbox.dataset.selectTrack);
+    if (!track) { checkbox.checked = false; return; }
+    if (checkbox.checked) selectedTracks.set(track.id, { id: track.id, name: track.name || "Untitled track" });
+    else selectedTracks.delete(track.id);
+    updateBulkTrackSelectionUI();
+  });
+
+  document.querySelector("[data-select-visible-tracks]").addEventListener("change", event => {
+    tracks.forEach(track => {
+      if (event.currentTarget.checked) selectedTracks.set(track.id, { id: track.id, name: track.name || "Untitled track" });
+      else selectedTracks.delete(track.id);
+    });
+    renderTracks(tracks);
+  });
+
+  document.querySelector("[data-bulk-delete-tracks]").addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const targets = Array.from(selectedTracks.values());
+    if (!targets.length) return;
+    if (!window.confirm(`Permanently delete ${targets.length} selected track${targets.length === 1 ? "" : "s"} and all associated memberships, learning content, progress, and track activity? This cannot be undone.`)) return;
+    setButtonBusy(button, true, `Deleting ${targets.length} tracks…`);
+    clearMessage();
+    try {
+      const result = await rpc("admin_bulk_delete_tracks", { p_tracks: targets.map(track => track.id) });
+      const deleted = Array.isArray(result?.deleted) ? result.deleted : [];
+      deleted.forEach(item => selectedTracks.delete(item.track_id));
+      showMessage(`Permanently deleted ${Number(result?.deleted_count || deleted.length)} selected track(s).`, "success");
+      await Promise.all([loadTracks(), loadPendingTracks(), loadOverview(), loadActivity()]);
+    } catch (error) {
+      showRpcError("Bulk track deletion failed", error);
+      await Promise.all([loadTracks(), loadPendingTracks()]);
+    } finally {
+      setButtonBusy(button, false);
+      updateBulkTrackSelectionUI();
+    }
+  });
+
+  document.querySelector("[data-pending-tracks-table]").addEventListener("click", async event => {
+    const actionButton = event.target.closest("[data-review-track]");
+    if (!actionButton) return;
+    const trackId = actionButton.dataset.reviewTrack;
+    const action = actionButton.dataset.reviewAction;
+    const title = actionButton.closest(".admin-record-card")?.querySelector("strong")?.textContent || "this submission";
+    if (action === "approve" && !window.confirm(`Approve "${title}" and assign it to its creator? It will appear in their library after their next login.`)) return;
+    let reason = null;
+    if (action === "reject") {
+      if (!window.confirm(`Reject "${title}"? The creator will not receive access to this track.`)) return;
+      reason = window.prompt("Optional feedback for the creator:") || null;
+    }
+    setButtonBusy(actionButton, true, action === "approve" ? "Approving…" : "Rejecting…");
+    try {
+      await rpc("admin_review_track", { p_track: trackId, p_action: action, p_reason: reason });
+      showMessage(action === "approve"
+        ? `Approved "${title}" and assigned it to its creator.`
+        : `Rejected "${title}".`, "success");
+      await Promise.all([loadPendingTracks(), loadTracks(), loadOverview(), loadActivity()]);
+    } catch (error) {
+      showRpcError("Could not review track submission", error);
+      await loadPendingTracks();
+    } finally {
+      setButtonBusy(actionButton, false);
+    }
   });
 
   document.querySelector("[data-users-table]").addEventListener("change", event => {
