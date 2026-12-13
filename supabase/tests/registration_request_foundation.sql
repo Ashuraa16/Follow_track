@@ -95,6 +95,45 @@ begin
      ) then
     raise exception 'Invitation claim RPC grants do not match the Super Admin boundary';
   end if;
+
+  if not has_function_privilege('anon', 'public.get_guest_public_tracks()', 'EXECUTE')
+     or not has_function_privilege('anon', 'public.get_guest_public_track(uuid)', 'EXECUTE') then
+    raise exception 'Guest public catalogue RPCs are not available to anonymous users';
+  end if;
+
+  if has_table_privilege('anon', 'public.learning_tracks', 'SELECT')
+     or has_table_privilege('anon', 'public.track_modules', 'SELECT')
+     or has_table_privilege('anon', 'public.track_topics', 'SELECT') then
+    raise exception 'Guest public catalogue implementation granted direct curriculum table access';
+  end if;
+
+  if exists (
+    select 1
+      from public.get_guest_public_tracks() guest_track
+      left join public.learning_tracks track on track.id = guest_track.track_id
+     where track.id is null
+        or track.visibility <> 'public'
+        or track.archived_at is not null
+  ) then
+    raise exception 'Guest catalogue returned a private, archived, or missing track';
+  end if;
+
+  if exists (
+    select 1 from public.learning_tracks
+     where visibility <> 'public' and archived_at is null
+     limit 1
+  ) then
+    begin
+      perform public.get_guest_public_track((
+        select id from public.learning_tracks
+         where visibility <> 'public' and archived_at is null
+         limit 1
+      ));
+      raise exception 'Guest track endpoint returned a private track';
+    exception when sqlstate 'P0002' then
+      null;
+    end;
+  end if;
 end;
 $test$;
 
