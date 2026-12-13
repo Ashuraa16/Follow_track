@@ -1082,7 +1082,7 @@ async function sendRegistrationInvitation(
     }
 
     const redirectTo = Deno.env.get("SIGNUP_INVITE_REDIRECT_URL")
-      ?? "https://followtrack-henna.vercel.app/pages/auth/login.html";
+      ?? "https://followtrack-henna.vercel.app/pages/auth/invite.html";
     const { data, error } = await context.serviceClient.auth.admin.inviteUserByEmail(
       applicant.email,
       {
