@@ -34,3 +34,16 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/registration-request/index.ts supabase/functions/admin-auth/index.ts
+
+  browser:
+    name: Invitation acceptance browser tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
