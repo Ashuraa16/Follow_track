@@ -349,6 +349,31 @@
       font-size: 12px
     }
 
+    .welcome-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex-shrink: 0
+    }
+
+    .welcome-share-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      border-color: rgba(116, 220, 229, .28);
+      background: rgba(116, 220, 229, .07);
+      color: var(--cyan);
+      font-weight: 750
+    }
+
+    .welcome-share-button:hover {
+      border-color: rgba(116, 220, 229, .55);
+      background: rgba(116, 220, 229, .13)
+    }
+
     .date-chip {
       border: 1px solid var(--line);
       border-radius: 100px;
@@ -1518,6 +1543,15 @@
 
       .welcome {
         align-items: flex-start
+      }
+
+      .welcome-actions {
+        justify-content: flex-start;
+        width: 100%
+      }
+
+      .welcome-share-button {
+        min-height: 38px
       }
 
       .date-chip {
@@ -7315,8 +7349,6 @@
           id="file" accept="application/json" hidden><button class="btn subtle" id="reset"
           title="Clear learning progress without deleting your active track">Reset progress</button>
         <select class="btn subtle" id="trackSwitcher" title="Switch learning track" hidden></select>
-        <button class="btn subtle" id="shareActiveTrack" type="button" hidden>Share progress</button>
-        <span class="track-home-shared-chip" id="shareActiveChip" hidden>SHARED</span>
         <button class="btn subtle" id="duplicateTrack" type="button" title="Duplicate active track" hidden>Duplicate</button>
         <button class="btn subtle" id="removeTrack" type="button" title="Remove active track from your library" hidden>Remove Track</button>
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
@@ -7452,7 +7484,13 @@
         <h1 id="welcomeHeading">Master <span>your next skill</span></h1>
         <p id="welcomeDescription">Choose a track to continue, or create one around your goals.</p>
       </div>
-      <div class="date-chip" id="today"></div>
+      <div class="welcome-actions">
+        <button class="btn subtle welcome-share-button" id="shareActiveTrack" type="button" hidden>
+          <span aria-hidden="true">↗</span> Share progress
+        </button>
+        <span class="track-home-shared-chip" id="shareActiveChip" hidden>SHARED</span>
+        <div class="date-chip" id="today"></div>
+      </div>
     </section>
     <section class="dashboard">
       <div class="progress-card">
