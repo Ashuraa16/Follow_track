@@ -7574,7 +7574,7 @@
         <div>
           <div class="builder-eyebrow">FOLLOW TRACK</div>
           <h2 id="builderTitle">Create a learning track</h2>
-          <p>Create a track, export your current syllabus, or import a validated file. The assistant checks the shared track library first, explains the next step, and keeps existing learner progress separate.</p>
+          <p>Create or import a track for Super Admin review. Tracks become available only after an administrator assigns access.</p>
         </div>
         <button class="builder-close" id="builderClose" aria-label="Close">×</button>
       </header>
@@ -8848,9 +8848,7 @@
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
             const isOwner = row.role === "owner";
             const removeAriaLabel = `Remove ${name} from your library`;
-            const removeButton = trackId
-              ? `<button class="btn subtle track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}">Remove Track</button>`
-              : "";
+            const removeButton = "";
             const shareLink = shareLinksByTrack.get(trackId);
             const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = isOwner && trackId
@@ -8859,7 +8857,7 @@
             return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
           }).join("");
       $("questLibraryNote").textContent = authUser
-        ? "Your tracks and progress are saved to your account. Archived tracks are hidden."
+        ? "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment."
         : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
@@ -8924,14 +8922,14 @@
     }
     function syncTrackActions() {
       const hasTrack = Boolean(activeTrackId);
-      $("editTrack").hidden = !hasTrack;
+      $("editTrack").hidden = true;
       $("export").hidden = !hasTrack;
       $("trackHomeExport").hidden = !hasTrack;
       $("reset").hidden = !hasTrack;
       $("trackSwitcher").hidden = !availableTracks.length;
       $("duplicateTrack").hidden = !hasTrack;
-      $("removeTrack").hidden = !hasTrack;
-      $("moreEditTrack").hidden = !hasTrack;
+      $("removeTrack").hidden = true;
+      $("moreEditTrack").hidden = true;
       $("moreExport").hidden = !hasTrack;
       $("moreReset").hidden = !hasTrack;
       $("moreMenu").classList.toggle("no-active-track", !hasTrack);
@@ -9070,17 +9068,12 @@
         rewards: defaultRewardsForTrack(modules, [], [])
       };
 
-      const { data: trackId, error } = await supabaseClient.rpc("import_learningquest_v1", { p_pack: pack });
+      const { data: trackId, error } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: pack });
       if (error) throw error;
-      const loaded = await loadCloudData(trackId);
-      if (!loaded) throw new Error("The new track was saved but could not be opened. Refresh your dashboard to find it in Your tracks.");
-      applyTrackBranding();
-      setView("modules");
-      renderSession();
-      closeTrackHome();
       closeBuilder();
-      toast("Custom starter track created");
-      openTrackEditor();
+      await refreshAvailableTracks();
+      toast("Track submitted for Super Admin review. It will appear in My Tracks after access is assigned.");
+      openTrackHome();
       return trackId;
     }
 
@@ -9314,7 +9307,7 @@
       const duplicate = $("duplicateTrack");
       if (duplicate) duplicate.hidden = !activeTrackId;
       const removeButton = $("removeTrack");
-      if (removeButton) removeButton.hidden = !activeTrackId;
+      if (removeButton) removeButton.hidden = true;
       renderTrackHome(activeRows);
       syncTrackActions();
       await refreshGlobalStats();
@@ -11032,7 +11025,7 @@
       $("signedInNavigation").hidden = !hasTrack;
       $("signedInAccountActions").hidden = !signedIn;
       $("moreDuplicateTrack").hidden = $("duplicateTrack").hidden;
-      $("moreRemoveTrack").hidden = $("removeTrack").hidden;
+      $("moreRemoveTrack").hidden = true;
       $("moreRemoveTrackLabel").textContent = trackActionLabel;
       $("moreRemoveTrack").setAttribute("aria-label", trackActionTitle);
       $("moreSignOut").hidden = $("signOut").hidden;
@@ -11603,8 +11596,8 @@
       $("builderTitle").textContent = tab === "import" ? "Import a learning track" : "Create or export a learning track";
       const description = document.querySelector(".builder-head p");
       if (description) description.textContent = tab === "import"
-        ? "Choose a Follow Track file. We’ll validate it before adding it to your account, without replacing your existing tracks or progress."
-        : "Chat with Follow Track to find a suitable path or create a custom one. Export a track or progress backup whenever you need a portable copy.";
+        ? "Choose a Follow Track file. We’ll validate it and submit it to Super Admin review without changing your existing tracks or progress."
+        : "Build a learning track and submit it for administrator review. Export your assigned track or progress backup whenever needed.";
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
@@ -12048,7 +12041,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
         $("loadingCaption").textContent = kind === "progress"
           ? "Saving your progress to your account…"
-          : "Saving the track and refreshing your library…";
+          : "Submitting the track for administrator review…";
         if (kind === "progress") {
           const nextState = normalizeProgressState({ ...state, ...x.state });
           state = nextState;
@@ -12057,20 +12050,16 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           renderSession();
         } else {
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const { data: trackId, error: importError } = await supabaseClient.rpc("import_learningquest_v1", { p_pack: x });
+          const { data: trackId, error: importError } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: x });
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("Supabase did not return a valid track ID after import.");
           importedTrackId = trackId;
-          const refreshed = await refreshAvailableTracks(authUser.id, authLifecycle.generation);
-          if (!refreshed || !availableTracks.some(row => row.track_id === importedTrackId)) {
-            throw new Error("The track was saved, but Supabase did not return it in your library. Check membership and track access.");
-          }
         }
         $("builderLoading").hidden = true;
         closeBuilder();
         if (kind === "content") {
           openTrackHome();
-          toast("Track imported. It is now visible in your library.");
+          toast("Track submitted. It will appear after a Super Admin assigns access.");
         } else {
           toast("Progress restored successfully");
         }
@@ -12082,19 +12071,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         console.error("Track import/restore failed:", e);
         $("importSummary").textContent = "Import could not be completed";
         $("importErrors").textContent = e?.message || "The database request failed. Check the connection and try again.";
-        if (importedTrackId) {
-          try {
-            const refreshed = await refreshAvailableTracks(authUser?.id, authLifecycle.generation);
-            if (refreshed && availableTracks.some(row => row.track_id === importedTrackId)) {
-              closeBuilder();
-              openTrackHome();
-              toast("The track was saved and is visible in your library. Open it from the track list.");
-              return;
-            }
-          } catch (refreshError) {
-            console.error("Could not verify the imported track after an error:", refreshError);
-          }
-        }
+        if (importedTrackId) toast("The track was submitted, but the page could not finish updating. Check My Tracks later or contact an administrator.");
         toast("Import failed: " + (e?.message || "check the import details"));
       }
     });
