@@ -10,16 +10,20 @@ const corsHeaders = {
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 function serviceApiKey(): string {
-  const isKey = (value: unknown): value is string => typeof value === "string" && (value.startsWith("sb_secret_") || value.startsWith("eyJ"));
-  const findKey = (value: unknown): string => {
-    if (isKey(value)) return value;
-    if (typeof value !== "object" || value === null) return "";
-    for (const child of Object.values(value)) { const found = findKey(child); if (found) return found; }
-    return "";
+  const values: string[] = [];
+  const collect = (value: unknown): void => {
+    if (typeof value === "string") { values.push(value); return; }
+    if (typeof value === "object" && value !== null) Object.values(value).forEach(collect);
   };
-  const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
-  if (keys) { try { const found = findKey(JSON.parse(keys)); if (found) return found; } catch (_) {} }
-  return Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const dictionary = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (dictionary) { try { collect(JSON.parse(dictionary)); } catch (_) {} }
+  const namedService = values.find(value => value.startsWith("sb_secret_"));
+  if (namedService) return namedService;
+  const serviceJwt = values.find(value => {
+    if (!value.startsWith("eyJ")) return false;
+    try { const payload = value.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/"); return payload ? JSON.parse(atob(payload)).role === "service_role" : false; } catch (_) { return false; }
+  });
+  return serviceJwt || Deno.env.get("SUPABASE_SECRET_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 }
 const serviceKey = serviceApiKey();
 
