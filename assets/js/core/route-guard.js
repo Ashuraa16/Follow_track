@@ -56,7 +56,8 @@
           && params.get("guest") === "1"
           && /^[0-9A-Za-z]{8}$/.test(guestCode);
         if (validGuestRoute) {
-          markUnauthenticated();
+          markAuthenticated();
+          document.documentElement.dataset.authState = "guest";
           return;
         }
         const intended = page === "dashboard"
