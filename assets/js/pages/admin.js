@@ -627,7 +627,7 @@
         createField("Track name", "name", track.name || "", { required: true, maxLength: 160 }),
         createField("Subtitle", "subtitle", track.subtitle || "", { maxLength: 240 }),
         descriptionField,
-        createField("Access", "access", "Admin assigned", { disabled: true })
+
       );
       editForm.append(createAdminButton("Save track details", "admin-button primary", "submit"));
       editGroup.append(editForm);
