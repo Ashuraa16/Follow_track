@@ -9718,8 +9718,14 @@
           continue;
         }
         if (!record.migrationId) {
-          record.migrationId = crypto.randomUUID();
-          await store.saveTrack(record);
+          try {
+            record.migrationId = crypto.randomUUID();
+            await store.saveTrack(record);
+          } catch (error) {
+            console.warn("Could not persist the guest migration key; local progress was retained.", error);
+            retainedCount += 1;
+            continue;
+          }
         }
         if (!isCurrentAuthGeneration(userId, generation)) return cloudChanged;
 
@@ -9834,7 +9840,13 @@
           const loaded = await loadCloudData(null, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
 
-          const guestProgressMigrated = await migrateAssignedGuestProgress(sessionUserId, generation);
+          let guestProgressMigrated = false;
+          try {
+            guestProgressMigrated = await migrateAssignedGuestProgress(sessionUserId, generation);
+          } catch (migrationError) {
+            console.warn("Guest progress migration could not run. Local progress was retained.", migrationError);
+            toast("Your account is ready, but guest progress could not be migrated. The browser copy was retained.");
+          }
           if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
           if (guestProgressMigrated) {
             const refreshed = await loadCloudData(activeTrackId, sessionUserId, generation);
