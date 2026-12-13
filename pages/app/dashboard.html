@@ -7846,6 +7846,8 @@
   <script src="../../assets/js/core/guest-storage.js?v=20261213"></script>
   <script>
     let activeTrackId = null;
+    let guestMode = false, guestBootstrapPromise = null, guestSaveQueue = Promise.resolve();
+    let activeTrackContentVersion = 0;
     let availableTracks = [];
     let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
@@ -7938,7 +7940,7 @@
     function setAuthLifecycleState(status) {
       authLifecycle.status = status;
       document.documentElement.dataset.authState = status;
-      setProtectedUiLocked(!["ready", "authenticated-empty"].includes(status));
+      setProtectedUiLocked(!["ready", "authenticated-empty", "guest-ready"].includes(status));
     }
     function isCurrentAuthGeneration(userId, generation) {
       return authLifecycle.userId === userId && authLifecycle.generation === generation;
