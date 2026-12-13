@@ -40,6 +40,10 @@
     const nav = document.querySelector("[data-public-nav]");
     if (!nav) return;
     try {
+      if (localStorage.getItem(receiptKey)) {
+        const current = await auth.getSession();
+        if (current.data?.session) await auth.signOut();
+      }
       const { data } = await auth.getSession();
       if (data.session) {
         nav.innerHTML = '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
