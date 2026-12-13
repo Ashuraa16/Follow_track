@@ -35,6 +35,8 @@ Read-only inspection of the connected database confirms:
 - Curriculum mutation policies on modules, topics, questions, tasks, workspace items/sections, and share links are Super Admin-only.
 - The new registration, guest catalogue, guest migration, visibility, and share-resolution RPCs are not present in production; they remain branch-only.
 
+The live Admin-only policy set corresponds to the local `20261213000000_admin_controlled_track_access.sql`, but that version is not recorded in the remote migration registry. The live membership-removal function corresponds to the local unversioned `follow_track_membership_removal_independent_20261213.sql`, also absent from the registry.
+
 These observations show that some local SQL scripts were applied to the live schema without corresponding migration-registry entries, or the registry/source history has drifted.
 
 ## Why automatic migration push is blocked
