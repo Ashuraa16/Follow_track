@@ -9430,7 +9430,7 @@
 
       activeTrackModuleIds = (modulesResult.data || [])
         .slice()
-        .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)))
+        .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)))
         .map(row => row.id);
       const orderRowsByModule = (rows) => {
         const rowsByModule = new Map(activeTrackModuleIds.map(moduleId => [moduleId, []]));
@@ -9451,7 +9451,7 @@
           .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)));
         return roots.flatMap(root => {
           const children = moduleRows.filter(row => row.parent_topic_id === root.id)
-            .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)));
+            .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)));
           return children.length ? children.map(row => row.id) : [root.id];
         });
       });
