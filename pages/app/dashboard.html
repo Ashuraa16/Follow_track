@@ -7924,7 +7924,7 @@
         rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : rewards
       };
       try {
-        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state, guest: guestMode, shareCode: guestTrackCode, globalStats: guestMode ? globalStats : undefined }));
+        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state, guest: guestMode, shareCode: guestTrackCode, globalStats: guestMode ? globalStats : undefined, savedAt: Date.now() }));
         setSyncStatus("saved", "Saved in this browser only");
       } catch (error) {
         console.error("Local-only save failed:", error);
