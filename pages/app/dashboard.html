@@ -6674,6 +6674,7 @@
     }
   </style>
 <style id="follow-track-guest-mode">
+.shell.guest-mode [data-view="workspace"],.shell.guest-mode #sessionStrip,.shell.guest-mode #sessionDock,.shell.guest-mode #focusFullscreen,.shell.guest-mode #focusSyllabusPanel,.shell.guest-mode #sessionModal,.shell.guest-mode #builderOverlay,.shell.guest-mode [data-account-action]{display:none!important}
 .shell.guest-mode #authNavButton,.shell.guest-mode #signOut,.shell.guest-mode #profileAvatar,.shell.guest-mode #hamburger,.shell.guest-mode #shareActiveTrack,.shell.guest-mode #shareControls,.shell.guest-mode #trackHomePage,.shell.guest-mode #authOverlay,.shell.guest-mode #authStatusActions,.shell.guest-mode .profile-menu,.shell.guest-mode .more-menu,.shell.guest-mode [data-account-action],.shell.guest-mode a[href*="/pages/auth/"]{display:none!important}
 .shell.guest-mode #profileAvatar,.shell.guest-mode #authNavButton,.shell.guest-mode #signOut{pointer-events:none!important}
 </style>
@@ -11472,6 +11473,17 @@
       window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
     }
     async function recordLearningEvent(eventType, eventKey, xp, title, sourceId = null) {
+      if (guestMode) {
+        state.guestEventKeys = Array.isArray(state.guestEventKeys) ? state.guestEventKeys : [];
+        if (state.guestEventKeys.includes(eventKey)) return;
+        state.guestEventKeys.push(eventKey);
+        globalStats.lifetime_xp = Math.max(0, Number(globalStats.lifetime_xp || 0) + Number(xp || 0));
+        globalStats.current_streak = Math.max(0, Number(state.streak || 0));
+        globalStats.longest_streak = Math.max(Number(globalStats.longest_streak || 0), globalStats.current_streak);
+        saveLocalOnlySnapshot();
+        if (typeof stats === "function") stats();
+        return;
+      }
       if (!supabaseClient || !authUser || !activeTrackId) return;
       try {
         if (xp > 0) {
@@ -11554,6 +11566,16 @@
         const row = e.target.closest(".topic-row");
         e.target.disabled = true;
         try {
+          if (guestMode) {
+            const itemId = e.target.dataset.workspaceItem;
+            state.workspaceItems = (state.workspaceItems || []).map(item => item.id === itemId ? { ...item, status, completed_at: status === "done" ? new Date().toISOString() : null } : item);
+            saveLocalOnlySnapshot();
+            row?.classList.toggle("done", status === "done");
+            const badge = row?.querySelector(".topic-status");
+            if (badge) { badge.textContent = status === "done" ? "DONE" : "TODO"; badge.classList.toggle("mastered", status === "done"); }
+            e.target.disabled = false;
+            return;
+          }
           const { error } = await supabaseClient.rpc("set_workspace_item_progress", {
             p_item: e.target.dataset.workspaceItem,
             p_status: status
@@ -11657,6 +11679,7 @@
       inline.querySelector(".primary").addEventListener("click", async () => {
         const title = input.value.trim();
         if (!title) { toast("Give this section a name."); input.focus(); return; }
+        if (guestMode) { state.workspaceSections = [...(state.workspaceSections || []), { id: `guest-section-${Date.now()}`, title, kind: "general" }]; saveLocalOnlySnapshot(); render(); toast("Workspace section saved in this browser"); return; }
         const { error } = await supabaseClient.rpc("create_workspace_section", { p_track: activeTrackId, p_title: title, p_kind: "general" });
         if (error) { toast("Could not create workspace section"); return; }
         await loadCloudData(activeTrackId); render(); toast("Workspace section created");
@@ -11676,6 +11699,7 @@
       inline.querySelector(".primary").addEventListener("click", async () => {
         const title = input.value.trim();
         if (!title) { toast("Give this item a name."); input.focus(); return; }
+        if (guestMode) { state.workspaceItems = [...(state.workspaceItems || []), { id: `guest-item-${Date.now()}`, section_id: sectionId, title, status: "todo" }]; saveLocalOnlySnapshot(); render(); toast("Workspace item saved in this browser"); return; }
         const { error } = await supabaseClient.rpc("create_workspace_item", { p_track: activeTrackId, p_section: sectionId, p_title: title, p_status: "todo" });
         if (error) { toast("Could not create workspace item"); return; }
         await loadCloudData(activeTrackId); render(); toast("Workspace item added");
@@ -11687,7 +11711,7 @@
     $("claim").addEventListener("click", async () => {
       if (activeReward < 0 || state.claimed.includes(activeReward)) return;
       const reward = rewards[activeReward];
-      if (authUser && activeTrackId && reward) {
+      if (!guestMode && authUser && activeTrackId && reward) {
         const { data: rewardRows } = await supabaseClient
           .from("rewards")
           .select("id")
