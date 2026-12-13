@@ -99,6 +99,17 @@
     return true;
   }
 
+  const approvalReceiptKey = "ft_signup_approval_receipt_v1";
+  function createApprovalReceipt() {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    const token = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)).then(hash => ({
+      token,
+      hash: Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("")
+    }));
+  }
+
   function showError(message, success = false) {
     error.textContent = message;
     error.classList.toggle("success", success);
@@ -301,6 +312,7 @@
         const { data: available, error: usernameError } = await client.rpc("check_username_available", { p_username: username });
         if (usernameError) throw new Error("Could not verify username availability.");
         if (available === false) throw new Error("That username is already taken.");
+        const approvalReceipt = await createApprovalReceipt();
         const emailRedirect = new URL("/pages/auth/login.html", window.location.origin);
         const importCode = pendingShareCode();
         if (importCode) emailRedirect.searchParams.set("import", importCode);
@@ -309,21 +321,25 @@
           password,
           options: {
             emailRedirectTo: emailRedirect.toString(),
-            data: { display_name: name, username }
+            data: { display_name: name, username, approval_receipt_hash: approvalReceipt.hash }
           }
         });
         if (authError) throw authError;
         pendingAvatarDataUrl = null;
-        if (data.session) {
-          window.location.replace("/pages/app/dashboard.html");
-        } else {
-          showError(
-            importCode
-              ? "Signup received. Confirm your email. A Super Admin must approve your account before track imports are enabled."
-              : "Signup received. Confirm your email. A Super Admin must approve your account before application database access is enabled.",
-            true
-          );
+        try {
+          localStorage.setItem(approvalReceiptKey, JSON.stringify({ token: approvalReceipt.token, createdAt: new Date().toISOString() }));
+        } catch (_) {
+          showError("Your account was created, but this browser could not save its approval reminder. Keep this browser available and check your email.", true);
         }
+        if (data.session) await client.auth.signOut();
+        form.reset();
+        showError("Account created successfully. Your account is now waiting for Super Admin approval. You will be notified here when access is approved. Return using this same browser to check your approval status.", true);
+        const avatarPreview = form.querySelector("[data-signup-avatar-preview]");
+        if (avatarPreview) { avatarPreview.style.backgroundImage = ""; avatarPreview.textContent = "N"; }
+        const avatarChoice = form.querySelector("[data-signup-avatar-button]");
+        if (avatarChoice) avatarChoice.textContent = "Choose profile picture";
+        submit.textContent = "Account submitted";
+        submit.disabled = true;
       } else if (mode === "forgot") {
         const { error: authError } = await client.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/pages/auth/login.html`
