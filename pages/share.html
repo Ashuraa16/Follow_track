@@ -1826,7 +1826,7 @@ function mountImport(){
   const nm=document.querySelector('.nm').firstChild.textContent.trim(),role=document.querySelector('.role').textContent.trim();
   const sum=STATS.slice(0,4).map(x=>`<div><b>${esc(x[1].split(' / ')[1])}</b><span>${esc(x[2])}</span></div>`).join('');
   const pts=['Starts at 0%, so the progress is yours','Same modules, Learning Topics, Interview Questions and Practical Tasks','Tracked on your own dashboard'].map(t=>`<li>${I('check')}${t}</li>`).join('');
-  const sheet=`<div class="imh">${I('imp')}</div><h2 id="imp-t">Import this track</h2><p class="imp-sub">${esc(role)} by ${esc(nm)}</p><div class="isum">${sum}</div><ul class="ipts">${pts}</ul><button class="cta big" data-imp-go="signup">Create account &amp; import</button><button class="lnk" data-imp-go="login">I already have an account</button>`;
+  const sheet=`<div class="imh">${I('x')}</div><h2 id="imp-t">Import temporarily unavailable</h2><p class="imp-sub">Track importing is temporarily paused while we fix the guest dashboard. You can still view this shared progress page. Importing will return after the fix has been tested.</p><button class="lnk" data-imp-close>Close</button>`;
   document.body.insertAdjacentHTML('beforeend',`<div class="ov2" id="imp" aria-hidden="true"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="imp-t"><i class="grab"></i><button class="sx" data-imp-close aria-label="Close">${I('x')}</button><div id="imp-body">${sheet}</div></div></div><div class="dock" id="dock"><p><b>Start ${esc(nm.split(' ')[0])}’s track</b><span>Import it and begin at 0%.</span></p><button class="cta" data-import>Import this track</button><button class="dock-x" aria-label="Dismiss">${I('x')}</button></div>`);
   document.getElementById('imp').dataset.sheet=sheet;
   document.querySelectorAll('[data-import]').forEach(b=>b.insertAdjacentHTML('afterbegin',I('imp')));
@@ -1837,7 +1837,7 @@ function updateDock(){const d=document.getElementById('dock');if(!d)return;
   d.classList.toggle('show',on);document.body.classList.toggle('has-dock',on)}
 function openImport(){const o=document.getElementById('imp');if(!o)return;lastFocus=document.activeElement;impOpen=true;document.querySelector('.app').inert=true;{const dk=document.getElementById('dock');if(dk)dk.inert=true}
   document.getElementById('imp-body').innerHTML=o.dataset.sheet;o.classList.add('open');o.setAttribute('aria-hidden','false');
-  document.documentElement.style.overflow='hidden';updateDock();setTimeout(()=>o.querySelector('.cta').focus({preventScroll:true}),60)}
+  document.documentElement.style.overflow='hidden';updateDock();setTimeout(()=>o.querySelector('[data-imp-close]')?.focus({preventScroll:true}),60)}
 function closeImport(){const o=document.getElementById('imp');impOpen=false;document.querySelector('.app').inert=false;{const dk=document.getElementById('dock');if(dk)dk.inert=false}o.classList.remove('open');o.setAttribute('aria-hidden','true');
   document.documentElement.style.overflow='';updateDock();lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
 function showImportError(error){
@@ -1846,7 +1846,9 @@ function showImportError(error){
   const message=unavailable?'This share link is invalid, inactive, or has been revoked.':'Could not import this track. Please try again.';
   document.getElementById('imp-body').innerHTML=`<div class="imh">${I('x')}</div><h2 id="imp-t">Import failed</h2><p class="imp-sub" role="status">${esc(message)}</p><button class="lnk" data-imp-close>Close</button>`;
 }
-async function goImport(mode){
+function goImport(){
+  openImport();
+  return;
   try{
     const importer=window.FollowTrackShareImport;
     if(!importer)throw new Error('The shared-track import service is unavailable.');
