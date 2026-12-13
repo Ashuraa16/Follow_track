@@ -18,6 +18,7 @@ The canonical track access model remains Admin-controlled:
 - Added \`resolve_track_share_for_member(text)\`. It resolves a share code only when the signed-in user already has access to the referenced track.
 - Updated the share-code login flow to use the resolver instead of the revoked \`import_track_from_share\` RPC. Users without an assignment receive a clear instruction to contact the Super Admin; the pending code is retained for a later retry.
 - Kept direct share-based membership import revoked.
+- Security review found that the existing public share-display RPCs could remain readable after account blocking or Admin removal of a track assignment. Added migration `20261213130000_share_access_revocation_hardening.sql` so the current share-display and task-review endpoints call `has_track_access` before returning data. The unused legacy shared-progress RPC, username-precheck RPC, and internal RLS event-trigger function are no longer executable by browser roles.
 
 ## Verification
 
@@ -25,6 +26,7 @@ The canonical track access model remains Admin-controlled:
 - [x] Share resolution checks active account and existing track assignment.
 - [x] No share-code path inserts \`user_tracks\` membership.
 - [x] Tests added for RPC grants, SECURITY DEFINER checks, and mutation-policy boundaries.
+- [x] Share links now stop exposing progress after account deactivation, Admin removal, or an active track restriction.
 - [x] Admin, auth, route-guard, share-import, guest-storage, and dashboard JavaScript syntax checks passed.
 - [ ] Run SQL policy tests against an isolated Supabase database.
 - [ ] Verify end-to-end Super Admin visibility changes and share-code denial/acceptance in a browser.
