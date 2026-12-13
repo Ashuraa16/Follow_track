@@ -6673,6 +6673,10 @@
       .crop-preview-wrap { display: flex; align-items: center; justify-content: center; gap: 12px; }
     }
   </style>
+<style id="follow-track-guest-mode">
+.shell.guest-mode #authNavButton,.shell.guest-mode #signOut,.shell.guest-mode #profileAvatar,.shell.guest-mode #hamburger,.shell.guest-mode #shareActiveTrack,.shell.guest-mode #shareControls,.shell.guest-mode #trackHomePage,.shell.guest-mode #authOverlay,.shell.guest-mode #authStatusActions,.shell.guest-mode .profile-menu,.shell.guest-mode .more-menu,.shell.guest-mode [data-account-action],.shell.guest-mode a[href*="/pages/auth/"]{display:none!important}
+.shell.guest-mode #profileAvatar,.shell.guest-mode #authNavButton,.shell.guest-mode #signOut{pointer-events:none!important}
+</style>
 </head>
 
 <body>
@@ -7903,11 +7907,14 @@
     let globalStats = { lifetime_xp: 0, current_streak: 0, longest_streak: 0, active_days: 0, rank_name: "Rookie" };
     let supabaseClient = window.FollowTrackSupabase.client, authUser = null, authProfile = null, authMode = "signin", saveQueue = Promise.resolve();
     let localOnlyMode = false;
+    let guestMode = false;
+    let guestTrackCode = null;
     function localOnlyStorageKey(userId = authUser?.id) {
+      if (guestMode && activeTrackId) return `followTrack_guest_v1:${activeTrackId}`;
       return userId ? `followTrack_localOnly_v1:${userId}` : null;
     }
     function saveLocalOnlySnapshot(pack = null) {
-      if (!localOnlyMode || !authUser) return;
+      if (!localOnlyMode || (!authUser && !guestMode)) return;
       const content = pack || {
         format: "learning-quest-content", schemaVersion: 1,
         track: { ownerName: TRACK.ownerName || "Learner", name: TRACK.name, subtitle: TRACK.subtitle || "", description: TRACK.description || "" },
@@ -7916,7 +7923,7 @@
         rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : rewards
       };
       try {
-        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state }));
+        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state, guest: guestMode, shareCode: guestTrackCode }));
         setSyncStatus("saved", "Saved in this browser only");
       } catch (error) {
         console.error("Local-only save failed:", error);
@@ -8944,6 +8951,7 @@
       return true;
     }
     function openTrackHome() {
+      if (guestMode) return;
       if (!authUser) {
         showAuthOverlay();
         return;
@@ -9645,6 +9653,8 @@
           renderProfileAvatar(profileDisplayName);
           const loaded = await loadCloudData(null, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
+          try { await mergeGuestProgressForTrack(activeTrackId); }
+          catch (guestSyncError) { console.error("Guest progress sync is pending:", guestSyncError); toast("Your guest progress is still saved in this browser. Sync it after the shared track is added to your account."); }
 
           TRACK.ownerName = profileDisplayName;
           applyTrackBranding();
@@ -9721,6 +9731,7 @@
       return initialization;
     }
     function handleSignedOut(message = "") {
+      if (guestMode) { toast("Guest mode does not have a sign-out action."); return; }
       authLifecycle.generation += 1;
       authLifecycle.userId = null;
       authLifecycle.initPromise = null;
@@ -9853,6 +9864,58 @@
       $("authSignupTab").setAttribute("aria-pressed", String(mode === "signup"));
       clearAuthMessage();
     }
+    async function startGuestSession(code) {
+      if (!/^[0-9A-Za-z]{8}$/.test(code || "")) throw new Error("This shared track link is invalid.");
+      const { data, error } = await supabaseClient.rpc("get_shared_track_guest_pack", { p_code: code });
+      if (error) throw error;
+      if (!data?.trackId || !data?.pack) throw new Error("This shared track is no longer available.");
+      guestMode = true;
+      localOnlyMode = true;
+      guestTrackCode = code;
+      authUser = { id: `guest-${data.trackId}`, user_metadata: { display_name: "Guest learner", username: "guest" } };
+      authProfile = { id: authUser.id, display_name: "Guest learner", username: "guest", avatar_url: "", active_track_id: data.trackId };
+      profileDisplayName = "Guest learner";
+      activeTrackId = data.trackId;
+      const storageKey = localOnlyStorageKey();
+      let saved = null;
+      try { const raw = localStorage.getItem(storageKey); saved = raw ? JSON.parse(raw) : null; } catch (storageError) { console.warn("Guest progress could not be read:", storageError); }
+      restoreTrackContent(data.pack);
+      if (saved?.progress) state = normalizeProgressState(saved.progress, DATA);
+      else state = normalizeProgressState(null, DATA);
+      activeTrackModuleIds = DATA.modules.map((_, index) => `guest-module-${index}`);
+      activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => `guest-topic-${mi}-${ti}`));
+      activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => `guest-question-${mi}-${i}`));
+      activeTrackTaskIds = DATA.modules.flatMap((module, mi) => (module.tasks || []).map((_, i) => `guest-task-${mi}-${i}`));
+      availableTracks = [{ track_id: activeTrackId, role: "member", track: { id: activeTrackId, ...TRACK } }];
+      document.querySelector(".shell")?.classList.add("guest-mode");
+      $("authOverlay").hidden = true;
+      $("authStatusActions").hidden = true;
+      if ($("trackHomePage")) $("trackHomePage").hidden = true;
+      document.querySelector(".shell")?.classList.remove("track-home-active", "auth-required");
+      applyTrackBranding();
+      renderPhases();
+      updateViewHeader();
+      render();
+      renderSession();
+      setSyncStatus("saved", "Guest mode · saved in this browser");
+      setAuthLifecycleState("ready");
+      saveLocalOnlySnapshot(data.pack);
+      history.replaceState(null, "", `/pages/app/dashboard.html?guest=1&import=${encodeURIComponent(code)}`);
+      history.pushState({ guest: true }, "", location.href);
+      window.addEventListener("popstate", () => history.pushState({ guest: true }, "", location.href));
+    }
+    async function mergeGuestProgressForTrack(trackId) {
+      if (!trackId || guestMode || !authUser || !supabaseClient) return false;
+      const key = `followTrack_guest_v1:${trackId}`;
+      let saved = null;
+      try { const raw = localStorage.getItem(key); saved = raw ? JSON.parse(raw) : null; } catch (_) { return false; }
+      if (!saved?.progress || saved.trackId !== trackId) return false;
+      const { error } = await supabaseClient.rpc("merge_guest_track_progress", { p_track: trackId, p_progress: saved.progress });
+      if (error) throw error;
+      localStorage.removeItem(key);
+      toast("Guest progress synced to your account.");
+      return true;
+    }
     function startBackend() {
       if (authLifecycle.bootstrapPromise) return authLifecycle.bootstrapPromise;
       authLifecycle.bootstrapPromise = (async () => {
@@ -9881,8 +9944,18 @@
           if (data.session) {
             await initializeAuthenticatedSession(data.session);
           } else {
-            setSyncStatus("offline", "Sign in to sync");
-            showAuthOverlay();
+            const params = new URLSearchParams(window.location.search);
+            if (params.get("guest") === "1" && params.get("import")) {
+              try { await startGuestSession(params.get("import")); }
+              catch (guestError) {
+                console.error("Guest track setup failed:", guestError);
+                setSyncStatus("error", "Guest track unavailable");
+                showAuthStatusPanel({ status: "recoverable-error", title: "This shared track cannot be opened", message: guestError?.message || "The share link may have expired or been revoked." });
+              }
+            } else {
+              setSyncStatus("offline", "Sign in to sync");
+              showAuthOverlay();
+            }
           }
         } catch (error) {
           handleAuthInitializationError(error);
