@@ -171,11 +171,10 @@
     document.querySelectorAll("[data-section]").forEach(button => {
       button.classList.toggle("is-active", button.dataset.section === name);
     });
-    pageTitle.textContent = ({ overview: "Overview", requests: "Registration requests", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
-    if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
+    pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
+    if (name === "users") void Promise.all([loadUsers(), loadTracks(), loadRegistrationRequests()]);
     if (name === "tracks") void Promise.all([loadTracks(), loadUsers()]);
     if (name === "activity") void loadActivity();
-    if (name === "requests") void loadRegistrationRequests();
     if (name === "access") void Promise.all([loadUsers(), loadTracks()]);
   }
 
@@ -246,8 +245,19 @@
     renderMetricCards(data);
     renderRecentUsers(Array.isArray(data.recent_registrations) ? data.recent_registrations : []);
     renderRecentActivity(Array.isArray(data.recent_activity) ? data.recent_activity : []);
-    try { await refreshRegistrationSummary(); }
-    catch (error) { console.warn("Registration request count is unavailable.", error); }
+    try { return await refreshRegistrationSummary(); }
+    catch (error) { console.warn("Registration request count is unavailable.", error); return null; }
+  }
+
+  function showPendingRegistrationDialog(summary) {
+    const count = Number(summary?.pending_count || 0);
+    const dialog = document.querySelector("[data-registration-dialog]");
+    if (!dialog || count < 1 || typeof dialog.showModal !== "function") return;
+    const copy = dialog.querySelector("[data-registration-dialog-copy]");
+    if (copy) copy.textContent = count === 1
+      ? "There is 1 new applicant waiting for your review."
+      : count + " applicants are waiting for your review.";
+    dialog.showModal();
   }
 
   async function refreshRegistrationSummary() {
@@ -1490,17 +1500,27 @@
       if (!data.session) return;
       const access = await window.FollowTrackAccess.getCurrentAccess();
       if (access.is_active !== true || access.role !== "super_admin") return;
-      await loadOverview();
+      const summary = await loadOverview();
+      showPendingRegistrationDialog(summary);
     } catch (error) {
       showRpcError("Admin data could not be loaded", error);
     }
   }
 
+  document.querySelector("[data-dismiss-registration-dialog]")?.addEventListener("click", () => {
+    document.querySelector("[data-registration-dialog]")?.close();
+  });
+  document.querySelector("[data-review-registration-dialog]")?.addEventListener("click", () => {
+    document.querySelector("[data-registration-dialog]")?.close();
+    openSection("users");
+    document.querySelector("[data-registration-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   void start();
   window.setInterval(() => {
     if (document.visibilityState !== "visible") return;
     const activePanel = document.querySelector("[data-panel].is-active")?.dataset.panel;
-    if (activePanel === "requests") void loadRegistrationRequests();
+    if (activePanel === "users") void loadRegistrationRequests();
     else void refreshRegistrationSummary().catch(error => console.warn("Registration count refresh failed:", error));
   }, 60000);
 })();
