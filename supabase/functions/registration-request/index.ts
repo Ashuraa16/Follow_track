@@ -215,36 +215,18 @@ Deno.serve(async request => {
       return jsonResponse({ error: "Registration security verification is not configured." }, 503, origin);
     }
 
-    const [ipFingerprint, emailFingerprint] = await Promise.all([
-      hmacHex(hmacSecret, "ip:" + ip),
-      hmacHex(hmacSecret, "email:" + email),
-    ]);
-
-    const [ipLimit, emailLimit] = await Promise.all([
-      serviceClient.rpc("consume_registration_request_rate_limit", {
-        p_subject_hash: ipFingerprint,
-        p_max_requests: 20,
-        p_window_seconds: 3600,
-      }),
-      serviceClient.rpc("consume_registration_request_rate_limit", {
-        p_subject_hash: emailFingerprint,
-        p_max_requests: 3,
-        p_window_seconds: 86400,
-      }),
-    ]);
-    if (ipLimit.error || emailLimit.error) {
-      console.error("Registration rate limiter unavailable.");
+    const ipFingerprint = await hmacHex(hmacSecret, "ip:" + ip);
+    const ipLimit = await serviceClient.rpc("consume_registration_request_rate_limit", {
+      p_subject_hash: ipFingerprint,
+      p_max_requests: 20,
+      p_window_seconds: 3600,
+    });
+    if (ipLimit.error) {
+      console.error("Registration IP rate limiter unavailable.");
       return jsonResponse({ error: "Registration is temporarily unavailable. Try again later." }, 503, origin);
     }
-
-    const ipAllowed = ipLimit.data?.allowed === true;
-    const emailAllowed = emailLimit.data?.allowed === true;
-    if (!ipAllowed || !emailAllowed) {
-      const retryAfter = Math.max(
-        Number(ipLimit.data?.retry_after_seconds || 0),
-        Number(emailLimit.data?.retry_after_seconds || 0),
-        1,
-      );
+    if (ipLimit.data?.allowed !== true) {
+      const retryAfter = Math.max(Number(ipLimit.data?.retry_after_seconds || 0), 1);
       return jsonResponse(
         { error: "Too many registration attempts. Wait before trying again." },
         429,
@@ -256,6 +238,28 @@ Deno.serve(async request => {
     const captchaValid = await verifyTurnstile(turnstileToken, ip, captchaSecret, origin);
     if (!captchaValid) {
       return jsonResponse({ error: "Complete the security verification and try again." }, 403, origin);
+    }
+
+    // Consume the per-email limit only after CAPTCHA succeeds. Otherwise an
+    // attacker could lock a victim's email out by submitting invalid tokens.
+    const emailFingerprint = await hmacHex(hmacSecret, "email:" + email);
+    const emailLimit = await serviceClient.rpc("consume_registration_request_rate_limit", {
+      p_subject_hash: emailFingerprint,
+      p_max_requests: 3,
+      p_window_seconds: 86400,
+    });
+    if (emailLimit.error) {
+      console.error("Registration email rate limiter unavailable.");
+      return jsonResponse({ error: "Registration is temporarily unavailable. Try again later." }, 503, origin);
+    }
+    if (emailLimit.data?.allowed !== true) {
+      const retryAfter = Math.max(Number(emailLimit.data?.retry_after_seconds || 0), 1);
+      return jsonResponse(
+        { error: "Too many registration attempts. Wait before trying again." },
+        429,
+        origin,
+        { "Retry-After": String(retryAfter) },
+      );
     }
 
     const { data, error } = await serviceClient.rpc("submit_registration_request", {
