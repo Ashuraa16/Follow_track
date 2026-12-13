@@ -581,7 +581,7 @@
       badges.className = "admin-record-badges";
       const visibility = document.createElement("span");
       visibility.className = "admin-role-pill";
-      visibility.textContent = String(track.visibility || "private");
+      visibility.textContent = "Admin assigned access";
       const state = document.createElement("span");
       state.className = "admin-status-pill";
       state.dataset.status = track.archived_at ? "deactivated" : "active";
