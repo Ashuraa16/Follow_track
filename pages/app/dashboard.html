@@ -7374,6 +7374,9 @@
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
           <button class="builder-secondary" id="importQuest" type="button">Add from file</button>
+          <button class="builder-secondary" id="guestBackupExport" type="button" hidden>Export guest backup</button>
+          <button class="builder-secondary" id="guestBackupImport" type="button" hidden>Restore guest backup</button>
+          <input id="guestBackupFile" type="file" accept=".json,application/json" hidden>
           <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
@@ -7843,8 +7846,11 @@
   <script src="../../assets/js/core/route-guard.js"></script>
   <script src="../../assets/js/components/notifications.js"></script>
   <script src="../../assets/js/core/module-status.js?v=20261213"></script>
+  <script src="../../assets/js/core/guest-storage.js?v=20261213"></script>
   <script>
     let activeTrackId = null;
+    let guestMode = false, guestBootstrapPromise = null, guestSaveQueue = Promise.resolve();
+    let activeTrackContentVersion = 0;
     let availableTracks = [];
     let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
@@ -7937,7 +7943,7 @@
     function setAuthLifecycleState(status) {
       authLifecycle.status = status;
       document.documentElement.dataset.authState = status;
-      setProtectedUiLocked(!["ready", "authenticated-empty"].includes(status));
+      setProtectedUiLocked(!["ready", "authenticated-empty", "guest-ready"].includes(status));
     }
     function isCurrentAuthGeneration(userId, generation) {
       return authLifecycle.userId === userId && authLifecycle.generation === generation;
@@ -7947,14 +7953,14 @@
       if (status === "loading") setBootStatus("Fetching your tracks and progress");
       else if (status === "saving") setBootStatus("Saving your latest progress");
       else if (status === "error") setBootStatus("We couldn’t connect — see the message below");
-      else if (status === "offline") setBootStatus("Sign in to open your learning space");
-      else if (!activeTrackId) setBootStatus("Choose a track or create your own");
+      else if (status === "offline") setBootStatus(guestMode ? "Guest mode · progress stays in this browser" : "Sign in to open your learning space");
+      else if (!activeTrackId) setBootStatus(guestMode ? "Choose a public track to start learning" : "Choose a track or create your own");
       else setBootStatus("Your track is ready");
       const el = document.getElementById("storageIndicator"), label = document.getElementById("storageIndicatorText");
       if (!el || !label) return;
       el.classList.toggle("storage-warning", status === "error" || status === "offline");
       label.textContent = message;
-      el.title = status === "saved" ? "Your learning track and progress are saved in Supabase." : message;
+      el.title = status === "saved" ? (guestMode ? "Your learning progress is saved in this browser." : "Your learning track and progress are saved in Supabase.") : message;
     }
     function legacyStorageGet(key) {
       try { return window.localStorage.getItem(key) } catch (e) { console.warn("Legacy browser data is unavailable:", e); return null }
@@ -8014,6 +8020,7 @@
         tasks: m.tasks || []
       })), coding: restoredTrack.coding || [], machine: restoredTrack.machine || [] };
       rewards = restoredTrack.rewards;
+      activeTrackContentVersion = Number(restoredTrack.contentVersion || 0);
       rebuildIndexes();
     }
     function clearActiveTrack() {
@@ -8408,7 +8415,42 @@
         if (pendingProgressSnapshots.size) scheduleProgressSaveFlush();
       }
     }
+    async function saveGuestProgress() {
+      if (!guestMode || !activeTrackId || !window.FollowTrackGuestStore) return false;
+      const record = {
+        trackId: activeTrackId,
+        title: TRACK.name,
+        contentVersion: activeTrackContentVersion,
+        pack: contentPack(),
+        entityMap: {
+          modules: activeTrackModuleIds,
+          topics: activeTrackTopicIds,
+          questions: activeTrackQuestionIds,
+          tasks: activeTrackTaskIds,
+          rewards: (rewards || []).map(reward => reward.id)
+        },
+        progress: JSON.parse(JSON.stringify(state)),
+        position: { module: activeModule, topic: recentTopic },
+        lastOpenedAt: new Date().toISOString()
+      };
+      setSyncStatus("saving", "Saving in this browser…");
+      guestSaveQueue = guestSaveQueue.catch(() => null).then(() =>
+        window.FollowTrackGuestStore.saveTrack(record)
+      );
+      try {
+        await guestSaveQueue;
+        setSyncStatus("saved", "Guest mode · Saved in this browser");
+        return true;
+      } catch (error) {
+        console.error("Could not save guest progress:", error);
+        setSyncStatus("error", error?.message || "Could not save in this browser");
+        toast(error?.message || "Could not save guest progress. Export a backup before continuing.");
+        return false;
+      }
+    }
+
     async function save() {
+      if (guestMode) return saveGuestProgress();
       if (!supabaseClient || !authUser) {
         setSyncStatus("error", "Not connected — sign in to sync");
         return false;
@@ -8815,6 +8857,127 @@
         first.focus();
       }
     }
+    async function refreshGuestTracks() {
+      if (!supabaseClient || !window.FollowTrackGuestStore) {
+        throw new Error("Guest mode needs the configured Supabase client and browser storage.");
+      }
+      const { data, error } = await supabaseClient.rpc("get_guest_public_tracks");
+      if (error) throw error;
+      const savedRecords = await window.FollowTrackGuestStore.listTracks();
+      const savedIds = new Set(savedRecords.map(record => record.trackId));
+      availableTracks = (Array.isArray(data) ? data : []).map(row => ({
+        track_id: row.track_id,
+        role: "guest",
+        archived_at: null,
+        local_progress: savedIds.has(row.track_id),
+        track: {
+          id: row.track_id,
+          name: row.name,
+          subtitle: row.subtitle,
+          description: row.description,
+          owner_display_name: row.owner_display_name,
+          content_version: row.content_version,
+          visibility: "public"
+        }
+      }));
+      renderTrackHome(availableTracks);
+      syncTrackActions();
+      return true;
+    }
+
+    async function loadGuestTrack(trackId) {
+      if (!guestMode || !trackId || !availableTracks.some(row => row.track_id === trackId)) return false;
+      const store = window.FollowTrackGuestStore;
+      const publicRow = availableTracks.find(row => row.track_id === trackId);
+      const { data: currentPack, error } = await supabaseClient.rpc("get_guest_public_track", {
+        p_track: trackId
+      });
+      if (error) throw error;
+      const saved = await store.getTrack(trackId);
+      let pack = currentPack;
+      let entityMap = currentPack?.entityMap || null;
+      let progress = null;
+      let position = null;
+      if (saved?.pack && saved?.progress) {
+        const savedVersion = Number(saved.contentVersion || 0);
+        const currentVersion = Number(currentPack?.contentVersion || publicRow?.track?.content_version || 0);
+        if (savedVersion === currentVersion || savedVersion > 0) {
+          pack = saved.pack;
+          entityMap = saved.entityMap || saved.pack.entityMap || entityMap;
+          progress = saved.progress;
+          position = saved.position || null;
+          if (savedVersion !== currentVersion) {
+            toast("This public track has been updated. Your saved version was opened to keep progress aligned.");
+          }
+        }
+      }
+
+      clearActiveTrack();
+      activeTrackId = trackId;
+      restoreTrackContent(pack);
+      state = normalizeProgressState(progress, DATA);
+      activeTrackContentVersion = Number(pack?.contentVersion || publicRow?.track?.content_version || 0);
+      activeTrackModuleIds = Array.isArray(entityMap?.modules) ? entityMap.modules : DATA.modules.map((_, index) => "guest-module-" + index);
+      activeTrackTopicIds = Array.isArray(entityMap?.topics) ? entityMap.topics : DATA.modules.flatMap((module, moduleIndex) =>
+        module.topics.map((_, topicIndex) => "guest-topic-" + moduleIndex + "-" + topicIndex)
+      );
+      activeTrackQuestionIds = Array.isArray(entityMap?.questions) ? entityMap.questions : DATA.modules.flatMap((module, moduleIndex) =>
+        module.questions.map((_, questionIndex) => "guest-question-" + moduleIndex + "-" + questionIndex)
+      );
+      activeTrackTaskIds = Array.isArray(entityMap?.tasks) ? entityMap.tasks : DATA.modules.flatMap((module, moduleIndex) =>
+        module.tasks.map((_, taskIndex) => "guest-task-" + moduleIndex + "-" + taskIndex)
+      );
+      activeSessionId = null;
+      activeModule = Number.isInteger(position?.module) ? position.module : -1;
+      recentTopic = Number.isInteger(position?.topic) ? position.topic : -1;
+      await store.setActiveTrackId(trackId);
+      setView("modules");
+      applyTrackBranding();
+      renderSession();
+      stats();
+      closeTrackHome();
+      setSyncStatus("saved", "Guest mode · Saved in this browser");
+      return true;
+    }
+
+    async function initializeGuestSession(message = "") {
+      if (guestBootstrapPromise) return guestBootstrapPromise;
+      guestBootstrapPromise = (async () => {
+        authLifecycle.generation += 1;
+        authLifecycle.userId = null;
+        authLifecycle.initPromise = null;
+        authLifecycle.retryAction = null;
+        resetUserScopedAppState();
+        guestMode = true;
+        setAuthLifecycleState("guest-ready");
+        $("authOverlay").hidden = true;
+        $("authStatusActions").hidden = true;
+        await window.FollowTrackGuestStore.requestPersistentStorage();
+        await refreshGuestTracks();
+        setSyncStatus("saved", "Guest mode · Progress saved in this browser");
+        const activeGuestTrack = await window.FollowTrackGuestStore.getActiveTrackId();
+        if (activeGuestTrack && availableTracks.some(row => row.track_id === activeGuestTrack)) {
+          await loadGuestTrack(activeGuestTrack);
+        } else {
+          openTrackHome();
+        }
+        if (message) toast(message + " You can continue in guest mode with public tracks.");
+      })().catch(error => {
+        console.error("Could not initialize guest mode:", error);
+        setAuthLifecycleState("recoverable-error");
+        showAuthStatusPanel({
+          status: "recoverable-error",
+          title: "Guest learning space is unavailable",
+          message: error?.message || "Could not load the public track catalogue. Check your connection and retry.",
+          retryAction: () => initializeGuestSession()
+        });
+        throw error;
+      }).finally(() => {
+        guestBootstrapPromise = null;
+      });
+      return guestBootstrapPromise;
+    }
+
     function renderTrackHome(rows = availableTracks) {
       const list = $("questLibraryList");
       if (!list) return;
@@ -8826,17 +8989,25 @@
           return `${track.name || ""} ${track.subtitle || ""} ${track.description || ""}`.toLocaleLowerCase().includes(search);
         })
         : tracks;
-      const greetingName = String(profileDisplayName || authUser?.user_metadata?.display_name || authUser?.user_metadata?.username || "Learner").trim() || "Learner";
-      $("trackHomeGreeting").textContent = `WELCOME BACK, ${greetingName.toLocaleUpperCase()}`;
-      $("questLibraryDescription").textContent = tracks.length
-        ? "All your learning tracks in one place. Continue where you left off or start something new."
-        : "Your library is ready. Create your first track or import one to get started.";
+      const greetingName = guestMode ? "Guest learner" : String(profileDisplayName || authUser?.user_metadata?.display_name || authUser?.user_metadata?.username || "Learner").trim() || "Learner";
+      $("trackHomeGreeting").textContent = guestMode ? "EXPLORE FOLLOW TRACK" : `WELCOME BACK, ${greetingName.toLocaleUpperCase()}`;
+      $("questLibraryDescription").textContent = guestMode
+        ? "Explore tracks published by the Super Admin. Your progress is saved only in this browser."
+        : tracks.length
+          ? "All your learning tracks in one place. Continue where you left off or start something new."
+          : "Your library is ready. Create your first track or import one to get started.";
+      $("createQuest").hidden = guestMode;
+      $("importQuest").hidden = guestMode;
+      $("guestBackupExport").hidden = !guestMode;
+      $("guestBackupImport").hidden = !guestMode;
       $("trackHomeCount").textContent = search
         ? `Showing ${matchingTracks.length} of ${tracks.length} ${tracks.length === 1 ? "track" : "tracks"}`
         : `${tracks.length} ${tracks.length === 1 ? "track" : "tracks"} in your library`;
       $("returnToTrack").hidden = !activeTrackId;
       list.innerHTML = !tracks.length
-        ? '<div class="quest-library-empty"><b>No tracks yet</b><p>Create a blank track to plan your next goal, or import a track you already have.</p></div>'
+        ? (guestMode
+            ? '<div class="quest-library-empty"><b>No public tracks are available</b><p>The Super Admin has not published a track for guest access yet. You can still restore a local guest backup.</p></div>'
+            : '<div class="quest-library-empty"><b>No tracks yet</b><p>Create a blank track to plan your next goal, or import a track you already have.</p></div>')
         : !matchingTracks.length
           ? '<div class="quest-library-empty"><b>No matching tracks</b><p>Try another search term to find a track in your library.</p></div>'
           : matchingTracks.map(row => {
@@ -8845,22 +9016,25 @@
             const isActive = trackId === activeTrackId;
             const name = String(track.name || "Learning track");
             const detail = String(track.subtitle || track.description || "A personal learning track");
-            const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
+            const ownership = row.role === "guest" ? "Public track" : row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
             const isOwner = row.role === "owner";
             const removeAriaLabel = `Remove ${name} from your library`;
             const removeButton = "";
             const shareLink = shareLinksByTrack.get(trackId);
-            const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
+            const shareChip = row.local_progress ? '<span class="track-home-shared-chip">SAVED LOCALLY</span>' : shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = isOwner && trackId
               ? `<button class="btn subtle track-home-share" type="button" data-share-track="${esc(trackId)}">${shareLink ? "Manage sharing" : "Share progress"}</button>`
               : "";
             return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
           }).join("");
-      $("questLibraryNote").textContent = authUser
-        ? "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment."
-        : "Sign in to save tracks and progress to your account.";
+      $("questLibraryNote").textContent = guestMode
+        ? "Guest mode: progress is saved on this device. Export a backup regularly; clearing browser data can remove local progress."
+        : authUser
+          ? "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment."
+          : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
+      if (guestMode) return refreshGuestTracks();
       if (!expectedUserId || !supabaseClient || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       const { data, error } = await supabaseClient
         .from("user_tracks")
@@ -8875,16 +9049,16 @@
       return true;
     }
     function openTrackHome() {
-      if (!authUser) {
+      if (!authUser && !guestMode) {
         showAuthOverlay();
         return;
       }
       renderTrackHome(availableTracks);
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
-      void refreshAvailableTracks().catch(error => {
-        console.error("Could not refresh the assigned track list:", error);
-        $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
+      void (guestMode ? refreshGuestTracks() : refreshAvailableTracks()).catch(error => {
+        console.error("Could not refresh the track library:", error);
+        $("questLibraryNote").textContent = "Could not refresh the library. Check your connection and try again.";
       });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
@@ -8938,7 +9112,13 @@
       syncShareHeader();
     }
     async function selectTrackById(trackId) {
-      if (!authUser || !trackId || !availableTracks.some(row => row.track_id === trackId)) return;
+      if (!trackId || !availableTracks.some(row => row.track_id === trackId)) return;
+      if (guestMode) {
+        try { await loadGuestTrack(trackId); }
+        catch (error) { console.error("Could not open public guest track:", error); toast(error?.message || "Could not open this public track."); }
+        return;
+      }
+      if (!authUser) return;
       if (trackId === activeTrackId) {
         closeTrackHome();
         return;
@@ -9147,7 +9327,7 @@
       if (authUser) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && authUser) {
+      if (document.visibilityState === "visible" && (authUser || guestMode)) {
         void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
       }
     });
@@ -9155,6 +9335,31 @@
     $("importQuest").addEventListener("click", () => openBuilder("import"));
     $("trackHomeExport").addEventListener("click", () => $("export").click());
     $("returnToTrack").addEventListener("click", closeTrackHome);
+    $("guestBackupExport").addEventListener("click", async () => {
+      try {
+        const backup = await window.FollowTrackGuestStore.exportAll();
+        downloadJSON(backup, "follow-track-guest-backup-" + new Date().toISOString().slice(0, 10) + ".json");
+        toast("Guest backup exported. Store the file somewhere safe.");
+      } catch (error) {
+        toast(error?.message || "Could not export the guest backup.");
+      }
+    });
+    $("guestBackupImport").addEventListener("click", () => $("guestBackupFile").click());
+    $("guestBackupFile").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const backup = JSON.parse(await file.text());
+        const count = await window.FollowTrackGuestStore.importBackup(backup);
+        await refreshGuestTracks();
+        toast(count + " guest track backup" + (count === 1 ? "" : "s") + " restored. Only currently public tracks appear in the guest library.");
+      } catch (error) {
+        toast(error?.message || "Could not restore this guest backup.");
+      } finally {
+        event.target.value = "";
+      }
+    });
+
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       setSyncStatus("loading", "Loading from Supabase…");
@@ -9206,7 +9411,7 @@
 
       const [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult] = await Promise.all([
         supabaseClient.from("track_modules").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).is("parent_topic_id", null).order("position"),
+        supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("interview_questions").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
@@ -9223,17 +9428,33 @@
         if (result.error) throw result.error;
       }
 
-      activeTrackModuleIds = (modulesResult.data || []).map(row => row.id);
+      activeTrackModuleIds = (modulesResult.data || [])
+        .slice()
+        .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)))
+        .map(row => row.id);
       const orderRowsByModule = (rows) => {
         const rowsByModule = new Map(activeTrackModuleIds.map(moduleId => [moduleId, []]));
         (rows || []).forEach(row => {
           const moduleRows = rowsByModule.get(row.module_id);
           if (moduleRows) moduleRows.push(row);
         });
-        rowsByModule.forEach(moduleRows => moduleRows.sort((a, b) => a.position - b.position));
+        rowsByModule.forEach(moduleRows => moduleRows.sort((a, b) =>
+          a.position - b.position || String(a.id).localeCompare(String(b.id))
+        ));
         return activeTrackModuleIds.flatMap(moduleId => rowsByModule.get(moduleId) || []);
       };
-      activeTrackTopicIds = orderRowsByModule(topicsResult.data).map(row => row.id);
+      // The learning-quest content pack flattens a parent with children into
+      // its child topics. Keep progress IDs in the exact same visible order.
+      activeTrackTopicIds = activeTrackModuleIds.flatMap(moduleId => {
+        const moduleRows = (topicsResult.data || []).filter(row => row.module_id === moduleId);
+        const roots = moduleRows.filter(row => !row.parent_topic_id)
+          .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)));
+        return roots.flatMap(root => {
+          const children = moduleRows.filter(row => row.parent_topic_id === root.id)
+            .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)));
+          return children.length ? children.map(row => row.id) : [root.id];
+        });
+      });
       activeTrackQuestionIds = orderRowsByModule(questionsResult.data).map(row => row.id);
       activeTrackTaskIds = orderRowsByModule(tasksResult.data).map(row => row.id);
 
@@ -9344,6 +9565,8 @@
         });
     }
     function resetUserScopedAppState() {
+      guestMode = false;
+      activeTrackContentVersion = 0;
       stopUserTracksRealtime();
       closeShareControls(false, true);
       authUser = null;
@@ -9470,6 +9693,99 @@
       if (expectedUserId !== authLifecycle.userId || expectedGeneration !== authLifecycle.generation) return;
       handleSignedOut(message);
     }
+    async function migrateAssignedGuestProgress(userId, generation) {
+      const store = window.FollowTrackGuestStore;
+      if (!store || !supabaseClient) return false;
+      const records = await store.listTracks();
+      if (!records.length) return false;
+      const assignedIds = new Set((availableTracks || []).map(row => row.track_id));
+      let cloudChanged = false;
+      let migratedCount = 0;
+      let retainedCount = 0;
+
+      for (const record of records) {
+        if (!record?.trackId) continue;
+        if (!assignedIds.has(record.trackId)) {
+          retainedCount += 1;
+          continue;
+        }
+        if (record.migrationCompleted || record.migrationBlocked) {
+          retainedCount += 1;
+          continue;
+        }
+        if (!record.progress || !Number.isInteger(Number(record.contentVersion))) {
+          retainedCount += 1;
+          continue;
+        }
+        if (!record.migrationId) {
+          try {
+            record.migrationId = crypto.randomUUID();
+            await store.saveTrack(record);
+          } catch (error) {
+            console.warn("Could not persist the guest migration key; local progress was retained.", error);
+            retainedCount += 1;
+            continue;
+          }
+        }
+        if (!isCurrentAuthGeneration(userId, generation)) return cloudChanged;
+
+        const { data, error } = await supabaseClient.rpc("migrate_guest_track_progress", {
+          p_track: record.trackId,
+          p_idempotency_key: record.migrationId,
+          p_payload: {
+            schemaVersion: 1,
+            contentVersion: Number(record.contentVersion),
+            progress: record.progress
+          }
+        });
+
+        if (error) {
+          console.warn("Guest progress migration was not completed; local data was retained.", {
+            trackId: record.trackId,
+            message: error.message
+          });
+          retainedCount += 1;
+          continue;
+        }
+
+        if (data?.status === "content_changed") {
+          record.migrationBlocked = true;
+          record.migrationResult = data;
+          await store.saveTrack(record);
+          retainedCount += 1;
+          toast("A guest track changed after your last save. Its local progress was retained and was not merged into the newer curriculum.");
+          continue;
+        }
+
+        if (data?.status === "completed" && data?.migrated === true) {
+          cloudChanged = true;
+          if (data.active_session_skipped || Number(data.sessions_skipped || 0) > 0) {
+            record.migrationCompleted = true;
+            record.migrationResult = data;
+            await store.saveTrack(record);
+            retainedCount += 1;
+          } else {
+            await store.deleteTrack(record.trackId);
+            migratedCount += 1;
+          }
+        } else {
+          retainedCount += 1;
+        }
+      }
+
+      if (cloudChanged) {
+        toast(
+          migratedCount
+            ? migratedCount + " guest track progress record" + (migratedCount === 1 ? "" : "s") + " migrated. XP and streaks remain server-calculated."
+            : "Guest learning progress merged with your account. XP and streaks remain server-calculated."
+        );
+      }
+      if (retainedCount) {
+        toast("Some guest data remains in this browser because its track is not assigned, its content changed, or a focus session needs review. Export a backup before clearing browser data.");
+      }
+      return cloudChanged;
+    }
+
     async function initializeAuthenticatedSession(session, { force = false } = {}) {
       const sessionUserId = session?.user?.id;
       if (!sessionUserId) {
@@ -9481,7 +9797,9 @@
         if (["ready", "authenticated-empty"].includes(authLifecycle.status)) return;
       }
 
+      if (guestMode) await guestSaveQueue.catch(() => null);
       if (authUser?.id !== sessionUserId) resetUserScopedAppState();
+      guestMode = false;
       authLifecycle.userId = sessionUserId;
       const generation = ++authLifecycle.generation;
       showAuthStatusPanel({
@@ -9524,6 +9842,19 @@
           renderProfileAvatar(profileDisplayName);
           const loaded = await loadCloudData(null, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
+
+          let guestProgressMigrated = false;
+          try {
+            guestProgressMigrated = await migrateAssignedGuestProgress(sessionUserId, generation);
+          } catch (migrationError) {
+            console.warn("Guest progress migration could not run. Local progress was retained.", migrationError);
+            toast("Your account is ready, but guest progress could not be migrated. The browser copy was retained.");
+          }
+          if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
+          if (guestProgressMigrated) {
+            const refreshed = await loadCloudData(activeTrackId, sessionUserId, generation);
+            if (!refreshed || !isCurrentAuthGeneration(sessionUserId, generation)) return;
+          }
 
           TRACK.ownerName = profileDisplayName;
           applyTrackBranding();
@@ -9604,9 +9935,7 @@
       authLifecycle.userId = null;
       authLifecycle.initPromise = null;
       authLifecycle.retryAction = null;
-      resetUserScopedAppState();
-      setSyncStatus("offline", "Sign in to sync");
-      window.location.replace(message ? `/pages/auth/login.html?message=${encodeURIComponent(message)}` : "/index.html");
+      void initializeGuestSession(message);
     }
     async function retryAuthBootstrap() {
       if (!supabaseClient) {
@@ -9760,8 +10089,7 @@
           if (data.session) {
             await initializeAuthenticatedSession(data.session);
           } else {
-            setSyncStatus("offline", "Sign in to sync");
-            showAuthOverlay();
+            await initializeGuestSession();
           }
         } catch (error) {
           handleAuthInitializationError(error);
@@ -10600,6 +10928,10 @@
       }
     }
     function persistLearningPosition() {
+      if (guestMode) {
+        if (activeTrackId && window.FollowTrackGuestStore) void window.FollowTrackGuestStore.setActiveTrackId(activeTrackId);
+        return;
+      }
       const key = learningPositionStorageKey(authUser?.id, activeTrackId);
       if (!key) return;
       try {
@@ -10622,7 +10954,7 @@
         $("sessionDock").hidden = true;
         $("focusFullscreen").hidden = true;
         $("focusSyllabusPanel").hidden = true;
-        if ($("storageIndicatorText") && syncState === "saved") $("storageIndicatorText").textContent = "Saved to Supabase";
+        if ($("storageIndicatorText") && syncState === "saved") $("storageIndicatorText").textContent = guestMode ? "Saved in this browser" : "Saved to Supabase";
         return;
       }
       const elapsed = sessionElapsedMs(active);
@@ -10646,7 +10978,7 @@
       if (remaining === 0 && !active.pausedAt) finishFocusSession(true);
     }
     function openSessionModal() {
-      if (!authUser || !activeTrackId) { setAuthMode("signin"); showAuthOverlay(); toast("Sign in to start a synced focus session"); return; }
+      if ((!authUser && !guestMode) || !activeTrackId) { setAuthMode("signin"); showAuthOverlay(); toast("Sign in or open a public track to start a focus session"); return; }
       if (state.activeSession) { openFocusFullscreen(); return; }
       $("sessionTitle").value = "Deep study session";
       $("sessionModule").innerHTML = DATA.modules.map((m, i) => `<option value="${i}" ${i === activeModule ? "selected" : ""}>${esc(m.title)}</option>`).join("");
@@ -10674,15 +11006,18 @@
       const title = $("sessionTitle").value.trim() || "Focus session";
       $("sessionStartConfirmed").disabled = true;
       try {
-        const { data, error } = await supabaseClient.rpc("start_focus_session", {
-          p_track: activeTrackId,
-          p_duration_seconds: minutes * 60,
-          p_title: title,
-          p_module: activeTrackModuleIds[moduleIndex] || null,
-          p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
-        });
-        if (error) throw error;
-        const row = data || {};
+        let row = {};
+        if (!guestMode) {
+          const { data, error } = await supabaseClient.rpc("start_focus_session", {
+            p_track: activeTrackId,
+            p_duration_seconds: minutes * 60,
+            p_title: title,
+            p_module: activeTrackModuleIds[moduleIndex] || null,
+            p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
+          });
+          if (error) throw error;
+          row = data || {};
+        }
         activeSessionId = row.id || null;
         state.activeSession = {
           startedAt: row.started_at ? new Date(row.started_at).getTime() : Date.now(),
@@ -10697,6 +11032,7 @@
         activeModule = moduleIndex;
         recentTopic = topicIndex;
         persistLearningPosition();
+        await save();
         $("sessionModal").hidden = true;
         renderSession();
         openFocusFullscreen();
@@ -10709,15 +11045,18 @@
       }
     }
     async function pauseOrResumeFocusSession() {
-      if (!activeSessionId || !state.activeSession) return;
+      if (!state.activeSession) return;
       const paused = Boolean(state.activeSession.pausedAt);
-      const { error } = await supabaseClient.rpc(paused ? "resume_focus_session" : "pause_focus_session", { p_session: activeSessionId });
-      if (error) { toast(`Could not ${paused ? "resume" : "pause"} the session`); console.error(error); return; }
+      if (activeSessionId) {
+        const { error } = await supabaseClient.rpc(paused ? "resume_focus_session" : "pause_focus_session", { p_session: activeSessionId });
+        if (error) { toast(`Could not ${paused ? "resume" : "pause"} the session`); console.error(error); return; }
+      } else if (!guestMode) return;
       const now = Date.now();
       if (paused) {
         state.activeSession.pausedMs = Number(state.activeSession.pausedMs || 0) + Math.max(0, now - state.activeSession.pausedAt);
         state.activeSession.pausedAt = null;
       } else state.activeSession.pausedAt = now;
+      await save();
       renderSession();
       toast(paused ? "Session resumed" : "Session paused");
     }
@@ -10726,11 +11065,12 @@
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("cancel_focus_session", { p_session: activeSessionId });
         if (error) { toast("Could not cancel the session"); console.error(error); return; }
-      }
+      } else if (!guestMode) return;
       activeSessionId = null;
       state.activeSession = null;
       $("focusFullscreen").hidden = true;
       $("focusSyllabusPanel").hidden = true;
+      await save();
       renderSession();
       toast("Study session cancelled");
     }
@@ -10743,7 +11083,7 @@
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("finish_focus_session", { p_session: activeSessionId, p_topics_completed: topicsCompleted });
         if (error) { toast("Could not save the session. It remains active locally."); console.error(error); return; }
-      }
+      } else if (!guestMode) return;
       if (elapsed >= 60000) {
         state.sessions.push({ startedAt: active.startedAt, endedAt: Date.now(), durationMs: elapsed, topicsCompleted });
         state.sessions = state.sessions.slice(-100);
@@ -10765,11 +11105,12 @@
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("reset_focus_session", { p_session: activeSessionId });
         if (error) { toast("Could not reset the session in Supabase"); console.error(error); return; }
-      }
+      } else if (!guestMode) return;
       state.activeSession.startedAt = Date.now();
       state.activeSession.pausedAt = null;
       state.activeSession.pausedMs = 0;
       state.activeSession.topicsAtStart = state.topics.length;
+      await save();
       renderSession();
       toast("Focus session reset");
     }
@@ -10847,9 +11188,9 @@
       $("topicCount").textContent = `${n} / ${progress.totalTopics} Learning Topics`;
       $("phaseCount").textContent = `${c} / ${DATA.modules.length} modules cleared`;
       $("categoryProgress").textContent = `${progress.completedInterviewQuestions} / ${progress.totalInterviewQuestions} Interview Questions · ${progress.completedPracticalTasks} / ${progress.totalPracticalTasks} Practical Tasks`;
-      $("xp").innerHTML = `${Number(globalStats.lifetime_xp || 0).toLocaleString()} <em>XP</em>`;
+      $("xp").innerHTML = `${Number(guestMode ? points() : globalStats.lifetime_xp || 0).toLocaleString()} <em>XP</em>`;
       $("cleared").innerHTML = `${c} <em>/ ${DATA.modules.length}</em>`;
-      $("streak").innerHTML = `${Number(globalStats.current_streak || 0)} <em>days</em>`;
+      $("streak").innerHTML = `${Number(guestMode ? state.streak : globalStats.current_streak || 0)} <em>days</em>`;
       $("claimed").innerHTML = `${state.claimed.length} <em>/ ${rewards.length}</em>`;
       $("rank").textContent = globalStats.rank_name || "Rookie";
       if ($("achievementCount")) $("achievementCount").innerHTML = `${Number(globalStats.achievement_count || 0)} <em>earned</em>`;
@@ -10899,6 +11240,10 @@
       })[view] || "";
     }
     function setView(v) {
+      if (guestMode && v === "workspace") {
+        toast("Sign in to use the cloud workspace. Your learning progress remains saved locally.");
+        return;
+      }
       view = v;
       phase = "all";
       renderPhases();
@@ -10921,6 +11266,15 @@
       $("confirmReset").disabled = true;
       state = fresh;
       try {
+        if (guestMode) {
+          activeModule = -1; recentTopic = -1; query = ""; $("search").value = ""; phase = "all";
+          document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x.dataset.phase === "all"));
+          await save();
+          render(); renderSession();
+          $("resetModal").hidden = true;
+          toast("Guest progress reset. Your local track content is unchanged.");
+          return;
+        }
         const { error } = await supabaseClient.rpc("reset_track_progress", { p_track: activeTrackId });
         if (error) throw error;
         await loadCloudData(activeTrackId);
@@ -11265,7 +11619,7 @@
       window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
     }
     async function recordLearningEvent(eventType, eventKey, xp, title, sourceId = null) {
-      if (!supabaseClient || !authUser || !activeTrackId) return;
+      if (guestMode || !supabaseClient || !authUser || !activeTrackId) return;
       try {
         if (xp > 0) {
           await supabaseClient.rpc("award_xp", {
@@ -12479,7 +12833,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     window.addEventListener("followtrack:auth", event => {
       const { event: authEvent, session } = event.detail || {};
       if (authEvent === "SIGNED_OUT") {
-        if (authLifecycle.status !== "unauthenticated") handleSignedOut();
+        if (!["unauthenticated", "guest-ready"].includes(authLifecycle.status)) handleSignedOut();
       } else if (authEvent === "PASSWORD_RECOVERY" && session) {
         if (typeof showPasswordRecovery === "function") showPasswordRecovery(session);
       } else if (authEvent === "SIGNED_IN" && session) {
@@ -12500,7 +12854,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     }, error => {
       console.error("Application startup did not complete:", error);
       setSyncStatus("error", "Application startup failed");
-      showAuthOverlay();
+      if (!guestMode) showAuthOverlay();
       appBootReady = true;
       dismissAppBoot();
     });

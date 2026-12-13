@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-ft-page="invite">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080b13">
+  <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
+  <link rel="stylesheet" href="../../assets/css/pages/public.css">
+  <title>Accept invitation — Follow Track</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/js/core/config.js"></script>
+  <script src="../../assets/js/core/supabase-client.js"></script>
+  <script src="../../assets/js/core/auth-manager.js"></script>
+</head>
+<body>
+  <main class="public-shell">
+    <header class="public-top">
+      <a class="public-brand" href="../../index.html">
+        <img src="../../assets/images/app-icon.png" alt="">
+        <span><strong>FOLLOW TRACK</strong><small>YOUR PERSONAL LEARNING SPACE</small></span>
+      </a>
+    </header>
+    <section class="auth-main">
+      <div class="auth-card">
+        <div style="color:#74dce5;font-size:11px;font-weight:800;letter-spacing:1.4px">ACCOUNT INVITATION</div>
+        <h1>Set your password</h1>
+        <p data-invite-description>Verifying your secure invitation…</p>
+        <form class="auth-form" data-invite-form hidden>
+          <label>New password
+            <input name="password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <label>Confirm password
+            <input name="confirm_password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <p class="auth-error" data-invite-message role="alert" aria-live="polite"></p>
+          <button class="ft-button primary" type="submit">Create password</button>
+        </form>
+        <p class="auth-error" data-invite-status role="status" aria-live="polite"></p>
+        <a class="ft-button" data-invite-login href="./login.html" hidden>Go to sign in</a>
+      </div>
+    </section>
+  </main>
+  <script src="../../assets/js/pages/invite-acceptance.js"></script>
+</body>
+</html>

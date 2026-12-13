@@ -24,24 +24,19 @@
     <section class="auth-main">
       <div class="auth-card">
         <div style="color:#74dce5;font-size:11px;font-weight:800;letter-spacing:1.4px">FOLLOW TRACK</div>
-        <h1>Create your account</h1>
-        <p>Set up your learning profile and start building a track.</p>
+        <h1>Request access</h1>
+        <p>Submit your details for Super Admin review. If approved, you will receive a secure invitation to create your account.</p>
         <form class="auth-form" data-auth-form novalidate>
-          <label>Name<input name="name" type="text" autocomplete="name" required></label>
+          <label>Name<input name="name" type="text" autocomplete="name" minlength="2" maxlength="80" required></label>
           <label>Username<input name="username" type="text" autocomplete="username" minlength="3" maxlength="30" required></label>
-          <label>Email address<input name="email" type="email" autocomplete="email" required></label>
-          <label>Password
-            <span class="password-row"><input name="password" type="password" autocomplete="new-password" minlength="8" required><button class="text-button" type="button" data-password-toggle='[name="password"]'>Show</button></span>
-          </label>
-          <div class="signup-avatar-choice">
-            <div class="signup-avatar-preview" data-signup-avatar-preview aria-label="Profile picture preview">N</div>
-            <div>
-              <input type="file" data-signup-avatar-file accept="image/jpeg,image/png,image/webp" hidden>
-              <button class="ft-button" type="button" data-signup-avatar-button>Choose profile picture</button>
-            </div>
+          <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label>Why would you like to join? Optional<textarea name="request_note" rows="3" maxlength="500" placeholder="Tell us briefly what you want to learn."></textarea></label>
+          <div class="auth-security-check">
+            <div data-turnstile-widget></div>
+            <p data-turnstile-status>Complete the security check before submitting.</p>
           </div>
           <p class="auth-error" data-auth-error role="alert" aria-live="polite"></p>
-          <button class="ft-button primary" type="submit">Create account</button>
+          <button class="ft-button primary" type="submit">Submit registration request</button>
           <div class="auth-links"><span></span><a href="./login.html">Already have an account?</a></div>
         </form>
       </div>
@@ -49,6 +44,7 @@
   </main>
   <script src="../../assets/js/components/notifications.js"></script>
   <script src="../../assets/js/components/public-nav.js"></script>
-  <script src="../../assets/js/pages/auth-pages.js?v=20261212"></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+  <script src="../../assets/js/pages/auth-pages.js?v=20261213-registration-approval"></script>
 </body>
 </html>

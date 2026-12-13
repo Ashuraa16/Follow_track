@@ -27,7 +27,7 @@
       </div>
       <nav class="admin-nav" aria-label="Admin sections">
         <button type="button" class="is-active" data-section="overview"><span aria-hidden="true">◈</span>Overview</button>
-        <button type="button" data-section="users"><span aria-hidden="true">◎</span>Users</button>
+        <button type="button" data-section="users"><span aria-hidden="true">◎</span>Users <span class="admin-nav-count" data-registration-pending-count hidden>0</span></button>
         <button type="button" data-section="tracks"><span aria-hidden="true">▱</span>Tracks</button>
         <button type="button" data-section="access"><span aria-hidden="true">⌑</span>Access</button>
         <button type="button" data-section="activity"><span aria-hidden="true">◷</span>Admin activity</button>
@@ -48,6 +48,18 @@
       </header>
 
       <div class="admin-notice" data-admin-status role="status" aria-live="polite" hidden></div>
+      <dialog class="admin-registration-dialog" data-registration-dialog aria-labelledby="registration-dialog-title">
+        <div class="admin-registration-dialog-content">
+          <div class="admin-eyebrow">ADMIN ACTION REQUIRED</div>
+          <h2 id="registration-dialog-title">Pending registration requests</h2>
+          <p data-registration-dialog-copy>New applicants are waiting for your review.</p>
+          <div class="admin-registration-dialog-actions">
+            <button type="button" class="admin-button secondary" data-dismiss-registration-dialog>Later</button>
+            <button type="button" class="admin-button primary" data-review-registration-dialog>Review requests</button>
+          </div>
+        </div>
+      </dialog>
+
 
       <section class="admin-section is-active" data-panel="overview">
         <div class="admin-section-heading">
@@ -79,6 +91,26 @@
           <div><h2>User directory</h2><p>Manage identity, access, learning assignments, and administrator privileges.</p></div>
           <button type="button" class="admin-button primary" data-focus-create-user>Add user</button>
         </div>
+      <div class="admin-panel admin-registration-in-users" data-registration-panel>
+        <div class="admin-section-heading">
+          <div><h2>Registration requests</h2><p>Review applicants before creating an authentication account. Approval sends a secure invitation email.</p></div>
+          <button type="button" class="admin-button secondary" data-refresh-registration-requests>Refresh requests</button>
+        </div>
+        <form class="admin-filters" data-registration-filters>
+          <label class="wide">Search<input name="search" type="search" maxlength="120" placeholder="Applicant name, username, or email"></label>
+          <label>Status<select name="status"><option value="pending_review">Pending review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All requests</option></select></label>
+          <button type="submit" class="admin-button primary">Apply filters</button>
+        </form>
+        <div class="admin-panel admin-directory-panel">
+          <div class="admin-panel-heading"><div><h3>Applicant queue</h3><p data-registration-requests-count>Loading requests…</p></div></div>
+          <div class="admin-directory-list" data-registration-requests aria-live="polite"><p class="admin-empty-state">Loading requests…</p></div>
+          <div class="admin-pagination">
+            <button type="button" class="admin-button secondary" data-registration-prev>Previous</button>
+            <span data-registration-page>Page 1</span>
+            <button type="button" class="admin-button secondary" data-registration-next>Next</button>
+          </div>
+        </div>
+      </div>
         <details class="admin-panel admin-create-panel" data-create-user-panel>
           <summary>Create a user account</summary>
           <form class="admin-create-grid" data-create-user-form>

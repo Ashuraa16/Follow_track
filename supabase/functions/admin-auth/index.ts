@@ -13,7 +13,8 @@ const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 function secretApiKey(): string {
   const isSecretKey = (value: unknown): value is string =>
     typeof value === "string"
-    && (value.startsWith("sb_secret_") || value.startsWith("eyJ"));
+    && (value.startsWith("sb_secret_")
+      || (value.startsWith("eyJ") && jwtRole(value) === "service_role"));
   const findSecretKey = (value: unknown): string => {
     if (isSecretKey(value)) return value;
     if (typeof value !== "object" || value === null) return "";
@@ -33,9 +34,15 @@ function secretApiKey(): string {
       // Fall through to legacy environment variables.
     }
   }
-  const direct = Deno.env.get("SUPABASE_SECRET_KEY");
-  if (direct) return direct;
-  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const explicitCandidates = [
+    Deno.env.get("SUPABASE_SECRET_KEY"),
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  ];
+  return explicitCandidates.find(value =>
+    typeof value === "string"
+    && (value.startsWith("sb_secret_")
+      || (value.startsWith("eyJ") && jwtRole(value) === "service_role"))
+  ) ?? "";
 }
 
 const serviceRoleKey = secretApiKey();
@@ -129,7 +136,7 @@ async function authorizedContext(request: Request) {
   const token = bearerToken(request);
   if (!token) throw Object.assign(new Error("Authentication required."), { status: 401 });
 
-  const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+  const serviceClient: any = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       headers: {
@@ -138,7 +145,7 @@ async function authorizedContext(request: Request) {
       },
     },
   });
-  const callerClient = createClient(supabaseUrl, anonKey, {
+  const callerClient: any = createClient(supabaseUrl, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
@@ -173,7 +180,7 @@ async function recordAuthAction(
   targetUser: string,
   metadata: Record<string, unknown> = {},
 ) {
-  const { error } = await callerClient.rpc("admin_record_auth_action", {
+  const { error } = await (callerClient as any).rpc("admin_record_auth_action", {
     p_action: action,
     p_target_user: targetUser,
     p_metadata: metadata,
@@ -195,7 +202,7 @@ async function updateProfile(
   userId: string,
   changes: Record<string, unknown>,
 ) {
-  const { error } = await serviceClient
+  const { error } = await (serviceClient as any)
     .from("profiles")
     .update({ ...changes, updated_at: new Date().toISOString() })
     .eq("id", userId);
@@ -393,6 +400,27 @@ async function setPassword(
     {},
   );
   return { user_id: body.target_user };
+}
+
+async function repairUserProfile(
+  context: Awaited<ReturnType<typeof authorizedContext>>,
+  body: Record<string, unknown>,
+) {
+  if (!validUuid(body.target_user)) {
+    throw new Error("A valid target user is required.");
+  }
+  const { data, error } = await (context.callerClient as any).rpc(
+    "admin_repair_user_profile",
+    { p_user: body.target_user },
+  );
+  if (error) throw error;
+  await recordAuthAction(
+    context.callerClient,
+    "profile_repaired",
+    body.target_user,
+    { result: data },
+  );
+  return { user_id: body.target_user, result: data };
 }
 
 async function sendPasswordReset(
@@ -631,7 +659,7 @@ async function removeAvatar(
     .from(avatarBucket)
     .list(body.target_user, { limit: 100 });
   if (listError) throw listError;
-  const paths = (files ?? []).map((file) => `${body.target_user}/${file.name}`);
+  const paths = (files ?? []).map((file: { name: string }) => `${body.target_user}/${file.name}`);
 
   const { error: authError } = await context.serviceClient.auth.admin.updateUserById(
     body.target_user,
@@ -1004,6 +1032,139 @@ async function getUserDetails(
   return result;
 }
 
+
+async function sendRegistrationInvitation(
+  context: Awaited<ReturnType<typeof authorizedContext>>,
+  body: Record<string, unknown>,
+) {
+  if (!validUuid(body.request_id)) {
+    throw new Error("A valid registration request is required.");
+  }
+
+  const { data: claim, error: claimError } = await context.callerClient.rpc(
+    "admin_claim_registration_invitation",
+    { p_request_id: body.request_id },
+  );
+  if (claimError) throw claimError;
+
+  if (claim?.claimed !== true) {
+    return {
+      request_id: body.request_id,
+      invitation_status: claim?.invitation_status ?? "unknown",
+      already_sent: claim?.already_sent === true,
+      in_progress: claim?.in_progress === true,
+    };
+  }
+
+  const applicant = claim.request as {
+    id: string;
+    display_name: string;
+    username: string;
+    email: string;
+  } | undefined;
+  if (
+    !applicant?.id
+    || !validEmail(applicant.email)
+    || typeof applicant.username !== "string"
+    || typeof applicant.display_name !== "string"
+  ) {
+    throw new Error("The approved registration request contains incomplete applicant details.");
+  }
+
+  try {
+    const { data: usernameExists, error: usernameError } =
+      await context.callerClient.rpc("admin_username_exists", {
+        p_username: applicant.username,
+      });
+    if (usernameError) throw usernameError;
+    if (usernameExists === true) {
+      throw new Error("The requested username has since been taken. Update the request before sending the invitation.");
+    }
+
+    const redirectTo = Deno.env.get("SIGNUP_INVITE_REDIRECT_URL")
+      ?? "https://followtrack-henna.vercel.app/pages/auth/invite.html";
+    const { data, error } = await context.serviceClient.auth.admin.inviteUserByEmail(
+      applicant.email,
+      {
+        data: {
+          display_name: applicant.display_name,
+          username: applicant.username,
+        },
+        redirectTo,
+      },
+    );
+    if (error) throw error;
+    if (!data?.user?.id) {
+      throw new Error("Supabase did not return the invited Auth user.");
+    }
+
+    const sentAt = new Date().toISOString();
+    const { error: updateError } = await context.serviceClient
+      .from("registration_requests")
+      .update({
+        invitation_status: "sent",
+        invitation_sent_at: sentAt,
+        invitation_error: null,
+        auth_user_id: data.user.id,
+        updated_at: sentAt,
+      })
+      .eq("id", applicant.id)
+      .eq("review_status", "approved");
+    if (updateError) {
+      console.error("Registration invitation sent but request state update failed", {
+        request_id: applicant.id,
+        auth_user_id: data.user.id,
+        error: updateError.message,
+      });
+      throw new Error("The invitation may have been sent, but its status could not be saved. Check the Auth Users list before retrying.");
+    }
+
+    const { error: auditError } = await context.serviceClient
+      .from("admin_audit_logs")
+      .insert({
+        actor_id: context.caller.id,
+        action: "registration_invitation_sent",
+        target_user_id: data.user.id,
+        target_type: "user",
+        target_id: data.user.id,
+        metadata: { registration_request_id: applicant.id },
+      });
+    if (auditError) {
+      console.error("Invitation sent but audit record could not be written", {
+        request_id: applicant.id,
+        auth_user_id: data.user.id,
+        error: auditError.message,
+      });
+    }
+
+    return {
+      request_id: applicant.id,
+      user_id: data.user.id,
+      invitation_status: "sent",
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const { error: stateError } = await context.serviceClient
+      .from("registration_requests")
+      .update({
+        invitation_status: "failed",
+        invitation_error: message.slice(0, 1000),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", applicant.id)
+      .eq("review_status", "approved")
+      .eq("invitation_status", "sending");
+    if (stateError) {
+      console.error("Registration invitation failure could not be recorded", {
+        request_id: applicant.id,
+        error: stateError.message,
+        original_error: message,
+      });
+    }
+    throw error;
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -1017,6 +1178,9 @@ Deno.serve(async (request) => {
     const body = await request.json() as Record<string, unknown>;
     const action = typeof body.action === "string" ? body.action : "";
 
+    if (action === "send_registration_invitation") {
+      return jsonResponse(await sendRegistrationInvitation(context, body));
+    }
     if (action === "create_user") return jsonResponse(await createUser(context, body));
     if (action === "promote_super_admin") {
       return jsonResponse(await promoteSuperAdmin(context, body));

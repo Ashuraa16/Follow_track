@@ -1,0 +1,10 @@
+project_id = "fhgnnmaftduhmojcehfc"
+
+[auth]
+enable_signup = false
+
+[functions.admin-auth]
+verify_jwt = true
+
+[functions.registration-request]
+verify_jwt = false

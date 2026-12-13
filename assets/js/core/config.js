@@ -6,5 +6,6 @@ window.FollowTrackConfig = Object.freeze({
   landingUrl: "/index.html",
   loginUrl: "/pages/auth/login.html",
   signupUrl: "/pages/auth/signup.html",
-  forgotPasswordUrl: "/pages/auth/forgot-password.html"
+  forgotPasswordUrl: "/pages/auth/forgot-password.html",
+  turnstileSiteKey: ""
 });

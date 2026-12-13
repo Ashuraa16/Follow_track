@@ -5,11 +5,12 @@
   const pageSize = 25;
   const status = document.querySelector("[data-admin-status]");
   const pageTitle = document.querySelector("[data-page-title]");
-  const pages = { users: 0, tracks: 0, activity: 0 };
+  const pages = { users: 0, tracks: 0, activity: 0, requests: 0 };
   const totals = { users: 0, tracks: 0, activity: 0 };
-  const filters = { users: { search: "", status: "", role: "" }, tracks: { search: "" }, activity: { search: "" } };
+  const filters = { users: { search: "", status: "", role: "" }, tracks: { search: "" }, activity: { search: "" }, requests: { search: "", status: "pending_review" } };
   let users = [];
   let tracks = []; 
+  let registrationRequests = [];
   let currentUserId = null;
   let activeSuperAdminCount = 0;
   let eligibleSuccessors = [];
@@ -171,7 +172,7 @@
       button.classList.toggle("is-active", button.dataset.section === name);
     });
     pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
-    if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
+    if (name === "users") void Promise.all([loadUsers(), loadTracks(), loadRegistrationRequests()]);
     if (name === "tracks") void Promise.all([loadTracks(), loadUsers()]);
     if (name === "activity") void loadActivity();
     if (name === "access") void Promise.all([loadUsers(), loadTracks()]);
@@ -244,6 +245,160 @@
     renderMetricCards(data);
     renderRecentUsers(Array.isArray(data.recent_registrations) ? data.recent_registrations : []);
     renderRecentActivity(Array.isArray(data.recent_activity) ? data.recent_activity : []);
+    try { return await refreshRegistrationSummary(); }
+    catch (error) { console.warn("Registration request count is unavailable.", error); return null; }
+  }
+
+  function showPendingRegistrationDialog(summary) {
+    const count = Number(summary?.pending_count || 0);
+    const dialog = document.querySelector("[data-registration-dialog]");
+    if (!dialog || count < 1 || typeof dialog.showModal !== "function") return;
+    const copy = dialog.querySelector("[data-registration-dialog-copy]");
+    if (copy) copy.textContent = count === 1
+      ? "There is 1 new applicant waiting for your review."
+      : count + " applicants are waiting for your review.";
+    dialog.showModal();
+  }
+
+  async function refreshRegistrationSummary() {
+    const summary = await rpc("admin_get_registration_request_summary");
+    const badge = document.querySelector("[data-registration-pending-count]");
+    if (badge) {
+      const count = Number(summary?.pending_count || 0);
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.hidden = count < 1;
+      badge.setAttribute("aria-label", count + " pending registration requests");
+    }
+    return summary;
+  }
+
+  function renderRegistrationRequests(items) {
+    const list = document.querySelector("[data-registration-requests]");
+    list.replaceChildren();
+    if (!items.length) {
+      setDirectoryMessage(list, "No registration requests match this filter.");
+      return;
+    }
+
+    items.forEach(item => {
+      const card = document.createElement("article");
+      card.className = "admin-record-card admin-registration-card";
+
+      const header = document.createElement("div");
+      header.className = "admin-record-header";
+      const identity = document.createElement("div");
+      identity.className = "admin-record-identity-text";
+      const name = document.createElement("strong");
+      name.textContent = item.display_name || "Unnamed applicant";
+      const email = document.createElement("small");
+      email.textContent = item.email || "Email unavailable";
+      identity.append(name, email);
+
+      const badges = document.createElement("div");
+      badges.className = "admin-record-badges";
+      const reviewBadge = document.createElement("span");
+      reviewBadge.className = "admin-status-badge " + (
+        item.review_status === "approved" ? "is-active"
+          : item.review_status === "rejected" ? "is-danger" : "is-pending"
+      );
+      reviewBadge.textContent = String(item.review_status || "pending_review").replaceAll("_", " ");
+      badges.append(reviewBadge);
+      if (item.review_status === "approved") {
+        const inviteBadge = document.createElement("span");
+        inviteBadge.className = "admin-status-badge " + (
+          item.invitation_status === "sent" ? "is-active"
+            : item.invitation_status === "failed" ? "is-danger" : "is-pending"
+        );
+        inviteBadge.textContent = "Invitation: " + String(item.invitation_status || "not sent").replaceAll("_", " ");
+        badges.append(inviteBadge);
+      }
+      header.append(identity, badges);
+
+      const meta = document.createElement("div");
+      meta.className = "admin-registration-meta";
+      const username = document.createElement("span");
+      username.textContent = "@" + (item.username || "unknown");
+      const submitted = document.createElement("span");
+      submitted.textContent = "Submitted " + formatDate(item.created_at);
+      meta.append(username, submitted);
+
+      card.append(header, meta);
+      if (item.request_note) {
+        const note = document.createElement("p");
+        note.className = "admin-registration-note";
+        note.textContent = item.request_note;
+        card.append(note);
+      }
+      if (item.reviewer_notes) {
+        const note = document.createElement("p");
+        note.className = "admin-registration-review-note";
+        note.textContent = "Review note: " + item.reviewer_notes;
+        card.append(note);
+      }
+      if (item.invitation_error) {
+        const error = document.createElement("p");
+        error.className = "admin-registration-error";
+        error.textContent = "Invitation issue: " + item.invitation_error;
+        card.append(error);
+      }
+      if (item.review_status === "approved" && item.invitation_status === "sent") {
+        const sent = document.createElement("small");
+        sent.className = "admin-registration-sent";
+        sent.textContent = "Invitation sent " + formatDate(item.invitation_sent_at);
+        card.append(sent);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "admin-registration-actions";
+      if (item.review_status === "pending_review") {
+        const approve = createAdminButton("Approve and send invite", "admin-button primary");
+        approve.dataset.approveRegistration = item.id;
+        const reject = createAdminButton("Reject", "admin-button admin-danger");
+        reject.dataset.rejectRegistration = item.id;
+        actions.append(approve, reject);
+      } else if (
+        item.review_status === "approved"
+        && ["pending", "failed", "sending"].includes(item.invitation_status)
+      ) {
+        const retry = createAdminButton(
+          item.invitation_status === "sending" ? "Invitation processing…" : "Send / retry invitation",
+          "admin-button secondary"
+        );
+        retry.dataset.retryRegistrationInvite = item.id;
+        retry.disabled = item.invitation_status === "sending";
+        actions.append(retry);
+      }
+      if (actions.childElementCount) card.append(actions);
+      list.append(card);
+    });
+  }
+
+  async function loadRegistrationRequests() {
+    const list = document.querySelector("[data-registration-requests]");
+    setDirectoryMessage(list, "Loading registration requests…");
+    try {
+      const result = await rpc("admin_list_registration_requests", {
+        p_status: filters.requests.status || "pending_review",
+        p_search: filters.requests.search || null,
+        p_limit: pageSize,
+        p_offset: pages.requests * pageSize
+      });
+      registrationRequests = Array.isArray(result?.items) ? result.items : [];
+      const total = Number(result?.total || 0);
+      renderRegistrationRequests(registrationRequests);
+      const count = document.querySelector("[data-registration-requests-count]");
+      if (count) count.textContent = total.toLocaleString() + " request" + (total === 1 ? "" : "s");
+      const page = document.querySelector("[data-registration-page]");
+      if (page) page.textContent = "Page " + (pages.requests + 1) + " of " + Math.max(1, Math.ceil(total / pageSize));
+      const prev = document.querySelector("[data-registration-prev]");
+      const next = document.querySelector("[data-registration-next]");
+      if (prev) prev.disabled = pages.requests === 0;
+      if (next) next.disabled = (pages.requests + 1) * pageSize >= total;
+      await refreshRegistrationSummary();
+    } catch (error) {
+      showRpcError("Could not load registration requests", error);
+      setDirectoryMessage(list, "Registration requests could not be loaded. Check the status message above.");
+    }
   }
 
   function userLabel(user) {
@@ -581,7 +736,7 @@
       badges.className = "admin-record-badges";
       const visibility = document.createElement("span");
       visibility.className = "admin-role-pill";
-      visibility.textContent = "Admin assigned access";
+      visibility.textContent = track.visibility === "public" ? "Public · Guest visible" : "Private · Assigned only";
       const state = document.createElement("span");
       state.className = "admin-status-pill";
       state.dataset.status = track.archived_at ? "deactivated" : "active";
@@ -632,6 +787,24 @@
       editForm.append(createAdminButton("Save track details", "admin-button primary", "submit"));
       editGroup.append(editForm);
 
+      const visibilityGroup = createAdminGroup(
+        "Guest visibility",
+        "Only the Super Admin can publish or make a track private. Public tracks appear in the guest catalogue; private tracks require explicit user assignment."
+      );
+      const visibilityForm = document.createElement("form");
+      visibilityForm.className = "admin-form-grid";
+      visibilityForm.dataset.trackVisibilityForm = track.id;
+      visibilityForm.append(
+        createField("Visibility", "visibility", track.visibility || "private", {
+          options: [
+            ["Private · Assigned users only", "private"],
+            ["Public · Guest access", "public"]
+          ]
+        }),
+        createAdminButton("Save visibility", "admin-button primary", "submit")
+      );
+      visibilityGroup.append(visibilityForm);
+
       const contentGroup = createAdminGroup("Track content", "Load the complete content JSON before editing. Omitted items may be removed when saved.");
       const contentForm = document.createElement("form");
       contentForm.className = "admin-content-editor";
@@ -660,7 +833,7 @@
       remove.dataset.trackName = track.name || "";
       controls.append(archive, remove);
 
-      grid.append(editGroup, contentGroup);
+      grid.append(editGroup, visibilityGroup, contentGroup);
       details.append(grid, controls);
       card.append(header, meta, details);
       list.append(card);
@@ -784,6 +957,82 @@
     pages.activity = 0;
     void loadActivity();
   });
+  document.querySelector("[data-registration-filters]").addEventListener("submit", event => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    filters.requests = {
+      search: String(values.get("search") || "").trim(),
+      status: String(values.get("status") || "pending_review")
+    };
+    pages.requests = 0;
+    void loadRegistrationRequests();
+  });
+  document.querySelector("[data-refresh-registration-requests]").addEventListener("click", async event => {
+    setButtonBusy(event.currentTarget, true, "Refreshing…");
+    try {
+      await loadRegistrationRequests();
+      showMessage("Registration request queue refreshed.", "success");
+    } finally {
+      setButtonBusy(event.currentTarget, false);
+    }
+  });
+  document.querySelector("[data-registration-prev]").addEventListener("click", () => {
+    pages.requests = Math.max(0, pages.requests - 1);
+    void loadRegistrationRequests();
+  });
+  document.querySelector("[data-registration-next]").addEventListener("click", () => {
+    pages.requests += 1;
+    void loadRegistrationRequests();
+  });
+  document.querySelector("[data-registration-requests]").addEventListener("click", async event => {
+    const approve = event.target.closest("[data-approve-registration]");
+    const reject = event.target.closest("[data-reject-registration]");
+    const retry = event.target.closest("[data-retry-registration-invite]");
+    if (!approve && !reject && !retry) return;
+
+    const button = approve || reject || retry;
+    const requestId = approve?.dataset.approveRegistration
+      || reject?.dataset.rejectRegistration
+      || retry?.dataset.retryRegistrationInvite;
+    if (!requestId) return;
+
+    if (reject && !window.confirm("Reject this registration request? No Auth account will be created.")) return;
+    if (approve && !window.confirm("Approve this applicant and send a secure account invitation?")) return;
+
+    setButtonBusy(button, true, approve ? "Approving…" : reject ? "Rejecting…" : "Sending…");
+    clearMessage();
+    try {
+      if (approve || reject) {
+        const notes = reject ? (window.prompt("Optional internal review note:") || "").trim() : null;
+        await rpc("admin_review_registration_request", {
+          p_request_id: requestId,
+          p_decision: approve ? "approve" : "reject",
+          p_reviewer_notes: notes
+        });
+      }
+
+      if (approve || retry) {
+        const result = await authAction("send_registration_invitation", { request_id: requestId });
+        if (result?.invitation_status === "sent") {
+          showMessage("Applicant approved and invitation email sent.", "success");
+        } else if (result?.already_sent) {
+          showMessage("This invitation was already sent.", "success");
+        } else if (result?.in_progress) {
+          showMessage("Invitation processing is already in progress.", "info");
+        } else {
+          showMessage("Request approved. Invitation status: " + (result?.invitation_status || "pending") + ".", "info");
+        }
+      } else {
+        showMessage("Registration request rejected.", "success");
+      }
+    } catch (error) {
+      showRpcError("Could not process registration request", error);
+    } finally {
+      await Promise.all([loadRegistrationRequests(), refreshRegistrationSummary().catch(() => null)]);
+      setButtonBusy(button, false);
+    }
+  });
+
 
   document.querySelector("[data-users-prev]").addEventListener("click", () => { pages.users = Math.max(0, pages.users - 1); void loadUsers(); });
   document.querySelector("[data-users-next]").addEventListener("click", () => { pages.users += 1; void loadUsers(); });
@@ -1157,7 +1406,7 @@
   });
 
   document.querySelector("[data-tracks-table]").addEventListener("submit", async event => {
-    event.preventDefault(); const edit = event.target.closest("[data-track-edit-form]"), content = event.target.closest("[data-track-content-form]");
+    event.preventDefault(); const edit = event.target.closest("[data-track-edit-form]"), content = event.target.closest("[data-track-content-form]"), visibility = event.target.closest("[data-track-visibility-form]");
     if (edit) {
       const v = new FormData(edit), saved = await submitForm(edit, "admin_update_track", { p_track: edit.dataset.trackEditForm, p_changes: {
         name: String(v.get("name") || "").trim(), subtitle: String(v.get("subtitle") || ""), description: String(v.get("description") || ""), 
@@ -1168,6 +1417,15 @@
       if (pack?.format !== "learning-quest-content" || !Array.isArray(pack.modules)) { showMessage('Expected a learning-quest-content JSON object with a "modules" array.', "error"); return; }
       if (!window.confirm("Save the full content pack? Items omitted from the JSON may be deleted.")) return;
       const saved = await submitForm(content, "admin_save_track_content", { p_track: content.dataset.trackContentForm, p_pack: pack }, "Full track content saved.");
+      if (saved) await Promise.all([loadTracks(), loadOverview()]);
+    } else if (visibility) {
+      const values = new FormData(visibility);
+      const saved = await submitForm(
+        visibility,
+        "admin_set_track_visibility",
+        { p_track: visibility.dataset.trackVisibilityForm, p_visibility: String(values.get("visibility") || "") },
+        "Track visibility updated."
+      );
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
     }
   });
@@ -1242,11 +1500,27 @@
       if (!data.session) return;
       const access = await window.FollowTrackAccess.getCurrentAccess();
       if (access.is_active !== true || access.role !== "super_admin") return;
-      await loadOverview();
+      const summary = await loadOverview();
+      showPendingRegistrationDialog(summary);
     } catch (error) {
       showRpcError("Admin data could not be loaded", error);
     }
   }
 
+  document.querySelector("[data-dismiss-registration-dialog]")?.addEventListener("click", () => {
+    document.querySelector("[data-registration-dialog]")?.close();
+  });
+  document.querySelector("[data-review-registration-dialog]")?.addEventListener("click", () => {
+    document.querySelector("[data-registration-dialog]")?.close();
+    openSection("users");
+    document.querySelector("[data-registration-panel]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   void start();
+  window.setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    const activePanel = document.querySelector("[data-panel].is-active")?.dataset.panel;
+    if (activePanel === "users") void loadRegistrationRequests();
+    else void refreshRegistrationSummary().catch(error => console.warn("Registration count refresh failed:", error));
+  }, 60000);
 })();
