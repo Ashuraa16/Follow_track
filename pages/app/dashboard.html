@@ -9318,7 +9318,7 @@
       if (authUser) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && authUser) {
+      if (document.visibilityState === "visible" && (authUser || guestMode)) {
         void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
       }
     });
@@ -9326,6 +9326,31 @@
     $("importQuest").addEventListener("click", () => openBuilder("import"));
     $("trackHomeExport").addEventListener("click", () => $("export").click());
     $("returnToTrack").addEventListener("click", closeTrackHome);
+    $("guestBackupExport").addEventListener("click", async () => {
+      try {
+        const backup = await window.FollowTrackGuestStore.exportAll();
+        downloadJSON(backup, "follow-track-guest-backup-" + new Date().toISOString().slice(0, 10) + ".json");
+        toast("Guest backup exported. Store the file somewhere safe.");
+      } catch (error) {
+        toast(error?.message || "Could not export the guest backup.");
+      }
+    });
+    $("guestBackupImport").addEventListener("click", () => $("guestBackupFile").click());
+    $("guestBackupFile").addEventListener("change", async event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const backup = JSON.parse(await file.text());
+        const count = await window.FollowTrackGuestStore.importBackup(backup);
+        await refreshGuestTracks();
+        toast(count + " guest track backup" + (count === 1 ? "" : "s") + " restored. Only currently public tracks appear in the guest library.");
+      } catch (error) {
+        toast(error?.message || "Could not restore this guest backup.");
+      } finally {
+        event.target.value = "";
+      }
+    });
+
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       setSyncStatus("loading", "Loading from Supabase…");
