@@ -13,7 +13,8 @@ const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 function secretApiKey(): string {
   const isSecretKey = (value: unknown): value is string =>
     typeof value === "string"
-    && (value.startsWith("sb_secret_") || value.startsWith("eyJ"));
+    && (value.startsWith("sb_secret_")
+      || (value.startsWith("eyJ") && jwtRole(value) === "service_role"));
   const findSecretKey = (value: unknown): string => {
     if (isSecretKey(value)) return value;
     if (typeof value !== "object" || value === null) return "";
@@ -33,9 +34,15 @@ function secretApiKey(): string {
       // Fall through to legacy environment variables.
     }
   }
-  const direct = Deno.env.get("SUPABASE_SECRET_KEY");
-  if (direct) return direct;
-  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const explicitCandidates = [
+    Deno.env.get("SUPABASE_SECRET_KEY"),
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  ];
+  return explicitCandidates.find(value =>
+    typeof value === "string"
+    && (value.startsWith("sb_secret_")
+      || (value.startsWith("eyJ") && jwtRole(value) === "service_role"))
+  ) ?? "";
 }
 
 const serviceRoleKey = secretApiKey();
