@@ -726,7 +726,7 @@
       badges.className = "admin-record-badges";
       const visibility = document.createElement("span");
       visibility.className = "admin-role-pill";
-      visibility.textContent = "Admin assigned access";
+      visibility.textContent = track.visibility === "public" ? "Public · Guest visible" : "Private · Assigned only";
       const state = document.createElement("span");
       state.className = "admin-status-pill";
       state.dataset.status = track.archived_at ? "deactivated" : "active";
@@ -777,6 +777,24 @@
       editForm.append(createAdminButton("Save track details", "admin-button primary", "submit"));
       editGroup.append(editForm);
 
+      const visibilityGroup = createAdminGroup(
+        "Guest visibility",
+        "Only the Super Admin can publish or make a track private. Public tracks appear in the guest catalogue; private tracks require explicit user assignment."
+      );
+      const visibilityForm = document.createElement("form");
+      visibilityForm.className = "admin-form-grid";
+      visibilityForm.dataset.trackVisibilityForm = track.id;
+      visibilityForm.append(
+        createField("Visibility", "visibility", track.visibility || "private", {
+          options: [
+            ["Private · Assigned users only", "private"],
+            ["Public · Guest access", "public"]
+          ]
+        }),
+        createAdminButton("Save visibility", "admin-button primary", "submit")
+      );
+      visibilityGroup.append(visibilityForm);
+
       const contentGroup = createAdminGroup("Track content", "Load the complete content JSON before editing. Omitted items may be removed when saved.");
       const contentForm = document.createElement("form");
       contentForm.className = "admin-content-editor";
@@ -805,7 +823,7 @@
       remove.dataset.trackName = track.name || "";
       controls.append(archive, remove);
 
-      grid.append(editGroup, contentGroup);
+      grid.append(editGroup, visibilityGroup, contentGroup);
       details.append(grid, controls);
       card.append(header, meta, details);
       list.append(card);
@@ -1378,7 +1396,7 @@
   });
 
   document.querySelector("[data-tracks-table]").addEventListener("submit", async event => {
-    event.preventDefault(); const edit = event.target.closest("[data-track-edit-form]"), content = event.target.closest("[data-track-content-form]");
+    event.preventDefault(); const edit = event.target.closest("[data-track-edit-form]"), content = event.target.closest("[data-track-content-form]"), visibility = event.target.closest("[data-track-visibility-form]");
     if (edit) {
       const v = new FormData(edit), saved = await submitForm(edit, "admin_update_track", { p_track: edit.dataset.trackEditForm, p_changes: {
         name: String(v.get("name") || "").trim(), subtitle: String(v.get("subtitle") || ""), description: String(v.get("description") || ""), 
@@ -1389,6 +1407,15 @@
       if (pack?.format !== "learning-quest-content" || !Array.isArray(pack.modules)) { showMessage('Expected a learning-quest-content JSON object with a "modules" array.', "error"); return; }
       if (!window.confirm("Save the full content pack? Items omitted from the JSON may be deleted.")) return;
       const saved = await submitForm(content, "admin_save_track_content", { p_track: content.dataset.trackContentForm, p_pack: pack }, "Full track content saved.");
+      if (saved) await Promise.all([loadTracks(), loadOverview()]);
+    } else if (visibility) {
+      const values = new FormData(visibility);
+      const saved = await submitForm(
+        visibility,
+        "admin_set_track_visibility",
+        { p_track: visibility.dataset.trackVisibilityForm, p_visibility: String(values.get("visibility") || "") },
+        "Track visibility updated."
+      );
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
     }
   });
