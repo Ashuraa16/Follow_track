@@ -1497,4 +1497,10 @@
   }
 
   void start();
+  window.setInterval(() => {
+    if (document.visibilityState !== "visible") return;
+    const activePanel = document.querySelector("[data-panel].is-active")?.dataset.panel;
+    if (activePanel === "requests") void loadRegistrationRequests();
+    else void refreshRegistrationSummary().catch(error => console.warn("Registration count refresh failed:", error));
+  }, 60000);
 })();
