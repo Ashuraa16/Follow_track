@@ -8412,7 +8412,35 @@
         if (pendingProgressSnapshots.size) scheduleProgressSaveFlush();
       }
     }
+    async function saveGuestProgress() {
+      if (!guestMode || !activeTrackId || !window.FollowTrackGuestStore) return false;
+      const record = {
+        trackId: activeTrackId,
+        title: TRACK.name,
+        contentVersion: activeTrackContentVersion,
+        pack: contentPack(),
+        progress: JSON.parse(JSON.stringify(state)),
+        position: { module: activeModule, topic: recentTopic },
+        lastOpenedAt: new Date().toISOString()
+      };
+      setSyncStatus("saving", "Saving in this browser…");
+      guestSaveQueue = guestSaveQueue.catch(() => null).then(() =>
+        window.FollowTrackGuestStore.saveTrack(record)
+      );
+      try {
+        await guestSaveQueue;
+        setSyncStatus("saved", "Guest mode · Saved in this browser");
+        return true;
+      } catch (error) {
+        console.error("Could not save guest progress:", error);
+        setSyncStatus("error", error?.message || "Could not save in this browser");
+        toast(error?.message || "Could not save guest progress. Export a backup before continuing.");
+        return false;
+      }
+    }
+
     async function save() {
+      if (guestMode) return saveGuestProgress();
       if (!supabaseClient || !authUser) {
         setSyncStatus("error", "Not connected — sign in to sync");
         return false;
