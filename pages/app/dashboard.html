@@ -8621,8 +8621,8 @@
     }
     function openShareControls(trackId, trigger) {
       const trackRow = availableTracks.find(row => row.track_id === trackId);
-      if (!authUser || !trackRow || trackRow.role !== "owner") {
-        toast("Only the track owner can manage sharing.");
+      if (!authUser || localOnlyMode || !trackRow) {
+        toast(localOnlyMode ? "Sharing is available after your account is approved and this track is synced." : "This track is not available in your account.");
         return;
       }
       shareTrackId = trackId;
