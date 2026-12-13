@@ -347,7 +347,7 @@
         }
         if (data.session) await client.auth.signOut();
         form.reset();
-        showError("Account created successfully. Your account is now waiting for Super Admin approval. You will be notified here when access is approved. Return using this same browser to check your approval status.", true);
+        showError("Account created successfully. Your account is waiting for Super Admin approval. If email verification is requested, confirm your email too. This browser will show a notification when access is approved; return here using the same browser.", true);
         const avatarPreview = form.querySelector("[data-signup-avatar-preview]");
         if (avatarPreview) { avatarPreview.style.backgroundImage = ""; avatarPreview.textContent = "N"; }
         const avatarChoice = form.querySelector("[data-signup-avatar-button]");
