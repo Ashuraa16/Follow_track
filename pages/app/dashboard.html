@@ -8422,6 +8422,13 @@
         title: TRACK.name,
         contentVersion: activeTrackContentVersion,
         pack: contentPack(),
+        entityMap: {
+          modules: activeTrackModuleIds,
+          topics: activeTrackTopicIds,
+          questions: activeTrackQuestionIds,
+          tasks: activeTrackTaskIds,
+          rewards: (rewards || []).map(reward => reward.id)
+        },
         progress: JSON.parse(JSON.stringify(state)),
         position: { module: activeModule, topic: recentTopic },
         lastOpenedAt: new Date().toISOString()
@@ -8888,6 +8895,7 @@
       if (error) throw error;
       const saved = await store.getTrack(trackId);
       let pack = currentPack;
+      let entityMap = currentPack?.entityMap || null;
       let progress = null;
       let position = null;
       if (saved?.pack && saved?.progress) {
@@ -8895,6 +8903,7 @@
         const currentVersion = Number(currentPack?.contentVersion || publicRow?.track?.content_version || 0);
         if (savedVersion === currentVersion || savedVersion > 0) {
           pack = saved.pack;
+          entityMap = saved.entityMap || saved.pack.entityMap || entityMap;
           progress = saved.progress;
           position = saved.position || null;
           if (savedVersion !== currentVersion) {
@@ -8908,14 +8917,14 @@
       restoreTrackContent(pack);
       state = normalizeProgressState(progress, DATA);
       activeTrackContentVersion = Number(pack?.contentVersion || publicRow?.track?.content_version || 0);
-      activeTrackModuleIds = DATA.modules.map((_, index) => "guest-module-" + index);
-      activeTrackTopicIds = DATA.modules.flatMap((module, moduleIndex) =>
+      activeTrackModuleIds = Array.isArray(entityMap?.modules) ? entityMap.modules : DATA.modules.map((_, index) => "guest-module-" + index);
+      activeTrackTopicIds = Array.isArray(entityMap?.topics) ? entityMap.topics : DATA.modules.flatMap((module, moduleIndex) =>
         module.topics.map((_, topicIndex) => "guest-topic-" + moduleIndex + "-" + topicIndex)
       );
-      activeTrackQuestionIds = DATA.modules.flatMap((module, moduleIndex) =>
+      activeTrackQuestionIds = Array.isArray(entityMap?.questions) ? entityMap.questions : DATA.modules.flatMap((module, moduleIndex) =>
         module.questions.map((_, questionIndex) => "guest-question-" + moduleIndex + "-" + questionIndex)
       );
-      activeTrackTaskIds = DATA.modules.flatMap((module, moduleIndex) =>
+      activeTrackTaskIds = Array.isArray(entityMap?.tasks) ? entityMap.tasks : DATA.modules.flatMap((module, moduleIndex) =>
         module.tasks.map((_, taskIndex) => "guest-task-" + moduleIndex + "-" + taskIndex)
       );
       activeSessionId = null;
