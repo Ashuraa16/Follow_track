@@ -9910,6 +9910,7 @@
       clearAuthMessage();
     }
     async function startGuestSession(code) {
+      throw new Error("Guest track importing is temporarily paused while the dashboard is being fixed.");
       if (!/^[0-9A-Za-z]{8}$/.test(code || "")) throw new Error("This shared track link is invalid.");
       const { data, error } = await supabaseClient.rpc("get_shared_track_guest_pack", { p_code: code });
       if (error) throw error;
@@ -9995,7 +9996,12 @@
           } else {
             const params = new URLSearchParams(window.location.search);
             if (params.get("guest") === "1" && params.get("import")) {
-              try { await startGuestSession(params.get("import")); }
+              const guestImportCode = params.get("import");
+              if (/^[0-9A-Za-z]{8}$/.test(guestImportCode)) {
+                window.location.replace(`/pages/share.html?code=${encodeURIComponent(guestImportCode)}&import_paused=1`);
+                return;
+              }
+              try { await startGuestSession(guestImportCode); }
               catch (guestError) {
                 console.error("Guest track setup failed:", guestError);
                 setSyncStatus("error", "Guest track unavailable");
