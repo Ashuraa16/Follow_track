@@ -114,16 +114,25 @@
   }
 
   async function listTracks() {
+    const byId = new Map();
     try {
       const values = await runTransaction(TRACK_STORE, "readonly", store => store.getAll());
-      if (Array.isArray(values)) return values.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      if (Array.isArray(values)) values.forEach(value => {
+        if (value?.trackId) byId.set(value.trackId, value);
+      });
     } catch {
-      // Fall back to the small localStorage index.
+      // Merge the localStorage fallback below.
     }
-    return readFallbackIndex().map(id => {
-      try { return JSON.parse(localStorage.getItem("ft_guest_track_" + id) || "null"); }
-      catch { return null; }
-    }).filter(Boolean);
+    readFallbackIndex().forEach(id => {
+      if (byId.has(id)) return;
+      try {
+        const value = JSON.parse(localStorage.getItem("ft_guest_track_" + id) || "null");
+        if (value?.trackId) byId.set(value.trackId, value);
+      } catch {
+        // Ignore an unreadable fallback record; do not hide other tracks.
+      }
+    });
+    return [...byId.values()].sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   }
 
   async function deleteTrack(trackId) {
