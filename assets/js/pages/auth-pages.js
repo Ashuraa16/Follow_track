@@ -340,14 +340,16 @@
         });
         if (authError) throw authError;
         pendingAvatarDataUrl = null;
+        let approvalReminderSaved = true;
         try {
           localStorage.setItem(approvalReceiptKey, JSON.stringify({ token: approvalReceipt.token, createdAt: new Date().toISOString() }));
-        } catch (_) {
-          showError("Your account was created, but this browser could not save its approval reminder. Keep this browser available and check your email.", true);
-        }
-        if (data.session) await client.auth.signOut();
+        } catch (_) { approvalReminderSaved = false; }
+        if (data.session) { try { await client.auth.signOut(); } catch (_) {} }
         form.reset();
-        showError("Account created successfully. Your account is waiting for Super Admin approval. If email verification is requested, confirm your email too. This browser will show a notification when access is approved; return here using the same browser.", true);
+        showError(approvalReminderSaved
+          ? "Account created successfully. Your account is waiting for Super Admin approval. If email verification is requested, confirm your email too. This browser will show a notification when access is approved; return here using the same browser."
+          : "Account created, but this browser could not save the approval reminder. You can sign in later with your credentials to check access; if access is still pending, wait for Super Admin approval.",
+          true);
         const avatarPreview = form.querySelector("[data-signup-avatar-preview]");
         if (avatarPreview) { avatarPreview.style.backgroundImage = ""; avatarPreview.textContent = "N"; }
         const avatarChoice = form.querySelector("[data-signup-avatar-button]");
@@ -366,7 +368,7 @@
       if (/rate.?limit|too many/i.test(message) || authError?.status === 429) {
         showError("Sign-up emails are temporarily limited. Wait a few minutes, then try again.");
       } else
-      if (/invalid login credentials/i.test(message)) showError("Email or password is incorrect.");
+      if (/invalid login credentials/i.test(message)) showError("Email/username or password is incorrect.");
       else if (/awaiting administrator approval/i.test(message)) showError("Your account is awaiting Super Admin approval. You can use the local-only dashboard while you wait.");
       else if (/email not confirmed/i.test(message)) showError("Confirm your email before signing in.");
       else if (/already registered|user already exists/i.test(message)) showError("An account with this email already exists.");
