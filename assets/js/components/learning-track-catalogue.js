@@ -84,7 +84,6 @@
     const { data, error } = await client
       .from("learning_tracks")
       .select("id,name,subtitle,description,source,created_at")
-      .eq("visibility", "public")
       .is("archived_at", null)
       .order("created_at", { ascending: false })
       .limit(250);
@@ -100,11 +99,7 @@
   async function enroll(trackId) {
     if (!client) throw new Error("The track catalogue is unavailable. Refresh the page and try again.");
     if (!trackId) throw new Error("Choose a track first.");
-    const { data, error } = await client.rpc("enroll_public_track", {
-      p_track: trackId
-    });
-    if (error) throw error;
-    return data || trackId;
+    throw new Error("Only a Super Admin can grant access to a learning track. Submit a track for review instead.");
   }
 
   window.FollowTrackCatalogue = Object.freeze({ recommend, enroll });
