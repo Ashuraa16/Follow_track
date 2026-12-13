@@ -211,5 +211,5 @@
     }
   });
 
-  checkOnDeviceAvailability();
+  // Do not probe the experimental on-device speech service during page startup.
 })();
