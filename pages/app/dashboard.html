@@ -9419,17 +9419,33 @@
         if (result.error) throw result.error;
       }
 
-      activeTrackModuleIds = (modulesResult.data || []).map(row => row.id);
+      activeTrackModuleIds = (modulesResult.data || [])
+        .slice()
+        .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)))
+        .map(row => row.id);
       const orderRowsByModule = (rows) => {
         const rowsByModule = new Map(activeTrackModuleIds.map(moduleId => [moduleId, []]));
         (rows || []).forEach(row => {
           const moduleRows = rowsByModule.get(row.module_id);
           if (moduleRows) moduleRows.push(row);
         });
-        rowsByModule.forEach(moduleRows => moduleRows.sort((a, b) => a.position - b.position));
+        rowsByModule.forEach(moduleRows => moduleRows.sort((a, b) =>
+          a.position - b.position || String(a.id).localeCompare(String(b.id))
+        ));
         return activeTrackModuleIds.flatMap(moduleId => rowsByModule.get(moduleId) || []);
       };
-      activeTrackTopicIds = orderRowsByModule(topicsResult.data).map(row => row.id);
+      // The learning-quest content pack flattens a parent with children into
+      // its child topics. Keep progress IDs in the exact same visible order.
+      activeTrackTopicIds = activeTrackModuleIds.flatMap(moduleId => {
+        const moduleRows = (topicsResult.data || []).filter(row => row.module_id === moduleId);
+        const roots = moduleRows.filter(row => !row.parent_topic_id)
+          .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)));
+        return roots.flatMap(root => {
+          const children = moduleRows.filter(row => row.parent_topic_id === root.id)
+            .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)));
+          return children.length ? children.map(row => row.id) : [root.id];
+        });
+      });
       activeTrackQuestionIds = orderRowsByModule(questionsResult.data).map(row => row.id);
       activeTrackTaskIds = orderRowsByModule(tasksResult.data).map(row => row.id);
 
