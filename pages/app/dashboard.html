@@ -8514,7 +8514,7 @@
     }
     function syncShareHeader() {
       const activeTrack = availableTracks.find(row => row.track_id === activeTrackId);
-      const allowed = Boolean(activeTrack && activeTrack.role === "owner");
+      const allowed = Boolean(activeTrack && activeTrack.track_id);
       $("shareActiveTrack").hidden = !allowed;
       $("shareActiveChip").hidden = !allowed || !shareLinksByTrack.has(activeTrackId);
       $("shareActiveTrack").textContent = shareLinksByTrack.has(activeTrackId) ? "Manage sharing" : "Share progress";
@@ -8910,12 +8910,12 @@
             const name = String(track.name || "Learning track");
             const detail = String(track.subtitle || track.description || "A personal learning track");
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
-            const isOwner = row.role === "owner";
+            const canShare = Boolean(trackId);
             const removeAriaLabel = `Remove ${name} from your library`;
             const removeButton = "";
             const shareLink = shareLinksByTrack.get(trackId);
             const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
-            const shareButton = isOwner && trackId
+            const shareButton = canShare && trackId
               ? `<button class="btn subtle track-home-share" type="button" data-share-track="${esc(trackId)}">${shareLink ? "Manage sharing" : "Share progress"}</button>`
               : "";
             return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
