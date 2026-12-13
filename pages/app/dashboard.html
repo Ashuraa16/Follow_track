@@ -7924,7 +7924,7 @@
         rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : rewards
       };
       try {
-        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state, guest: guestMode, shareCode: guestTrackCode }));
+        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state, guest: guestMode, shareCode: guestTrackCode, globalStats: guestMode ? globalStats : undefined }));
         setSyncStatus("saved", "Saved in this browser only");
       } catch (error) {
         console.error("Local-only save failed:", error);
@@ -8022,7 +8022,7 @@
       if (!el || !label) return;
       el.classList.toggle("storage-warning", status === "error" || status === "offline");
       label.textContent = message;
-      el.title = status === "saved" ? "Your learning track and progress are saved in Supabase." : message;
+      el.title = status === "saved" ? (guestMode ? "Your learning track and progress are saved in this browser only." : "Your learning track and progress are saved in Supabase.") : message;
     }
     function legacyStorageGet(key) {
       try { return window.localStorage.getItem(key) } catch (e) { console.warn("Legacy browser data is unavailable:", e); return null }
@@ -9889,6 +9889,7 @@
       restoreTrackContent(data.pack);
       if (saved?.progress) state = normalizeProgressState(saved.progress, DATA);
       else state = normalizeProgressState(null, DATA);
+      if (saved?.globalStats) globalStats = { ...globalStats, ...saved.globalStats };
       activeTrackModuleIds = DATA.modules.map((_, index) => `guest-module-${index}`);
       activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => `guest-topic-${mi}-${ti}`));
       activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => `guest-question-${mi}-${i}`));
