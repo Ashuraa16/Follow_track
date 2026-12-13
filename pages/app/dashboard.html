@@ -7843,6 +7843,7 @@
   <script src="../../assets/js/core/route-guard.js"></script>
   <script src="../../assets/js/components/notifications.js"></script>
   <script src="../../assets/js/core/module-status.js?v=20261213"></script>
+  <script src="../../assets/js/core/guest-storage.js?v=20261213"></script>
   <script>
     let activeTrackId = null;
     let availableTracks = [];
@@ -7947,14 +7948,14 @@
       if (status === "loading") setBootStatus("Fetching your tracks and progress");
       else if (status === "saving") setBootStatus("Saving your latest progress");
       else if (status === "error") setBootStatus("We couldn’t connect — see the message below");
-      else if (status === "offline") setBootStatus("Sign in to open your learning space");
-      else if (!activeTrackId) setBootStatus("Choose a track or create your own");
+      else if (status === "offline") setBootStatus(guestMode ? "Guest mode · progress stays in this browser" : "Sign in to open your learning space");
+      else if (!activeTrackId) setBootStatus(guestMode ? "Choose a public track to start learning" : "Choose a track or create your own");
       else setBootStatus("Your track is ready");
       const el = document.getElementById("storageIndicator"), label = document.getElementById("storageIndicatorText");
       if (!el || !label) return;
       el.classList.toggle("storage-warning", status === "error" || status === "offline");
       label.textContent = message;
-      el.title = status === "saved" ? "Your learning track and progress are saved in Supabase." : message;
+      el.title = status === "saved" ? (guestMode ? "Your learning progress is saved in this browser." : "Your learning track and progress are saved in Supabase.") : message;
     }
     function legacyStorageGet(key) {
       try { return window.localStorage.getItem(key) } catch (e) { console.warn("Legacy browser data is unavailable:", e); return null }
@@ -8014,6 +8015,7 @@
         tasks: m.tasks || []
       })), coding: restoredTrack.coding || [], machine: restoredTrack.machine || [] };
       rewards = restoredTrack.rewards;
+      activeTrackContentVersion = Number(restoredTrack.contentVersion || 0);
       rebuildIndexes();
     }
     function clearActiveTrack() {
@@ -8815,6 +8817,125 @@
         first.focus();
       }
     }
+    async function refreshGuestTracks() {
+      if (!supabaseClient || !window.FollowTrackGuestStore) {
+        throw new Error("Guest mode needs the configured Supabase client and browser storage.");
+      }
+      const { data, error } = await supabaseClient.rpc("get_guest_public_tracks");
+      if (error) throw error;
+      const savedRecords = await window.FollowTrackGuestStore.listTracks();
+      const savedIds = new Set(savedRecords.map(record => record.trackId));
+      availableTracks = (Array.isArray(data) ? data : []).map(row => ({
+        track_id: row.track_id,
+        role: "guest",
+        archived_at: null,
+        local_progress: savedIds.has(row.track_id),
+        track: {
+          id: row.track_id,
+          name: row.name,
+          subtitle: row.subtitle,
+          description: row.description,
+          owner_display_name: row.owner_display_name,
+          content_version: row.content_version,
+          visibility: "public"
+        }
+      }));
+      renderTrackHome(availableTracks);
+      syncTrackActions();
+      return true;
+    }
+
+    async function loadGuestTrack(trackId) {
+      if (!guestMode || !trackId || !availableTracks.some(row => row.track_id === trackId)) return false;
+      const store = window.FollowTrackGuestStore;
+      const publicRow = availableTracks.find(row => row.track_id === trackId);
+      const { data: currentPack, error } = await supabaseClient.rpc("get_guest_public_track", {
+        p_track: trackId
+      });
+      if (error) throw error;
+      const saved = await store.getTrack(trackId);
+      let pack = currentPack;
+      let progress = null;
+      let position = null;
+      if (saved?.pack && saved?.progress) {
+        const savedVersion = Number(saved.contentVersion || 0);
+        const currentVersion = Number(currentPack?.contentVersion || publicRow?.track?.content_version || 0);
+        if (savedVersion === currentVersion || savedVersion > 0) {
+          pack = saved.pack;
+          progress = saved.progress;
+          position = saved.position || null;
+          if (savedVersion !== currentVersion) {
+            toast("This public track has been updated. Your saved version was opened to keep progress aligned.");
+          }
+        }
+      }
+
+      clearActiveTrack();
+      activeTrackId = trackId;
+      restoreTrackContent(pack);
+      state = normalizeProgressState(progress, DATA);
+      activeTrackContentVersion = Number(pack?.contentVersion || publicRow?.track?.content_version || 0);
+      activeTrackModuleIds = DATA.modules.map((_, index) => "guest-module-" + index);
+      activeTrackTopicIds = DATA.modules.flatMap((module, moduleIndex) =>
+        module.topics.map((_, topicIndex) => "guest-topic-" + moduleIndex + "-" + topicIndex)
+      );
+      activeTrackQuestionIds = DATA.modules.flatMap((module, moduleIndex) =>
+        module.questions.map((_, questionIndex) => "guest-question-" + moduleIndex + "-" + questionIndex)
+      );
+      activeTrackTaskIds = DATA.modules.flatMap((module, moduleIndex) =>
+        module.tasks.map((_, taskIndex) => "guest-task-" + moduleIndex + "-" + taskIndex)
+      );
+      activeSessionId = null;
+      activeModule = Number.isInteger(position?.module) ? position.module : -1;
+      recentTopic = Number.isInteger(position?.topic) ? position.topic : -1;
+      await store.setActiveTrackId(trackId);
+      setView("modules");
+      applyTrackBranding();
+      renderSession();
+      stats();
+      closeTrackHome();
+      setSyncStatus("saved", "Guest mode · Saved in this browser");
+      return true;
+    }
+
+    async function initializeGuestSession(message = "") {
+      if (guestBootstrapPromise) return guestBootstrapPromise;
+      guestBootstrapPromise = (async () => {
+        authLifecycle.generation += 1;
+        authLifecycle.userId = null;
+        authLifecycle.initPromise = null;
+        authLifecycle.retryAction = null;
+        resetUserScopedAppState();
+        guestMode = true;
+        setAuthLifecycleState("guest-ready");
+        $("authOverlay").hidden = true;
+        $("authStatusActions").hidden = true;
+        await window.FollowTrackGuestStore.requestPersistentStorage();
+        await refreshGuestTracks();
+        setSyncStatus("saved", "Guest mode · Progress saved in this browser");
+        const activeGuestTrack = await window.FollowTrackGuestStore.getActiveTrackId();
+        if (activeGuestTrack && availableTracks.some(row => row.track_id === activeGuestTrack)) {
+          await loadGuestTrack(activeGuestTrack);
+        } else {
+          openTrackHome();
+        }
+        if (message) toast(message + " You can continue in guest mode with public tracks.");
+      })().catch(error => {
+        console.error("Could not initialize guest mode:", error);
+        setAuthLifecycleState("recoverable-error");
+        showAuthStatusPanel({
+          status: "recoverable-error",
+          title: "Guest learning space is unavailable",
+          message: error?.message || "Could not load the public track catalogue. Check your connection and retry.",
+          retryAction: () => initializeGuestSession()
+        });
+        throw error;
+      }).finally(() => {
+        guestBootstrapPromise = null;
+      });
+      return guestBootstrapPromise;
+    }
+
     function renderTrackHome(rows = availableTracks) {
       const list = $("questLibraryList");
       if (!list) return;
@@ -9344,6 +9465,8 @@
         });
     }
     function resetUserScopedAppState() {
+      guestMode = false;
+      activeTrackContentVersion = 0;
       stopUserTracksRealtime();
       closeShareControls(false, true);
       authUser = null;
@@ -9482,6 +9605,7 @@
       }
 
       if (authUser?.id !== sessionUserId) resetUserScopedAppState();
+      guestMode = false;
       authLifecycle.userId = sessionUserId;
       const generation = ++authLifecycle.generation;
       showAuthStatusPanel({
