@@ -110,10 +110,54 @@ begin
     from public.rewards r
    where r.track_id = p_track and r.source = 'custom';
 
+  select jsonb_build_object(
+    'modules', coalesce((
+      select jsonb_agg(m.id order by m.position, m.created_at, m.id)
+        from public.track_modules m
+       where m.track_id = p_track
+    ), '[]'::jsonb),
+    'topics', coalesce((
+      select jsonb_agg(t.topic_id order by t.module_position, t.root_position, t.child_position)
+        from (
+          select m.position as module_position,
+                 root.position as root_position,
+                 coalesce(child.position, 0) as child_position,
+                 case when child.id is null then root.id else child.id end as topic_id
+            from public.track_topics root
+            join public.track_modules m
+              on m.id = root.module_id and m.track_id = p_track
+            left join public.track_topics child
+              on child.parent_topic_id = root.id
+             and child.track_id = p_track
+             and child.module_id = m.id
+           where root.track_id = p_track
+             and root.parent_topic_id is null
+        ) t
+    ), '[]'::jsonb),
+    'questions', coalesce((
+      select jsonb_agg(q.id order by m.position, q.position, q.id)
+        from public.interview_questions q
+        join public.track_modules m on m.id = q.module_id and m.track_id = p_track
+       where q.track_id = p_track
+    ), '[]'::jsonb),
+    'tasks', coalesce((
+      select jsonb_agg(pt.id order by m.position, pt.position, pt.id)
+        from public.practice_tasks pt
+        join public.track_modules m on m.id = pt.module_id and m.track_id = p_track
+       where pt.track_id = p_track
+    ), '[]'::jsonb),
+    'rewards', coalesce((
+      select jsonb_agg(r.id order by r.title, r.id)
+        from public.rewards r
+       where r.track_id = p_track and r.source = 'custom'
+    ), '[]'::jsonb)
+  ) into v_entity_map;
+
   return jsonb_build_object(
     'format', 'learning-quest-content',
     'schemaVersion', 1,
     'contentVersion', v_track.content_version,
+    'entityMap', v_entity_map,
     'track', jsonb_build_object(
       'ownerName', v_track.owner_display_name,
       'name', v_track.name,
