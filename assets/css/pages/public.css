@@ -62,3 +62,41 @@ button { cursor: pointer; }
   .hero h1 { letter-spacing: -2px; }
   .public-nav .public-home { display: none; }
 }
+
+
+.auth-form textarea {
+  width: 100%;
+  min-height: 86px;
+  resize: vertical;
+  border: 1px solid var(--ft-line);
+  border-radius: 10px;
+  background: #0c111b;
+  color: var(--ft-text);
+  padding: 10px 12px;
+  font: inherit;
+  line-height: 1.5;
+}
+.auth-form textarea:focus {
+  outline: 3px solid #8f7cf755;
+  outline-offset: 2px;
+}
+.auth-security-check {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ft-line);
+  border-radius: 12px;
+  background: #0c111b;
+}
+.auth-security-check > div { min-height: 65px; }
+.auth-security-check p {
+  margin: 0;
+  color: var(--ft-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .auth-card { padding: 20px; }
+  .auth-security-check { overflow: hidden; }
+}
