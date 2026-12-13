@@ -35,8 +35,20 @@
       throw new Error("The Follow Track Supabase client is unavailable.");
     }
 
-    const { data, error } = await client.rpc("import_track_from_share", { p_code: code });
-    if (error) throw error;
+    const { data, error } = await client.rpc("resolve_track_share_for_member", { p_code: code });
+    if (error) {
+      if (error.code === "42501" || /not assigned|does not have access/i.test(String(error.message || ""))) {
+        const denied = new Error("This track is not assigned to your account. Ask the Super Admin to grant access; a share code cannot grant access.");
+        denied.code = "42501";
+        throw denied;
+      }
+      if (error.code === "P0002") {
+        const invalid = new Error("This share link is invalid, inactive, or has been revoked.");
+        invalid.code = "P0002";
+        throw invalid;
+      }
+      throw error;
+    }
     if (typeof data !== "string" || !TRACK_ID_RE.test(data)) {
       throw new Error("The shared track could not be imported.");
     }
