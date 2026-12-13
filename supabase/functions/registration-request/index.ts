@@ -7,7 +7,8 @@ const corsAllowedHeaders =
 function getServiceKey(): string {
   const isSecret = (value: unknown): value is string =>
     typeof value === "string"
-    && (value.startsWith("sb_secret_") || value.startsWith("eyJ"));
+    && (value.startsWith("sb_secret_")
+      || (value.startsWith("eyJ") && jwtRole(value) === "service_role"));
 
   const findSecret = (value: unknown): string => {
     if (isSecret(value)) return value;
@@ -28,9 +29,11 @@ function getServiceKey(): string {
       // Continue to explicit server-side secret variables.
     }
   }
-  return Deno.env.get("SUPABASE_SECRET_KEY")
-    ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-    ?? "";
+  const explicitCandidates = [
+    Deno.env.get("SUPABASE_SECRET_KEY"),
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),
+  ];
+  return explicitCandidates.find(value => typeof value === "string" && isServiceKey(value)) ?? "";
 }
 
 const serviceKey = getServiceKey() || "";
