@@ -9448,7 +9448,7 @@
       activeTrackTopicIds = activeTrackModuleIds.flatMap(moduleId => {
         const moduleRows = (topicsResult.data || []).filter(row => row.module_id === moduleId);
         const roots = moduleRows.filter(row => !row.parent_topic_id)
-          .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)));
+          .sort((a, b) => a.position - b.position || String(a.created_at || "").localeCompare(String(b.created_at || "")) || String(a.id).localeCompare(String(b.id)));
         return roots.flatMap(root => {
           const children = moduleRows.filter(row => row.parent_topic_id === root.id)
             .sort((a, b) => a.position - b.position || String(a.id).localeCompare(String(b.id)));
