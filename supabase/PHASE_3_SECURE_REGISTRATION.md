@@ -17,6 +17,8 @@ No password is collected or stored. No Auth user/profile is created at submissio
 
 ## Required Supabase secrets and public setting
 
+Before production rollout, disable direct public signup in Supabase Authentication settings (Email provider: turn off **Allow new users to sign up**). The repository's `supabase/config.toml` also sets `[auth].enable_signup = false` for local/config-managed environments. Admin-issued invitations remain the only intended way to create a new Auth identity.
+
 Before enabling registration, configure these Edge Function secrets in the Supabase project:
 
 - \`TURNSTILE_SECRET_KEY\`: Cloudflare Turnstile server secret.
