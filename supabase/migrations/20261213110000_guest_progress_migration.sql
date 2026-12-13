@@ -396,13 +396,21 @@ begin
     end if;
     v_started_at := pg_catalog.to_timestamp((v_session->>'startedAt')::numeric / 1000.0);
     v_ended_at := pg_catalog.to_timestamp((v_session->>'endedAt')::numeric / 1000.0);
-    if v_started_at > pg_catalog.now()
+    if v_started_at < pg_catalog.now() - interval '90 days'
+       or v_started_at > pg_catalog.now()
        or v_ended_at < v_started_at
        or v_ended_at > pg_catalog.now() + interval '5 minutes'
        or v_ended_at - v_started_at > interval '7 days' then
       continue;
     end if;
-    v_duration_seconds := greatest(0, least(10800, floor((v_session->>'durationMs')::numeric / 1000)::integer));
+    v_duration_seconds := greatest(
+      0,
+      least(
+        10800,
+        floor((v_session->>'durationMs')::numeric / 1000)::integer,
+        extract(epoch from (v_ended_at - v_started_at))::integer
+      )
+    );
     v_configured_seconds := greatest(1800, least(10800, v_duration_seconds));
     v_topics_completed := greatest(0, least(1000, coalesce((v_session->>'topicsCompleted')::integer, 0)));
 
