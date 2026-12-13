@@ -9679,6 +9679,7 @@
         if (["ready", "authenticated-empty"].includes(authLifecycle.status)) return;
       }
 
+      if (guestMode) await guestSaveQueue.catch(() => null);
       if (authUser?.id !== sessionUserId) resetUserScopedAppState();
       guestMode = false;
       authLifecycle.userId = sessionUserId;
