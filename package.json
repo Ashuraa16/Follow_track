@@ -3,7 +3,7 @@
     "dev": "python -m http.server 5500",
     "test": "npm run test:unit && npm run test:syntax",
     "test:visual": "playwright test tests/visual",
-    "test:unit": "node --test tests/guest-storage.test.mjs",
+    "test:unit": "node --test tests/guest-storage.test.mjs tests/registration-security.test.mjs",
     "test:syntax": "node scripts/check-js-syntax.mjs",
     "test:e2e": "playwright test"
   },
