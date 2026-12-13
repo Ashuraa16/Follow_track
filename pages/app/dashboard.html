@@ -7421,7 +7421,10 @@
             <h2 id="trackHomeListTitle">Your library</h2>
             <p id="trackHomeCount">Loading your tracks…</p>
           </div>
-          <input class="track-home-search" id="trackHomeSearch" type="search" placeholder="Search your tracks…" aria-label="Search your tracks">
+          <div class="track-home-library-tools">
+            <button class="btn subtle" id="trackHomeRefresh" type="button">Refresh tracks</button>
+            <input class="track-home-search" id="trackHomeSearch" type="search" placeholder="Search your tracks…" aria-label="Search your tracks">
+          </div>
         </div>
         <div class="quest-library-list" id="questLibraryList" role="list" aria-label="Tracks in your library" aria-live="polite"></div>
         <div class="track-home-note" id="questLibraryNote" role="status">Your tracks and progress are saved to your account.</div>
@@ -9229,6 +9232,24 @@
     });
     window.addEventListener("resize", positionSharePanel, { passive: true });
     $("trackHomeSearch").addEventListener("input", () => renderTrackHome());
+    $("trackHomeRefresh").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const originalLabel = button.textContent;
+      button.textContent = "Refreshing…";
+      try {
+        const refreshed = await refreshAvailableTracks();
+        if (!refreshed) throw new Error("Your account session changed. Sign in again and retry.");
+        toast("Your track library is up to date");
+      } catch (error) {
+        console.error("Manual track library refresh failed:", error);
+        $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
+        toast("Could not refresh tracks. Try again.");
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    });
     window.addEventListener("focus", () => {
       if (authUser && !localOnlyMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
