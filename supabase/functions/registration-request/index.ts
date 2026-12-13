@@ -34,6 +34,24 @@ function getServiceKey(): string {
 }
 
 const serviceKey = getServiceKey();
+
+function jwtRole(key: string): string | null {
+  if (!key.startsWith("eyJ")) return null;
+  try {
+    const payload = key.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/");
+    if (!payload) return null;
+    const decoded = JSON.parse(atob(payload));
+    return typeof decoded.role === "string" ? decoded.role : null;
+  } catch {
+    return null;
+  }
+}
+
+function isServiceKey(key: string): boolean {
+  if (key.startsWith("sb_secret_")) return true;
+  return key.startsWith("eyJ") && jwtRole(key) === "service_role";
+}
+
 const serviceClient = createClient(supabaseUrl, serviceKey, {
   auth: { persistSession: false, autoRefreshToken: false },
   global: {
@@ -148,7 +166,7 @@ Deno.serve(async request => {
   }
 
   try {
-    if (!supabaseUrl || !serviceKey) {
+    if (!supabaseUrl || !isServiceKey(serviceKey)) {
       return jsonResponse({ error: "Registration service is not configured." }, 503, origin);
     }
 
