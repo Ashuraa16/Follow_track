@@ -96,7 +96,21 @@ declare
   v_started_at timestamptz;
   v_reset_at timestamptz;
 begin
-  if p_subject_hash is null or p_subject_hash !~ '^[a-f0-9]{64}
+  if p_subject_hash is null or p_subject_hash !~ '^[a-f0-9]{64}$'
+     or p_max_requests is null or p_max_requests < 1 or p_max_requests > 20
+     or p_window_seconds is null or p_window_seconds < 1 or p_window_seconds > 86400 then
+    raise exception using errcode = '22023', message = 'Invalid rate-limit parameters.';
+  end if;
+
+  -- Bounded cleanup keeps stale HMAC fingerprints from growing indefinitely.
+  delete from public.registration_request_rate_limits
+   where ctid in (
+     select ctid from public.registration_request_rate_limits
+      where updated_at < pg_catalog.now() - interval '7 days'
+      order by updated_at limit 100
+   );
+
+  insert into public.registration_request_rate_limits (
     subject_hash, window_started_at, request_count, updated_at
   )
   values (p_subject_hash, pg_catalog.now(), 1, pg_catalog.now())
