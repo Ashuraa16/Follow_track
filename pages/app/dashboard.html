@@ -9430,11 +9430,8 @@
       $("simpleGoal").value = $("trackCreateOutcome").value;
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
-      $("trackFlowCopyStatus").textContent = "Your prompt is ready. Copy it before moving to the next step.";
-      $("trackFlowResponse").value = "";
-      $("trackFlowValidation").textContent = "";
-      $("trackFlowValidation").className = "track-flow-validation";
-      $("trackFlowSubmit").hidden = true;
+      $("trackFlowCopyStatus").textContent = "Your prompt is ready. Copy it, generate the downloadable .followtrack file, then return here.";
+      $("trackFlowCopyStatus").classList.remove("is-copied");
       setTrackFlowStep(2);
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
