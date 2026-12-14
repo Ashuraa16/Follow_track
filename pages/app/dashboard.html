@@ -6899,6 +6899,21 @@
     @media (prefers-reduced-motion: reduce) { .builder-pane.active { animation: none; } }
   </style>
 
+<style id="track-builder-modal-redesign">
+.builder-overlay{padding:22px;background:rgba(3,7,18,.78);backdrop-filter:blur(12px);align-items:center}
+.builder-modal{width:min(680px,100%);max-height:min(90dvh,850px);overflow-y:auto;overscroll-behavior:contain;border:1px solid rgba(151,164,194,.18);border-radius:24px;background:linear-gradient(160deg,#151e30,#0e1625);box-shadow:0 32px 110px rgba(0,0,0,.58)}
+.builder-head{padding:25px 28px 20px;border-bottom:1px solid rgba(255,255,255,.07)}.builder-head h2{font-size:24px;color:#f5f6ff}.builder-head p{font-size:12px;line-height:1.55;color:#9ca9bf}
+.builder-close{width:40px;height:40px;border-radius:12px;background:#202b40}
+.builder-tabs{padding:12px 28px 0;gap:8px}.builder-tab{flex:1;min-height:43px;border:1px solid transparent;border-radius:11px 11px 0 0;font-size:12px}.builder-tab.active{color:#fff;background:rgba(137,120,255,.13);border-color:rgba(164,151,255,.25);box-shadow:none}
+.builder-body{padding:23px 28px 28px}.track-create-panel{display:grid;gap:20px}.track-create-kicker{color:#a99cff;font-size:10px;font-weight:800;letter-spacing:1.4px}
+.track-create-heading h3{margin:7px 0 6px;color:#f5f6ff;font-size:26px}.track-create-heading p{margin:0;color:#9ca9bf;font-size:13px;line-height:1.6}
+.track-create-form{display:grid;gap:17px}.track-field{display:grid;gap:8px;min-width:0}.track-field>span{color:#e7ebf5;font-size:12px;font-weight:750}.track-field>span i{margin-left:5px;color:#a99cff;font-size:10px;font-style:normal}
+.track-field textarea,.track-field select{width:100%;box-sizing:border-box;min-width:0;border:1px solid #34435c;border-radius:12px;background:#0b1422;color:#f1f4fb;padding:13px 14px;font:inherit;font-size:13px;outline:none}.track-field textarea{min-height:96px;resize:vertical}.track-field select{min-height:48px}.track-field textarea:focus,.track-field select:focus{border-color:#9485ff;box-shadow:0 0 0 3px rgba(148,133,255,.13)}.track-field small{color:#8392aa;font-size:11px}
+.track-create-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.track-create-footer{display:flex;align-items:center;justify-content:space-between;gap:16px}.track-create-footer p{margin:0;color:#9ba8bd;font-size:11px}.track-create-submit{min-height:47px;padding:0 20px;border-radius:12px;font-size:12px}.track-create-status{margin:0;color:#ffb7b7;font-size:12px}
+.simple-utilities{border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.025)}.simple-utilities>summary{padding:13px 15px;color:#c2cbe0;font-size:12px;font-weight:700;cursor:pointer}
+.import-drop{margin:0;padding:25px 20px;border:1px dashed #536481;border-radius:16px;background:rgba(12,22,38,.7)}.import-drop b{color:#eef1fa}.import-drop span{color:#92a0b6}.legacy-builder-controls{display:none!important}
+@media(max-width:640px){.builder-overlay{padding:0;align-items:flex-end}.builder-modal{width:100%;max-height:96dvh;border-radius:22px 22px 0 0}.builder-head{padding:19px 18px 15px}.builder-tabs{padding:10px 18px 0}.builder-body{padding:19px 17px calc(22px + env(safe-area-inset-bottom))}.track-create-grid{grid-template-columns:1fr}.track-create-footer{align-items:stretch;flex-direction:column}.track-create-submit{width:100%}}
+</style>
 </head>
 
 <body>
@@ -7856,149 +7871,27 @@
       </nav>
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
-          <section class="simple-create learning-guide-create">
-            <div class="simple-section-kicker">FOLLOW TRACK · LEARNING SETUP</div>
-            <h3>Tell me what you want to achieve.</h3>
-            <p>Chat naturally about a skill, career goal, job interview or exam. I’ll understand your starting point, search the published track library and recommend the closest matches before suggesting a custom track.</p>
-
-            <div class="learning-guide-chat" id="learningGuideChat">
-              <div class="learning-guide-topbar">
-                <div class="learning-guide-agent-brand">
-                  <span class="learning-guide-agent-avatar" aria-hidden="true">F</span>
-                  <span><b>Follow Track Guide</b><small><i></i> Ready to help you plan</small></span>
-                </div>
-                <span class="learning-guide-step-count" id="learningGuideStepCount">INSTANT GUIDE</span>
-              </div>
-
-              <div class="learning-guide-welcome" id="learningGuideWelcome">
-                <div class="learning-guide-welcome-icon" aria-hidden="true">✦</div>
-                <div class="learning-guide-welcome-copy">
-                  <span class="learning-guide-eyebrow">A SHORT, FOCUSED SETUP</span>
-                  <h4>What do you want to learn or become?</h4>
-                  <p>Share your goal in plain language. We’ll capture your current level and target outcome, then look for an existing track before creating anything new.</p>
-                  <div class="learning-guide-welcome-points">
-                    <span>Type or speak</span><span>Use your own words</span><span>Edit answers anytime</span>
-                  </div>
-                  <button class="builder-primary learning-guide-start learning-guide-quick-start" id="learningGuideStart" type="button">Start chatting <span aria-hidden="true">→</span></button>
-                  
-                </div>
-              </div>
-
-              <div class="learning-guide-session" id="learningGuideSession" hidden>
-                <div class="learning-guide-progress" aria-label="Conversation progress">
-                  <div class="learning-guide-progress-track"><span id="learningGuideProgressBar"></span></div>
-                  <span id="learningGuideProgressLabel">Question 1 of 5</span>
-                </div>
-
-                <div class="learning-guide-thread" id="learningGuideThread" aria-live="polite" aria-relevant="additions text"></div>
-
-                <form class="learning-guide-composer" id="learningGuideComposer">
-                  <label class="voice-sr-only" for="conversationAnswer">Your answer</label>
-                  <textarea id="conversationAnswer" rows="3" maxlength="5000"
-                    placeholder="Type your answer here… or tap the microphone to speak."
-                    autocomplete="off" required></textarea>
-                  <div class="learning-guide-composer-footer">
-                    <div class="learning-guide-input-tools">
-                      <button class="learning-goal-voice-button" id="learningGoalVoiceButton" type="button"
-                        aria-label="Start English voice typing" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                          <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
-                          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
-                        </svg>
-                        <span id="learningGoalVoiceButtonText">Speak</span>
-                      </button>
-                      <span class="learning-goal-voice-status" id="learningGoalVoiceStatus" role="status" aria-live="polite">English voice typing · Browser speech service</span>
-                    </div>
-                    <div class="learning-guide-send-tools">
-                      <button class="builder-secondary learning-guide-skip" id="learningGuideSkip" type="button" hidden>Skip</button>
-                      <button class="builder-secondary learning-guide-finish-now" id="learningGuideFinishNow" type="button" hidden>Finish brief</button>
-                      <button class="builder-primary learning-guide-send" id="learningGuideSend" type="submit">Send answer <span aria-hidden="true">↑</span></button>
-                    </div>
-                  </div>
-                  <div class="learning-guide-composer-hint">Press Ctrl + Enter to send. Enter creates a new line.</div>
-                </form>
-              </div>
-
-              <div class="learning-guide-complete" id="learningGuideComplete" hidden>
-                <div class="learning-guide-complete-mark" aria-hidden="true">✓</div>
-                <div><b>Your learning brief is ready.</b><p>We’ve checked the Follow Track catalogue first. Open a suitable match or create an editable custom starter track from your brief.</p></div>
-                <button class="builder-secondary learning-guide-restart" id="learningGuideRestart" type="button">Start over</button>
-              </div>
-            </div>
-
-            <div class="legacy-builder-controls" aria-hidden="true">
-              <input type="hidden" id="simpleTrackIdea">
-              <input type="hidden" id="simpleLevel">
-              <input type="hidden" id="simpleGoal">
-              <input type="hidden" id="simpleLearnerName">
-              <input type="hidden" id="simpleRewardPreference">
-              <input id="builderName"><input id="builderSubtitle"><input id="builderDescription">
-              <textarea id="builderJSON"></textarea>
-              <button id="checkContent" aria-label="Validate learning track content"></button><button id="downloadContent"
-                aria-label="Download validated learning track content"></button>
-              <button id="blankContent" aria-label="Start with a blank learning track"></button><button
-                id="loadCurrentContent" aria-label="Load the current learning track into the editor"></button>
-              <div id="validationSummary"></div>
-              <div id="validationChips"></div>
-              <div id="validationErrors"></div>
-            </div>
-
-            <section class="learning-guide-recommendations" id="learningGuideRecommendations" hidden aria-live="polite"></section>
-
-            <div class="conversation-prompt-actions" id="conversationPromptActions" hidden>
-              <div class="prompt-action">
-                <div class="prompt-action-head">
-                  <div><b>Need a more detailed custom curriculum?</b><span>Copy this prompt into an AI assistant you already use, then import the completed .learningquest or .json track file here. Follow Track will check its shared library first. If nothing fits, use this prompt with any AI assistant you already have access to.</span></div>
-                  <span class="prompt-live-pill" id="promptLivePill">Up to date</span>
-                </div>
-                <button class="builder-primary simple-copy" id="copySimplePrompt" type="button"><span
-                    class="copy-button-icon" id="copyButtonIcon">⧉</span><span id="copyButtonText">Copy
-                    custom brief</span></button>
-                <span class="copy-status" id="copyStatus" role="status" aria-live="polite">Ready to copy</span>
-              </div>
-              <details class="learning-guide-prompt-preview" id="learningGuidePromptPreview">
-                <summary>Preview the generated prompt</summary>
-                <textarea id="learningGuidePromptPreviewText" rows="9" readonly aria-label="Generated ChatGPT prompt preview"></textarea>
-              </details>
-              <div class="prompt-next">
-                <div class="prompt-next-title">CUSTOM TRACK WORKFLOW</div>
-                <div class="prompt-steps">
-                  <div><i>1</i><span>Copy the generated prompt and paste it into ChatGPT, Copilot or any LLM</span></div>
-                  <div><i>2</i><span>Ask it to create and download a .followtrack or .json file</span></div>
-                  <div><i>3</i><span>Open Import a file, choose the downloaded file, and review validation</span></div>
-                </div>
-              </div>
-            </div>
-          </section>
-          <details class="simple-utilities"><summary>Need a backup or a reusable file?</summary>
-          <div class="simple-save-row">
-            <div><b>Download this learning track</b>
-              <p>Save your syllabus, topics, questions and practical tasks as a reusable file.</p>
-            </div>
-            <button class="builder-secondary" id="simpleDownloadTrack">↓ Save track file</button>
-          </div>
-          <div class="simple-save-row">
-            <div><b>Back up my progress</b>
-              <p>Save completed topics, practice history and study sessions separately.</p>
-            </div>
-            <button class="builder-secondary" id="downloadProgress">↓ Back up progress</button>
-          </div>
-          <p class="simple-footnote">Your track and progress are already saved to your account. These downloads are optional backups.</p>
-          </details>
-
-          <div class="legacy-builder-controls" aria-hidden="true">
-            <input id="builderName"><input id="builderSubtitle"><input id="builderDescription">
-            <textarea id="builderJSON"></textarea>
-            <button id="checkContent" aria-label="Validate learning track content"></button><button id="downloadContent"
-              aria-label="Download validated learning track content"></button>
-            <button id="blankContent" aria-label="Start with a blank learning track"></button><button
-              id="loadCurrentContent" aria-label="Load the current learning track into the editor"></button>
-            <div id="validationSummary"></div>
-            <div id="validationChips"></div>
-            <div id="validationErrors"></div>
-          </div>
-        </div>
-        <div class="builder-pane" id="builderImport">
+<section class="track-create-panel">
+<div class="track-create-heading"><span class="track-create-kicker">YOUR NEXT LEARNING CHAPTER</span><h3>What do you want to learn?</h3><p>Tell us your goal. We’ll create a starter track you can edit anytime.</p></div>
+<form id="trackCreateForm" class="track-create-form">
+<label class="track-field" for="trackCreateGoal"><span>Learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="240" required placeholder="e.g. Become a job-ready frontend developer, learn Python, or prepare for an interview"></textarea><small>A skill, career goal, exam or project all work.</small></label>
+<div class="track-create-grid">
+<label class="track-field" for="trackCreateLevel"><span>Current level</span><select id="trackCreateLevel"><option value="Beginner">Beginner — starting fresh</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — want to go deeper</option></select></label>
+<label class="track-field" for="trackCreateOutcome"><span>Main outcome</span><select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn a skill deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
+</div>
+<div class="track-create-footer"><p>✦ Rename, edit and expand your track whenever you like.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Create my track →</button></div><p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
+</form></section>
+<details class="simple-utilities"><summary>Backup and file options</summary>
+<div class="simple-save-row"><div><b>Download this learning track</b><p>Save the syllabus and learning content as a reusable file.</p></div><button class="builder-secondary" id="simpleDownloadTrack" type="button">↓ Save track file</button></div>
+<div class="simple-save-row"><div><b>Back up my progress</b><p>Save completed topics and study history separately.</p></div><button class="builder-secondary" id="downloadProgress" type="button">↓ Back up progress</button></div></details>
+<div class="legacy-builder-controls" aria-hidden="true">
+<input type="hidden" id="simpleTrackIdea"><input type="hidden" id="simpleLevel"><input type="hidden" id="simpleGoal"><input type="hidden" id="simpleLearnerName"><input type="hidden" id="simpleRewardPreference">
+<input id="builderName"><input id="builderSubtitle"><input id="builderDescription"><textarea id="builderJSON"></textarea>
+<button id="checkContent" type="button"></button><button id="downloadContent" type="button"></button><button id="blankContent" type="button"></button><button id="loadCurrentContent" type="button"></button>
+<div id="validationSummary"></div><div id="validationChips"></div><div id="validationErrors"></div>
+<button id="copySimplePrompt" type="button"></button><span id="copyButtonIcon"></span><span id="copyButtonText"></span><span id="copyStatus"></span><span id="promptLivePill"></span><textarea id="learningGuidePromptPreviewText"></textarea>
+</div></div>
+<div class="builder-pane" id="builderImport">
           <div class="local-data-note" role="note"><span class="local-data-note-icon">ⓘ</span>
             <div><b>Your account data stays synced with Follow Track</b>
               <p>Importing a track adds it to your signed-in library. It does not replace your existing tracks or erase their progress. Use a progress backup only when you intentionally want to restore a separate progress snapshot.</p>
@@ -9285,7 +9178,7 @@
         return;
       }
       openBuilder("build");
-      requestAnimationFrame(() => $("learningGuideStart")?.click());
+      requestAnimationFrame(() => $("trackCreateGoal")?.focus());
     }
 
     function titleFromLearningGoal(goal) {
@@ -9418,6 +9311,21 @@
       }
     });
 
+    $("trackCreateForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const goal = $("trackCreateGoal").value.trim();
+      if (!goal) { $("trackCreateGoal").focus(); return; }
+      const button = $("trackCreateSubmit"), status = $("trackCreateStatus");
+      button.disabled = true; button.textContent = "Creating your track…";
+      status.textContent = "Preparing your starter track…";
+      try {
+        await createCustomDraftFromBrief({ goal, level: $("trackCreateLevel").value, mainGoal: $("trackCreateOutcome").value });
+      } catch (error) {
+        console.error("Track creation failed:", error);
+        status.textContent = error?.message || "Could not create the track. Please try again.";
+        button.disabled = false; button.textContent = "Create my track →";
+      }
+    });
     $("questLibraryList").addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
       if (shareButton) {
@@ -12085,11 +11993,11 @@
       document.querySelectorAll(".builder-tab").forEach(b => b.classList.toggle("active", b.dataset.builderTab === tab));
       $("builderBuild").classList.toggle("active", tab === "build");
       $("builderImport").classList.toggle("active", tab === "import");
-      $("builderTitle").textContent = tab === "import" ? "Import a learning track" : "Create a learning track";
+      $("builderTitle").textContent = tab === "import" ? "Import a track" : "Create a track";
       const description = document.querySelector(".builder-head p");
       if (description) description.textContent = tab === "import"
-        ? "Choose a file, review the track details, then confirm. Your existing tracks and progress stay unchanged."
-        : "Tell us what you want to learn. Follow Track will help shape a plan and check for an existing match first.";
+        ? "Add a track file from your device. We’ll validate it before adding it to your library."
+        : "A few details are all we need to create your starter learning track.";
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
