@@ -1861,8 +1861,8 @@ async function goImport(mode){
     }
     if(data.session){
       document.getElementById('imp-body').innerHTML=`<div class="imh">${I('imp')}</div><h2 id="imp-t">Importing track…</h2><p class="imp-sub" role="status">Saving this track to your library.</p>`;
-      await importer.importTrack(SHARE_CODE);
-      document.getElementById('imp-body').innerHTML=`<div class="imh ok">${I('check')}</div><h2 id="imp-t">Track imported</h2><p class="imp-sub">It’s in your library with fresh progress, ready for you to start.</p><button class="cta big" data-imp-dashboard>Open my dashboard</button>`;
+      const importedTrackId = await importer.importTrack(SHARE_CODE);
+      document.getElementById('imp-body').innerHTML=`<div class="imh ok">${I('check')}</div><h2 id="imp-t">Track imported</h2><p class="imp-sub">It’s in your library with fresh progress, ready for you to start.</p><button class="cta big" data-imp-dashboard data-imported-track="${esc(importedTrackId)}">Open my dashboard</button>`;
       document.querySelector('#imp [data-imp-dashboard]').focus({preventScroll:true});
       return;
     }
@@ -1875,7 +1875,7 @@ async function goImport(mode){
 document.addEventListener('click',e=>{
   if(e.target.closest('[data-import]'))return openImport();
   const g=e.target.closest('[data-imp-go]');if(g)return goImport(g.dataset.impGo);
-  if(e.target.closest('[data-imp-dashboard]')){location.href=SHARE_CONFIG.journeyUrl;return}
+  const dashboardButton=e.target.closest('[data-imp-dashboard]');if(dashboardButton){const trackId=dashboardButton.dataset.importedTrack;if(!trackId){showImportError(new Error('The imported track ID is missing.'));return}const destination=new URL(SHARE_CONFIG.journeyUrl,location.origin);destination.searchParams.set('track',trackId);location.href=destination.pathname+destination.search;return}
   if(e.target.closest('[data-imp-close]')||e.target.id==='imp')return closeImport();
   if(e.target.closest('.dock-x')){ss.set('ft_dock_x','1');updateDock()}
 });
