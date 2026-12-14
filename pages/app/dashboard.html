@@ -4725,6 +4725,29 @@
       margin-bottom: 6px
     }
 
+    .track-flow-confirm-panel {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid #34445c;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #141e2d, #101824)
+    }
+    .track-flow-question {
+      margin: 0 0 12px;
+      color: #edf2fa;
+      font: 750 13px Manrope, sans-serif
+    }
+    .track-flow-confirm-panel .track-flow-actions {
+      margin: 0;
+      flex-wrap: wrap
+    }
+    .track-flow-status {
+      margin: 12px 0 0;
+      color: #9aa9bd;
+      font-size: 11px;
+      line-height: 1.55
+    }
+    .track-flow-status.is-copied { color: #72d9b1 }
     .import-paste-details {
       margin: 0 0 14px 34px
     }
@@ -7956,10 +7979,16 @@
 </form>
 <section class="track-flow-card" id="trackFlowStep2" hidden>
 <div class="track-flow-card-head"><span>STEP 02</span><b>Generate your curriculum with AI</b><span class="track-flow-saved">GOAL SAVED</span></div>
-<p class="track-flow-help">Copy this prompt and paste it into ChatGPT or your preferred AI assistant. Ask it to generate the downloadable <b>.followtrack</b> file. When the file is saved on your device, come back here.</p>
+<p class="track-flow-help">Copy the prompt, open ChatGPT or your preferred AI assistant, and ask it to create your downloadable <b>.followtrack</b> file. Return here after the file has downloaded. You do not need to paste JSON into Follow Track.</p>
 <div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy AI prompt ↗</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
-<p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Have you downloaded the generated track file?</p>
-<div class="track-flow-actions track-flow-confirm"><button class="builder-primary" id="trackFlowOpenImport" type="button">Yes, file downloaded — continue →</button></div>
+<div class="track-flow-confirm-panel">
+  <p class="track-flow-question">Have you downloaded the track file?</p>
+  <div class="track-flow-actions">
+    <button class="builder-primary" id="trackFlowOpenImport" type="button">Yes, file downloaded — continue →</button>
+    <button class="builder-secondary" id="trackFlowNeedHelp" type="button">No, I faced an issue</button>
+  </div>
+  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">After downloading the file, choose Yes to open the Import a track tab. If something went wrong, choose No for a recovery prompt.</p>
+</div>
 </section>
 <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </section>
@@ -7992,7 +8021,7 @@
             <input type="file" id="builderFile" accept=".followtrack,.learningquest,.learningtrack,.json,application/json" hidden>
           </div>
           <div class="selected-file" id="selectedImportFile" hidden></div>
-          <details class="import-paste-details">
+          <details class="import-paste-details" hidden aria-hidden="true">
             <summary>Advanced: paste file contents manually</summary>
             <textarea id="importJSON" spellcheck="false"
               placeholder="Paste the contents of a Follow Track export here…"></textarea>
@@ -9416,7 +9445,8 @@
         item?.classList.toggle("is-done", n < step);
       });
       $("trackFlowStep2").hidden = step < 2;
-      if (step === 2) $("trackFlowStep2").scrollIntoView({behavior:"smooth",block:"nearest"});
+      // Keep the user's scroll position stable; revealing Step 2 must not jump
+      // the page down toward legacy JSON/paste controls.
     }
     $("trackCreateForm").addEventListener("submit", event => {
       event.preventDefault();
@@ -9427,9 +9457,8 @@
       $("simpleGoal").value = $("trackCreateOutcome").value;
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
-      $("trackFlowCopyStatus").textContent = "Your prompt is ready. Copy it, generate the downloadable .followtrack file, then return here.";
+      $("trackFlowCopyStatus").textContent = "Copy the prompt and generate your downloadable .followtrack file. Return here when it is saved.";
       $("trackFlowCopyStatus").classList.remove("is-copied");
-      $("trackFlowCopyStatus").textContent = "Have you downloaded the generated track file?";
       setTrackFlowStep(2);
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
@@ -9452,9 +9481,8 @@
           helper.remove();
           if (!copied) throw new Error("Clipboard access was blocked by the browser.");
         }
-        $("trackFlowCopyStatus").textContent = "Prompt copied. Generate and download the .followtrack file. When it’s saved, click “Yes, file downloaded — continue”.";
+        $("trackFlowCopyStatus").textContent = "Prompt copied. Paste it into your AI assistant, download the generated .followtrack file, then return here and choose Yes.";
         $("trackFlowCopyStatus").classList.add("is-copied");
-        setTrackFlowStep(2);
       } catch (error) {
         $("trackFlowCopyStatus").textContent = "The browser blocked automatic copying. Allow clipboard access and try again.";
         $("trackFlowCopyStatus").classList.remove("is-copied");
@@ -9464,7 +9492,48 @@
       }
     });
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
-    $("trackFlowOpenImport").addEventListener("click", () => openBuilder("import"));
+    $("trackFlowOpenImport").addEventListener("click", () => {
+      // The user confirms the file exists; now switch directly to the existing
+      // Import a track tab and focus the upload control.
+      openBuilder("import");
+      requestAnimationFrame(() => $("chooseImportFile")?.focus());
+    });
+    $("trackFlowNeedHelp").addEventListener("click", async () => {
+      const button = $("trackFlowNeedHelp");
+      const recoveryPrompt = aiPromptText() + `
+
+RECOVERY / FILE-GENERATION ISSUE
+The learner attempted to generate the Follow Track file but could not complete the download or the result was not importable.
+Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
+Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the exact Follow Track import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
+IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
+      button.disabled = true;
+      button.textContent = "Preparing recovery prompt…";
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(recoveryPrompt);
+        } else {
+          const helper = document.createElement("textarea");
+          helper.value = recoveryPrompt;
+          helper.setAttribute("readonly", "");
+          helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+          document.body.appendChild(helper);
+          helper.select();
+          helper.setSelectionRange(0, helper.value.length);
+          const copied = document.execCommand("copy");
+          helper.remove();
+          if (!copied) throw new Error("Clipboard access was blocked by the browser.");
+        }
+        $("trackFlowCopyStatus").textContent = "Recovery prompt copied. Paste it into the same AI conversation. It will inspect the previous result, help resolve the issue and regenerate a valid downloadable .followtrack file. Return here and choose Yes when the file is ready.";
+        $("trackFlowCopyStatus").classList.add("is-copied");
+      } catch (error) {
+        $("trackFlowCopyStatus").textContent = "The browser blocked copying. Allow clipboard access and try again.";
+        $("trackFlowCopyStatus").classList.remove("is-copied");
+      } finally {
+        button.disabled = false;
+        button.textContent = "No, I faced an issue";
+      }
+    });
     $("questLibraryList").addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
       if (shareButton) {
