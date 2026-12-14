@@ -151,7 +151,7 @@
 
     .more-menu {
       position: fixed;
-      top: 112px;
+      top: 88px;
       right: 14px;
       width: min(260px, calc(100vw - 28px));
       max-height: calc(100vh - 78px);
@@ -6678,6 +6678,80 @@
 .shell.guest-mode #authNavButton,.shell.guest-mode #signOut,.shell.guest-mode #profileAvatar,.shell.guest-mode #hamburger,.shell.guest-mode #shareActiveTrack,.shell.guest-mode #shareControls,.shell.guest-mode #trackHomePage,.shell.guest-mode #authOverlay,.shell.guest-mode #authStatusActions,.shell.guest-mode .profile-menu,.shell.guest-mode .more-menu,.shell.guest-mode [data-account-action],.shell.guest-mode a[href*="/pages/auth/"]{display:none!important}
 .shell.guest-mode #profileAvatar,.shell.guest-mode #authNavButton,.shell.guest-mode #signOut{pointer-events:none!important}
 </style>
+<style id="navigation-ux-system">
+/* Navigation hierarchy: persistent workspace navigation + one compact action menu. */
+.top { gap:16px; }
+.top-right { min-width:0; gap:10px; }
+.top-right > #editTrack,
+.top-right > #export,
+.top-right > #import,
+.top-right > #reset,
+.top-right > #duplicateTrack,
+.top-right > #removeTrack { display:none !important; }
+.hamburger-wrap { position:relative; z-index:310; flex:0 0 auto; }
+.hamburger {
+  width:42px; height:42px; border:1px solid var(--line); border-radius:12px;
+  display:grid; place-items:center; background:#121a29; color:var(--text);
+  font-size:0; position:relative; transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.hamburger::before { content:""; width:17px; height:12px; border-top:2px solid currentColor; border-bottom:2px solid currentColor; }
+.hamburger::after { content:""; position:absolute; width:17px; height:2px; background:currentColor; }
+.hamburger[aria-expanded="true"]::before { width:17px; height:2px; border:0; transform:translateY(1px) rotate(45deg); }
+.hamburger[aria-expanded="true"]::after { transform:rotate(-45deg); }
+.hamburger:hover,.hamburger[aria-expanded="true"] { border-color:#9b8aff; background:#201d35; box-shadow:0 0 0 3px #9b8aff18; }
+.hamburger:focus-visible { outline:2px solid #a99aff; outline-offset:3px; }
+.more-menu {
+  position:fixed; top:calc(var(--nav-menu-top, 88px)); right:clamp(12px,2vw,28px);
+  width:min(340px,calc(100vw - 24px)); max-height:calc(100dvh - var(--nav-menu-top, 88px) - 16px);
+  overflow-y:auto; overscroll-behavior:contain; z-index:320; padding:12px;
+  border:1px solid #354158; border-radius:16px; background:rgba(13,19,30,.985);
+  box-shadow:0 22px 65px #0009; backdrop-filter:blur(18px);
+}
+.more-menu-label { padding:8px 10px 6px; color:#8997ad; font-size:9px; font-weight:800; letter-spacing:1.35px; text-transform:uppercase; }
+.more-menu-section + .more-menu-section { margin-top:10px; padding-top:9px; border-top:1px solid #ffffff12; }
+.more-menu-section > .more-menu-label { padding-top:3px; }
+.more-menu button { min-height:42px; padding:9px 11px; border-radius:10px; font-size:12px; }
+.more-menu button:hover { background:#9b8aff18; color:#f4f1ff; }
+.more-menu button:focus-visible { outline:2px solid #a99aff; outline-offset:1px; }
+.more-menu .more-icon { width:20px; flex:0 0 20px; text-align:center; color:#b7aaff; }
+.more-menu.no-active-track #signedInNavigation { display:none; }
+.more-menu #guestAuthActions { display:grid; gap:3px; }
+.more-menu #signedInNavigation .more-menu-nav { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+.more-menu #signedInAccountActions .more-menu-actions { display:grid; grid-template-columns:1fr 1fr; gap:3px; }
+.more-menu #signedInAccountActions [data-more-action="removeTrack"],
+.more-menu #signedInAccountActions [data-more-action="reset"] { color:#e8aab2; }
+.more-menu #moreSignOut { border-top:1px solid #ffffff12; margin-top:8px; padding-top:10px; border-radius:0; }
+@media (min-width: 901px) {
+  .top { margin-bottom:22px; }
+  .top-right > #trackSwitcher { max-width:220px; }
+  .main-grid { grid-template-columns:minmax(205px,230px) minmax(0,1fr); gap:20px; }
+  .side { top:78px; }
+}
+@media (max-width: 900px) {
+  .top { position:sticky; top:0; margin:0 -4px 18px; padding:7px 4px; height:auto; min-height:56px; }
+  .shell { padding-top:12px; }
+  .top-right { gap:8px; }
+  .top-right > #storageIndicator, .top-right > #trackSwitcher { display:none !important; }
+  .main-grid { grid-template-columns:minmax(0,1fr); }
+  .side { position:static; }
+}
+@media (max-width: 600px) {
+  .shell { padding-left:12px; padding-right:12px; }
+  .brand { min-width:0; gap:9px; }
+  .brand-name { max-width:42vw; font-size:11px; }
+  .brand-sub { max-width:42vw; font-size:8px; }
+  .mark { width:34px; height:34px; flex:0 0 34px; }
+  .top-right { flex:0 0 auto; }
+  .avatar { width:34px; height:34px; }
+  .more-menu { right:10px; width:min(360px,calc(100vw - 20px)); padding:10px; border-radius:14px; }
+  .more-menu #signedInNavigation .more-menu-nav,
+  .more-menu #signedInAccountActions .more-menu-actions { grid-template-columns:1fr; }
+  .more-menu button { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .hamburger,.more-menu,.more-menu * { transition:none !important; animation:none !important; }
+}
+</style>
 </head>
 
 <body>
@@ -7373,7 +7447,7 @@
               <button type="button" role="menuitem" data-more-action="questLibrary"><span class="more-icon">▤</span>My tracks</button>
             </div>
             <div class="more-menu-section" id="signedInNavigation">
-              <div class="more-menu-label">Navigate</div>
+              <div class="more-menu-label">Learning</div>
               <div class="more-menu-nav">
               <button type="button" role="menuitem" data-view="modules"><span class="more-icon">▦</span>Syllabus</button>
               <button type="button" role="menuitem" data-view="coding"><span class="more-icon">⌘</span>Coding practice</button>
@@ -7385,7 +7459,7 @@
               </div>
             </div>
             <div class="more-menu-section" id="signedInAccountActions">
-              <div class="more-menu-label">Account and track</div>
+              <div class="more-menu-label">Track tools and account</div>
               <div class="more-menu-actions">
               <button type="button" role="menuitem" data-more-action="editTrack" id="moreEditTrack"><span class="more-icon">✎</span>Edit track</button>
               <button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Save track file</button>
