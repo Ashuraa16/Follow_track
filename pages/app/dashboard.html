@@ -1447,19 +1447,25 @@
 
     .toast {
       position: fixed;
-      bottom: 22px;
+      bottom: 28px;
       left: 50%;
       transform: translate(-50%, 20px);
       opacity: 0;
       pointer-events: none;
-      z-index: 30;
-      padding: 10px 15px;
-      border-radius: 10px;
-      background: #1a2b3d;
-      border: 1px solid #72d9b166;
+      z-index: 10060;
+      width: min( calc(100vw - 32px), 560px );
+      box-sizing: border-box;
+      padding: 16px 22px;
+      border-radius: 14px;
+      background: #17283a;
+      border: 1px solid #72d9b188;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, .38);
       color: #eaf4f2;
-      font-size: 10px;
-      transition: .25s
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.55;
+      text-align: center;
+      transition: opacity .25s ease, transform .25s ease
     }
 
     .toast.show {
@@ -9411,7 +9417,7 @@
       if (error) throw error;
       closeBuilder();
       await refreshAvailableTracks();
-      toast("Track submitted for Super Admin review. It will appear in My Tracks after access is assigned.");
+      toast("Your track has been submitted successfully and is now waiting for Super Admin approval. You will see it in My Tracks once access is assigned.", 9000);
       openTrackHome();
       return trackId;
     }
@@ -11395,7 +11401,14 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (active && !focusTimerInterval) focusTimerInterval = setInterval(updateFocusTimer, 1000);
       if (!active && focusTimerInterval) { clearInterval(focusTimerInterval); focusTimerInterval = null; }
     }
-    function toast(s) { let t = $("toast"); t.textContent = s; t.classList.add("show"); clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2100) }
+    function toast(s, duration = 5000) {
+      const t = $("toast");
+      if (!t || !s) return;
+      t.textContent = s;
+      t.classList.add("show");
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => t.classList.remove("show"), Math.max(1000, duration));
+    }
     function stats(moduleProgress = moduleProgressData()) {
       const progress = progressTotals(moduleProgress);
       const n = progress.completedTopics, p = progress.totalTopics ? Math.round(n / progress.totalTopics * 100) : 0;
