@@ -6836,6 +6836,69 @@
 .shell.track-home-active #signedInAccountActions .more-menu-label { display:none; }
 .shell.track-home-active #signedInAccountActions { margin-top:10px; padding-top:9px; }
 </style>
+
+  <style id="track-creation-ux-refresh">
+    /* One clear action per screen; advanced file utilities stay out of the primary path. */
+    .track-home-hero { gap: 22px; padding: clamp(22px, 3vw, 34px); }
+    .track-home-intro { min-width: 0; }
+    .track-home-hero-actions { gap: 10px; }
+    .track-home-hero-actions #createQuest { min-height: 46px; padding: 0 22px; font-size: 13px; }
+    .track-home-hero-actions #importQuest { min-height: 46px; padding: 0 18px; }
+    .shell.track-home-active #trackHomeMenuActions { display: none !important; }
+    /* Track tools live in the contextual menu, not as a row of competing header buttons. */
+    .top-right > #editTrack, .top-right > #export, .top-right > #import, .top-right > #reset { display: none !important; }
+    .builder-modal { width: min(820px, 100%); max-height: min(92dvh, 940px); border-radius: 22px; }
+    .builder-head { align-items: center; padding: clamp(18px, 3vw, 28px) clamp(18px, 3.5vw, 32px) 18px; }
+    .builder-head h2 { font-size: clamp(21px, 3vw, 27px); letter-spacing: -.7px; }
+    .builder-head p { max-width: 560px; line-height: 1.65; }
+    .builder-tabs { padding: 12px clamp(18px, 3.5vw, 32px); gap: 8px; }
+    .builder-tab { min-height: 42px; padding: 0 16px; border-radius: 10px; }
+    .builder-body { padding: clamp(16px, 3vw, 26px) clamp(16px, 3.5vw, 32px) 28px; }
+    .builder-pane.active { animation: trackPaneIn .18s ease-out; }
+    @keyframes trackPaneIn { from { opacity: .55; transform: translateY(4px) } to { opacity: 1; transform: translateY(0) } }
+    .learning-guide-create { padding: clamp(15px, 2.6vw, 25px); border-radius: 18px; }
+    .learning-guide-create > p { max-width: 650px; }
+    .learning-guide-chat { border-radius: 16px; }
+    .learning-guide-welcome { min-height: 0; }
+    .simple-utilities { margin-top: 16px; border: 1px solid rgba(255,255,255,.09); border-radius: 13px; background: rgba(255,255,255,.025); }
+    .simple-utilities > summary { padding: 14px 16px; color: #c4bddf; font-size: 12px; font-weight: 750; cursor: pointer; list-style-position: inside; }
+    .simple-utilities[open] > summary { border-bottom: 1px solid rgba(255,255,255,.08); }
+    .simple-utilities .simple-save-row { margin: 0; padding: 13px 16px; border: 0; border-radius: 0; background: transparent; }
+    .simple-utilities .simple-save-row + .simple-save-row { border-top: 1px solid rgba(255,255,255,.07); }
+    .simple-utilities .simple-footnote { margin: 0; padding: 0 16px 14px; }
+    .import-intro, .import-drop, #importValidation, #importPreview, #builderImport .builder-bottom { margin-left: 0; }
+    .import-drop { display: flex; align-items: center; gap: 10px; padding: clamp(20px, 4vw, 32px); border-radius: 16px; text-align: left; }
+    .import-drop .drop-icon { flex: 0 0 44px; margin: 0; }
+    .import-drop b { margin: 0; font-size: 14px; }
+    .import-drop span { flex: 1; margin: 0; line-height: 1.5; }
+    .import-drop .builder-secondary { flex: 0 0 auto; min-height: 42px; }
+    #builderImport .builder-bottom { position: sticky; bottom: -28px; z-index: 2; padding: 14px 0 4px; background: linear-gradient(180deg, rgba(17,26,41,.88), #111a29 35%); }
+    #builderImport .builder-actions .builder-primary { min-height: 46px; padding: 0 22px; }
+    .track-home-hero-actions #trackHomeExport { display: none !important; }
+    @media (max-width: 680px) {
+      .track-home-hero { align-items: stretch; gap: 18px; padding: 20px 17px; }
+      .track-home-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; }
+      .track-home-hero-actions #createQuest { grid-column: 1 / -1; width: 100%; }
+      .track-home-hero-actions #importQuest { width: 100%; }
+      .builder-overlay { padding: 0; align-items: flex-end; }
+      .builder-modal { width: 100%; max-height: 96dvh; border-radius: 20px 20px 0 0; }
+      .builder-head { gap: 12px; padding: 19px 17px 14px; }
+      .builder-head h2 { font-size: 21px; }
+      .builder-tabs { padding: 10px 17px; }
+      .builder-tab { flex: 1; }
+      .builder-body { padding: 15px 14px 24px; }
+      .import-drop { display: grid; grid-template-columns: 42px 1fr; text-align: left; gap: 7px 11px; }
+      .import-drop .drop-icon { grid-row: span 2; }
+      .import-drop b, .import-drop span { grid-column: 2; }
+      .import-drop .builder-secondary { grid-column: 1 / -1; width: 100%; margin-top: 7px; }
+      #builderImport .builder-bottom { bottom: -24px; }
+      #builderImport .builder-actions, #builderImport .builder-actions button { width: 100%; }
+      .simple-utilities .simple-save-row { align-items: flex-start; flex-direction: column; }
+      .simple-utilities .simple-save-row button { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { .builder-pane.active { animation: none; } }
+  </style>
+
 </head>
 
 <body>
@@ -7572,12 +7635,11 @@
         <div class="track-home-intro">
           <div class="kicker" id="trackHomeGreeting">YOUR LEARNING SPACE</div>
           <h1 id="trackHomeTitle" tabindex="-1">Your tracks</h1>
-          <p id="questLibraryDescription">Choose a track to open, or create or import one.</p>
+          <p id="questLibraryDescription">Pick up where you left off, or create a learning path around a new goal.</p>
         </div>
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
           <button class="builder-secondary" id="importQuest" type="button">Add from file</button>
-          <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
       </header>
@@ -7783,13 +7845,13 @@
         <div>
           <div class="builder-eyebrow">FOLLOW TRACK</div>
           <h2 id="builderTitle">Create a learning track</h2>
-          <p>Create or import a track for Super Admin review. Tracks become available only after an administrator assigns access.</p>
+          <p>Start with a goal or bring in a track file. We’ll guide you through the next step.</p>
         </div>
         <button class="builder-close" id="builderClose" aria-label="Close">×</button>
       </header>
       <nav class="builder-tabs" aria-label="Choose an action">
         <button class="builder-tab active" data-builder-tab="build">Create a track</button>
-        <button class="builder-tab" data-builder-tab="import">Import a file</button>
+        <button class="builder-tab" data-builder-tab="import">Import a track</button>
       </nav>
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
@@ -7907,7 +7969,7 @@
               </div>
             </div>
           </section>
-          <div class="simple-divider"><span>OR SAVE YOUR CURRENT TRACK</span></div>
+          <details class="simple-utilities"><summary>Need a backup or a reusable file?</summary>
           <div class="simple-save-row">
             <div><b>Download this learning track</b>
               <p>Save your syllabus, topics, questions and practical tasks as a reusable file.</p>
@@ -7920,7 +7982,8 @@
             </div>
             <button class="builder-secondary" id="downloadProgress">↓ Back up progress</button>
           </div>
-          <div class="simple-footnote">Your track and progress are saved to your Follow Track account. Export a file when you need a portable backup.</div>
+          <p class="simple-footnote">Your track and progress are already saved to your account. These downloads are optional backups.</p>
+          </details>
 
           <div class="legacy-builder-controls" aria-hidden="true">
             <input id="builderName"><input id="builderSubtitle"><input id="builderDescription">
@@ -7942,8 +8005,8 @@
           </div>
           <div class="import-intro">
             <div class="import-icon">↥</div>
-            <div><b>Bring in a learning track</b>
-              <p>Choose a track file you’ve saved or received. We’ll check it before making any changes.</p>
+            <div><b>Choose a track file</b>
+              <p>Select a Follow Track file from your device. We’ll check it first and show you what will happen before importing.</p>
             </div>
           </div>
           <div class="import-drop" id="importDrop">
@@ -12021,11 +12084,11 @@
       document.querySelectorAll(".builder-tab").forEach(b => b.classList.toggle("active", b.dataset.builderTab === tab));
       $("builderBuild").classList.toggle("active", tab === "build");
       $("builderImport").classList.toggle("active", tab === "import");
-      $("builderTitle").textContent = tab === "import" ? "Import a learning track" : "Create or export a learning track";
+      $("builderTitle").textContent = tab === "import" ? "Import a learning track" : "Create a learning track";
       const description = document.querySelector(".builder-head p");
       if (description) description.textContent = tab === "import"
-        ? "Choose a Follow Track file. We’ll validate it and submit it to Super Admin review without changing your existing tracks or progress."
-        : "Build a learning track and submit it for administrator review. Export your assigned track or progress backup whenever needed.";
+        ? "Choose a file, review the track details, then confirm. Your existing tracks and progress stay unchanged."
+        : "Tell us what you want to learn. Follow Track will help shape a plan and check for an existing match first.";
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
