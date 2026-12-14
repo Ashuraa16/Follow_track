@@ -12088,6 +12088,12 @@
       if (tab === "import") { $("selectedImportFile").hidden = true; $("selectedImportFile").textContent = ""; }
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
       if (tab === "build") {
+        setTrackFlowStep(1);
+        $("trackCreateStatus").textContent = "";
+        $("trackFlowResponse").value = "";
+        $("trackFlowValidation").textContent = "";
+        $("trackFlowValidation").className = "track-flow-validation";
+        $("trackFlowSubmit").hidden = true;
         $("builderName").value = TRACK.name || "";
         $("builderSubtitle").value = TRACK.subtitle || "";
         $("builderDescription").value = TRACK.description || "";
