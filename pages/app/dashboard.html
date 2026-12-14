@@ -4725,6 +4725,29 @@
       margin-bottom: 6px
     }
 
+    .track-flow-confirm-panel {
+      margin-top: 18px;
+      padding: 16px;
+      border: 1px solid #34445c;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #141e2d, #101824)
+    }
+    .track-flow-question {
+      margin: 0 0 12px;
+      color: #edf2fa;
+      font: 750 13px Manrope, sans-serif
+    }
+    .track-flow-confirm-panel .track-flow-actions {
+      margin: 0;
+      flex-wrap: wrap
+    }
+    .track-flow-status {
+      margin: 12px 0 0;
+      color: #9aa9bd;
+      font-size: 11px;
+      line-height: 1.55
+    }
+    .track-flow-status.is-copied { color: #72d9b1 }
     .import-paste-details {
       margin: 0 0 14px 34px
     }
@@ -6932,6 +6955,35 @@
 .import-drop{margin:0;padding:25px 20px;border:1px dashed #536481;border-radius:16px;background:rgba(12,22,38,.7)}.import-drop b{color:#eef1fa}.import-drop span{color:#92a0b6}.legacy-builder-controls{display:none!important}
 @media(max-width:640px){.builder-overlay{padding:0;align-items:flex-end}.builder-modal{width:100%;max-height:96dvh;border-radius:22px 22px 0 0}.builder-head{padding:19px 18px 15px}.builder-tabs{padding:10px 18px 0}.builder-body{padding:19px 17px calc(22px + env(safe-area-inset-bottom))}.track-create-grid{grid-template-columns:1fr}.track-create-footer{align-items:stretch;flex-direction:column}.track-create-submit{width:100%}}
 </style>
+
+<style id="track-flow-confirm-polish">
+.track-flow-confirm{margin-top:14px}
+.track-flow-confirm .builder-primary{min-width:min(100%,280px)}
+</style>
+<style id="track-import-options-polish">
+#builderImport .import-track-options[hidden]{display:none!important}
+#builderImport .import-track-options{display:grid;gap:15px;margin:18px 0 4px;padding:18px;border:1px solid rgba(142,126,255,.24);border-radius:16px;background:linear-gradient(145deg,rgba(115,91,210,.09),rgba(14,24,39,.68))}
+#builderImport .import-options-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+#builderImport .import-options-heading h3{margin:5px 0;color:#edf2fb;font-size:17px;letter-spacing:-.3px}
+#builderImport .import-options-heading p{margin:0;color:#9ba9bf;font-size:11px;line-height:1.6;max-width:580px}
+#builderImport .import-owner{flex:none;padding:7px 10px;border:1px solid rgba(148,163,184,.18);border-radius:999px;color:#aebbd0;font-size:10px}
+#builderImport .import-options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#builderImport .import-options-grid .track-field{min-width:0}
+#builderImport .import-description-field{grid-column:1/-1}
+#builderImport .import-options-grid input,#builderImport .import-options-grid textarea{width:100%;min-width:0;box-sizing:border-box}
+#builderImport .import-options-status{margin:0;color:#a9e6ce;font-size:11px}
+#builderImport .import-options-status.is-error{color:#ff9b9b}
+#builderImport .import-content-details{padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+#builderImport .import-content-details summary{cursor:pointer;color:#b8b0ff;font-size:11px;font-weight:750}
+#builderImport #importTrackContents{display:grid;gap:10px;margin-top:12px;max-height:320px;overflow:auto}
+#builderImport .import-module-summary{padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(7,13,23,.35)}
+#builderImport .import-module-summary h4{margin:0;color:#e9edf7;font-size:12px}
+#builderImport .import-module-summary p,#builderImport .import-advanced-summary{margin:5px 0;color:#91a0b6;font-size:10px}
+#builderImport .import-module-summary ul{margin:8px 0 0;padding-left:18px;color:#b9c4d5;font-size:10px;line-height:1.65}
+#builderImport .import-module-summary ul ul{margin:2px 0 4px}
+@media(max-width:640px){#builderImport .import-track-options{padding:14px;margin-top:14px}#builderImport .import-options-heading{display:grid;gap:9px}#builderImport .import-options-grid{grid-template-columns:minmax(0,1fr)}#builderImport .import-description-field{grid-column:auto}#builderImport .import-owner{justify-self:start}}
+</style>
+
 <style id="track-import-polish">
 #builderImport .import-intro{margin:0;display:flex;align-items:center;gap:12px}
 #builderImport .import-intro b{font-size:14px;color:#f1f4fb}
@@ -7912,8 +7964,7 @@
 <div class="track-create-heading"><span class="track-create-kicker">GUIDED TRACK BUILDER</span><h3>Build a learning track with AI</h3><p>Follow the steps in order. Your progress stays here while you work with your preferred AI assistant.</p></div>
 <ol class="track-flow-steps" aria-label="Track creation steps">
 <li class="is-current" data-flow-step="1"><span>1</span><div><b>Define your goal</b><small>Tell us what you want to learn</small></div></li>
-<li data-flow-step="2"><span>2</span><div><b>Ask your AI assistant</b><small>Copy the prompt and generate the track</small></div></li>
-<li data-flow-step="3"><span>3</span><div><b>Bring it back</b><small>Paste the generated JSON and validate</small></div></li>
+<li data-flow-step="2"><span>2</span><div><b>Generate and import your file</b><small>Create a downloadable file, then upload it</small></div></li>
 </ol>
 <form id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card" id="trackFlowStep1">
@@ -7928,17 +7979,16 @@
 </form>
 <section class="track-flow-card" id="trackFlowStep2" hidden>
 <div class="track-flow-card-head"><span>STEP 02</span><b>Generate your curriculum with AI</b><span class="track-flow-saved">GOAL SAVED</span></div>
-<p class="track-flow-help">Copy the prepared instruction, open ChatGPT or another LLM, paste it into a new chat, and ask it to generate the Follow Track JSON.</p>
+<p class="track-flow-help">Copy the prompt, open ChatGPT or your preferred AI assistant, and ask it to create your downloadable <b>.followtrack</b> file. Return here after the file has downloaded. You do not need to paste JSON into Follow Track.</p>
 <div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy AI prompt ↗</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
-<p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your prompt is ready. Copy it before moving to the next step.</p>
-</section>
-<section class="track-flow-card" id="trackFlowStep3" hidden>
-<div class="track-flow-card-head"><span>STEP 03</span><b>Paste the AI response</b></div>
-<p class="track-flow-help">Return here and paste the complete JSON response. Do not paste the explanation around it—paste the JSON object only.</p>
-<label class="track-field" for="trackFlowResponse"><span>Generated track JSON</span><textarea id="trackFlowResponse" rows="9" spellcheck="false" placeholder='Paste the complete {"format":"learning-quest-content", ...} response here'></textarea></label>
-<div class="track-flow-actions"><button class="builder-primary" id="trackFlowValidate" type="button">Validate my track →</button><button class="builder-secondary" id="trackFlowBackToPrompt" type="button">Back to prompt</button></div>
-<div class="track-flow-validation" id="trackFlowValidation" role="status" aria-live="polite"></div>
-<button class="builder-primary track-flow-submit" id="trackFlowSubmit" type="button" hidden>Submit track for review →</button>
+<div class="track-flow-confirm-panel">
+  <p class="track-flow-question">Have you downloaded the track file?</p>
+  <div class="track-flow-actions">
+    <button class="builder-primary" id="trackFlowOpenImport" type="button">Yes, file downloaded — continue →</button>
+    <button class="builder-secondary" id="trackFlowNeedHelp" type="button">No, I faced an issue</button>
+  </div>
+  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">After downloading the file, choose Yes to open the Import a track tab. If something went wrong, choose No for a recovery prompt.</p>
+</div>
 </section>
 <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </section>
@@ -7971,7 +8021,7 @@
             <input type="file" id="builderFile" accept=".followtrack,.learningquest,.learningtrack,.json,application/json" hidden>
           </div>
           <div class="selected-file" id="selectedImportFile" hidden></div>
-          <details class="import-paste-details">
+          <details class="import-paste-details" hidden aria-hidden="true">
             <summary>Advanced: paste file contents manually</summary>
             <textarea id="importJSON" spellcheck="false"
               placeholder="Paste the contents of a Follow Track export here…"></textarea>
@@ -7984,6 +8034,22 @@
             <div class="validation-errors" id="importErrors"></div>
           </div>
           <div class="import-preview" id="importPreview" hidden></div>
+          <section class="import-track-options" id="importTrackOptions" hidden aria-labelledby="importTrackOptionsTitle">
+            <div class="import-options-heading">
+              <div><span class="simple-section-kicker">REVIEW BEFORE IMPORT</span><h3 id="importTrackOptionsTitle">Track details</h3><p>Check the information below. You can adjust these details now or use Edit Track after importing to change the full curriculum.</p></div>
+              <span class="import-owner" id="importTrackOwner"></span>
+            </div>
+            <div class="import-options-grid">
+              <label class="track-field" for="importTrackName"><span>Track name <i>Required</i></span><input id="importTrackName" type="text" maxlength="100" autocomplete="off"></label>
+              <label class="track-field" for="importTrackSubtitle"><span>Subtitle</span><input id="importTrackSubtitle" type="text" maxlength="160" autocomplete="off"></label>
+              <label class="track-field import-description-field" for="importTrackDescription"><span>Description</span><textarea id="importTrackDescription" rows="2" maxlength="500"></textarea></label>
+            </div>
+            <p class="import-options-status" id="importOptionsStatus" role="status" aria-live="polite">These details will be saved with your imported track.</p>
+            <details class="import-content-details">
+              <summary>Advanced: inspect modules, topics and activities</summary>
+              <div id="importTrackContents"></div>
+            </details>
+          </section>
           <div class="builder-bottom">
             <div class="builder-note">Nothing changes until you confirm the import.</div>
             <div class="builder-actions"><button class="builder-primary" id="applyImport" disabled>Use this track
@@ -9373,15 +9439,14 @@
     });
 
     function setTrackFlowStep(step) {
-      [1,2,3].forEach(n => {
+      [1,2].forEach(n => {
         const item = document.querySelector('[data-flow-step="' + n + '"]');
         item?.classList.toggle("is-current", n === step);
         item?.classList.toggle("is-done", n < step);
       });
       $("trackFlowStep2").hidden = step < 2;
-      $("trackFlowStep3").hidden = step < 3;
-      if (step === 2) $("trackFlowStep2").scrollIntoView({behavior:"smooth",block:"nearest"});
-      if (step === 3) $("trackFlowStep3").scrollIntoView({behavior:"smooth",block:"nearest"});
+      // Keep the user's scroll position stable; revealing Step 2 must not jump
+      // the page down toward legacy JSON/paste controls.
     }
     $("trackCreateForm").addEventListener("submit", event => {
       event.preventDefault();
@@ -9392,11 +9457,8 @@
       $("simpleGoal").value = $("trackCreateOutcome").value;
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
-      $("trackFlowCopyStatus").textContent = "Your prompt is ready. Copy it before moving to the next step.";
-      $("trackFlowResponse").value = "";
-      $("trackFlowValidation").textContent = "";
-      $("trackFlowValidation").className = "track-flow-validation";
-      $("trackFlowSubmit").hidden = true;
+      $("trackFlowCopyStatus").textContent = "Copy the prompt and generate your downloadable .followtrack file. Return here when it is saved.";
+      $("trackFlowCopyStatus").classList.remove("is-copied");
       setTrackFlowStep(2);
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
@@ -9419,9 +9481,8 @@
           helper.remove();
           if (!copied) throw new Error("Clipboard access was blocked by the browser.");
         }
-        $("trackFlowCopyStatus").textContent = "Prompt copied. Open ChatGPT or your preferred AI assistant, paste it into a new chat, and generate the complete Follow Track JSON. Then return here.";
+        $("trackFlowCopyStatus").textContent = "Prompt copied. Paste it into your AI assistant, download the generated .followtrack file, then return here and choose Yes.";
         $("trackFlowCopyStatus").classList.add("is-copied");
-        setTrackFlowStep(3);
       } catch (error) {
         $("trackFlowCopyStatus").textContent = "The browser blocked automatic copying. Allow clipboard access and try again.";
         $("trackFlowCopyStatus").classList.remove("is-copied");
@@ -9431,29 +9492,47 @@
       }
     });
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
-    $("trackFlowBackToPrompt").addEventListener("click", () => setTrackFlowStep(2));
-    $("trackFlowValidate").addEventListener("click", () => {
-      const raw = $("trackFlowResponse").value.trim();
-      const validation = $("trackFlowValidation");
-      $("trackFlowSubmit").hidden = true;
-      if (!raw) { validation.textContent = "Paste the AI-generated JSON before validating."; validation.className = "track-flow-validation is-error"; $("trackFlowResponse").focus(); return; }
-      $("importJSON").value = raw;
-      const valid = validateImportText();
-      if (!valid || builderImportData?.kind !== "content") {
-        validation.textContent = $("importErrors").textContent || "The response is not a valid Follow Track content pack. Ask the AI to return the complete JSON object.";
-        validation.className = "track-flow-validation is-error";
-        return;
-      }
-      const pack = builderImportData.data;
-      const modules = pack.modules.length;
-      const topics = pack.modules.reduce((count, module) => count + (Array.isArray(module.topics) ? module.topics.length : 0), 0);
-      validation.textContent = "Looks good: " + pack.track.name + " · " + modules + " modules · " + topics + " topic groups. Your existing tracks and progress will not be replaced.";
-      validation.className = "track-flow-validation is-valid";
-      $("trackFlowSubmit").hidden = false;
+    $("trackFlowOpenImport").addEventListener("click", () => {
+      // The user confirms the file exists; now switch directly to the existing
+      // Import a track tab and focus the upload control.
+      openBuilder("import");
+      requestAnimationFrame(() => $("chooseImportFile")?.focus());
     });
-    $("trackFlowSubmit").addEventListener("click", () => {
-      if (!builderImportData || builderImportData.kind !== "content") return;
-      $("applyImport").click();
+    $("trackFlowNeedHelp").addEventListener("click", async () => {
+      const button = $("trackFlowNeedHelp");
+      const recoveryPrompt = aiPromptText() + `
+
+RECOVERY / FILE-GENERATION ISSUE
+The learner attempted to generate the Follow Track file but could not complete the download or the result was not importable.
+Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
+Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the exact Follow Track import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
+IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
+      button.disabled = true;
+      button.textContent = "Preparing recovery prompt…";
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(recoveryPrompt);
+        } else {
+          const helper = document.createElement("textarea");
+          helper.value = recoveryPrompt;
+          helper.setAttribute("readonly", "");
+          helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+          document.body.appendChild(helper);
+          helper.select();
+          helper.setSelectionRange(0, helper.value.length);
+          const copied = document.execCommand("copy");
+          helper.remove();
+          if (!copied) throw new Error("Clipboard access was blocked by the browser.");
+        }
+        $("trackFlowCopyStatus").textContent = "Recovery prompt copied. Paste it into the same AI conversation. It will inspect the previous result, help resolve the issue and regenerate a valid downloadable .followtrack file. Return here and choose Yes when the file is ready.";
+        $("trackFlowCopyStatus").classList.add("is-copied");
+      } catch (error) {
+        $("trackFlowCopyStatus").textContent = "The browser blocked copying. Allow clipboard access and try again.";
+        $("trackFlowCopyStatus").classList.remove("is-copied");
+      } finally {
+        button.disabled = false;
+        button.textContent = "No, I faced an issue";
+      }
     });
     $("questLibraryList").addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
@@ -12104,16 +12183,25 @@
     const builderOverlay = $("builderOverlay");
     function openBuilder(tab = "build") {
       builderOverlay.classList.add("open"); builderOverlay.setAttribute("aria-hidden", "false");
-      if (tab === "import") { $("selectedImportFile").hidden = true; $("selectedImportFile").textContent = ""; }
+      if (tab === "import") {
+        builderImportData = null;
+        $("builderFile").value = "";
+        $("importJSON").value = "";
+        $("selectedImportFile").hidden = true;
+        $("selectedImportFile").textContent = "";
+        $("importPreview").hidden = true;
+        $("importTrackOptions").hidden = true;
+        $("importSummary").textContent = "No file selected";
+        $("importChips").innerHTML = '<span class="vchip neutral">Choose a file to begin</span>';
+        $("importErrors").textContent = "";
+        $("applyImport").disabled = true;
+        $("applyImport").textContent = "Use this track →";
+      }
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
       if (tab === "build") {
         setTrackFlowStep(1);
         $("trackCreateStatus").textContent = "";
-        $("trackFlowResponse").value = "";
-        $("trackFlowValidation").textContent = "";
-        $("trackFlowValidation").className = "track-flow-validation";
-        $("trackFlowSubmit").hidden = true;
-        $("builderName").value = TRACK.name || "";
+         $("builderName").value = TRACK.name || "";
         $("builderSubtitle").value = TRACK.subtitle || "";
         $("builderDescription").value = TRACK.description || "";
         $("builderJSON").value = JSON.stringify({ modules: editableModules(), coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards() }, null, 2);
@@ -12304,7 +12392,7 @@ Reward design rules:
 - Add a brief rationale connecting the reward to the milestone.
 
 STAGE 6 — STRICT FOLLOW TRACK FILE FORMAT
-Create a downloadable file that Follow Track can import directly. The file must be valid JSON with exactly this top-level structure and supported fields:
+Create a downloadable file named with a short, safe track-name slug and the .followtrack extension that Follow Track can import directly. The file contents must be valid JSON with exactly this top-level structure and supported fields. Do not return the JSON as a code block or ask the learner to copy and paste it. Create and attach the actual downloadable .followtrack file as the primary deliverable. Keep the JSON inside the file, without Markdown fences or commentary.
 
 {
   "format": "learning-quest-content",
@@ -12523,8 +12611,49 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           ? `<b>Ready to restore progress${data.trackName ? `: ${esc(data.trackName)}` : ""}</b><br>${data.state.topics.length} completed topics · ${Array.isArray(data.state.sessions) ? data.state.sessions.length : 0} study sessions<br><span style="color:#e9b879">This updates progress only; the current syllabus stays unchanged.</span>`
           : `<b>Ready to use: ${esc(data.track.name)}</b><br>${modules.length} modules · ${topicCount} topic groups · ${modules.reduce((n, m) => n + (m.questions || []).length, 0)} questions<br><span style="color:#e9b879">This will be added as a separate track. Your existing tracks and progress will remain unchanged.</span>`;
       } else { preview.hidden = true; preview.textContent = "" }
+      const trackOptions = $("importTrackOptions");
+      if (builderImportData?.kind === "content") renderImportTrackOptions(builderImportData.data);
+      else if (trackOptions) trackOptions.hidden = true;
       return !!builderImportData;
     }
+    function renderImportTrackOptions(data) {
+      const section = $("importTrackOptions");
+      if (!section || !data || !data.track) { if (section) section.hidden = true; return; }
+      section.hidden = false;
+      $("importTrackName").value = data.track.name || "";
+      $("importTrackSubtitle").value = data.track.subtitle || "";
+      $("importTrackDescription").value = data.track.description || "";
+      $("importTrackOwner").textContent = "Created by " + (data.track.ownerName || "Learner");
+      const modules = Array.isArray(data.modules) ? data.modules : [];
+      $("importTrackContents").innerHTML = modules.map((module, index) => {
+        const topics = Array.isArray(module.topics) ? module.topics : [];
+        const topicMarkup = topics.map(topic => {
+          if (typeof topic === "string") return "<li>" + esc(topic) + "</li>";
+          const subtopics = Array.isArray(topic.subtopics) ? topic.subtopics : [];
+          return "<li><b>" + esc(topic.title || "Untitled topic") + "</b>" +
+            (subtopics.length ? "<ul>" + subtopics.map(item => "<li>" + esc(item) + "</li>").join("") + "</ul>" : "") + "</li>";
+        }).join("");
+        return "<article class=\"import-module-summary\"><h4>" + (index + 1) + ". " + esc(module.title || "Untitled module") + "</h4><p>" +
+          topics.length + " topics · " + ((module.questions || []).length) + " questions · " + ((module.tasks || []).length) + " practical tasks</p><ul>" + topicMarkup + "</ul></article>";
+      }).join("") + "<p class=\"import-advanced-summary\">" +
+        (Array.isArray(data.coding) ? data.coding.length : 0) + " coding challenges · " +
+        (Array.isArray(data.machine) ? data.machine.length : 0) + " build tasks · " +
+        (Array.isArray(data.rewards) ? data.rewards.length : 0) + " rewards</p>";
+    }
+    function syncImportTrackOption(field, value) {
+      if (!builderImportData || builderImportData.kind !== "content" || !builderImportData.data.track) return;
+      builderImportData.data.track[field] = value;
+      $("importJSON").value = JSON.stringify(builderImportData.data);
+      const hasName = !!String(builderImportData.data.track.name || "").trim();
+      $("applyImport").disabled = !hasName;
+      $("importOptionsStatus").textContent = hasName
+        ? "Your changes will be included when you confirm the import."
+        : "Enter a track name before importing.";
+      $("importOptionsStatus").classList.toggle("is-error", !hasName);
+    }
+    $("importTrackName").addEventListener("input", event => syncImportTrackOption("name", event.target.value));
+    $("importTrackSubtitle").addEventListener("input", event => syncImportTrackOption("subtitle", event.target.value));
+    $("importTrackDescription").addEventListener("input", event => syncImportTrackOption("description", event.target.value));
     $("importJSON").addEventListener("input", () => {
       builderImportData = null; $("applyImport").disabled = true;
       $("importSummary").textContent = "Check the JSON before importing";
