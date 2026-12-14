@@ -6821,6 +6821,21 @@
   .more-menu,.hamburger::before,.hamburger::after { transition:none !important; }
 }
 </style>
+<style id="screen-aware-hamburger-menu">
+/* The menu follows the active app screen, not merely the user's auth state. */
+.shell.track-home-active #signedInQuestActions,
+.shell.track-home-active #signedInNavigation { display:none !important; }
+.shell.track-home-active #trackHomeMenuActions { display:block !important; }
+.shell.track-home-active #trackHomeMenuActions[hidden] { display:none !important; }
+.shell.track-home-active #signedInAccountActions [data-more-action="editTrack"],
+.shell.track-home-active #signedInAccountActions [data-more-action="export"],
+.shell.track-home-active #signedInAccountActions [data-more-action="import"],
+.shell.track-home-active #signedInAccountActions [data-more-action="reset"],
+.shell.track-home-active #signedInAccountActions [data-more-action="duplicateTrack"],
+.shell.track-home-active #signedInAccountActions [data-more-action="removeTrack"] { display:none !important; }
+.shell.track-home-active #signedInAccountActions .more-menu-label { display:none; }
+.shell.track-home-active #signedInAccountActions { margin-top:10px; padding-top:9px; }
+</style>
 </head>
 
 <body>
@@ -7510,6 +7525,14 @@
             <div class="more-menu-actions" id="guestAuthActions">
               <button type="button" role="menuitem" data-more-action="signIn"><span class="more-icon">↪</span>Sign in</button>
               <button type="button" role="menuitem" data-more-action="signUp"><span class="more-icon">＋</span>Create account</button>
+            </div>
+            <div class="more-menu-section" id="trackHomeMenuActions" hidden>
+              <div class="more-menu-label">Track library</div>
+              <div class="more-menu-actions">
+                <button type="button" role="menuitem" data-more-action="createQuest"><span class="more-icon">＋</span>Create a track</button>
+                <button type="button" role="menuitem" data-more-action="importQuest"><span class="more-icon">⇧</span>Add from file</button>
+                <button type="button" role="menuitem" data-more-action="returnToTrack" id="moreContinueTrack" hidden><span class="more-icon">▶</span>Continue current track</button>
+              </div>
             </div>
             <div class="more-menu-section" id="signedInQuestActions">
               <div class="more-menu-label">Your tracks</div>
@@ -9106,6 +9129,7 @@
       renderTrackHome(availableTracks);
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
+      syncMoreMenuActions();
       void refreshAvailableTracks().catch(error => {
         console.error("Could not refresh the assigned track list:", error);
         $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
@@ -9142,6 +9166,7 @@
       if (!activeTrackId) return;
       $("trackHomePage").hidden = true;
       document.querySelector(".shell").classList.remove("track-home-active");
+      syncMoreMenuActions();
       requestAnimationFrame(() => $("hamburger").focus({ preventScroll: true }));
     }
     function syncTrackActions() {
@@ -11337,6 +11362,12 @@
         window.location.assign(action === "signUp" ? "/pages/auth/signup.html" : "/pages/auth/login.html");
       } else if (action === "questLibrary") {
         openTrackHome();
+      } else if (action === "createQuest") {
+        createBlankQuest();
+      } else if (action === "importQuest") {
+        openBuilder("import");
+      } else if (action === "returnToTrack") {
+        closeTrackHome();
       } else if (action === "profile") {
         if (authUser) openProfileEditor();
       } else if (action === "removeTrack") {
@@ -11376,6 +11407,9 @@
       }
       const signedIn = Boolean(authUser);
       const hasTrack = signedIn && Boolean(activeTrackId);
+      const onTrackLibrary = signedIn && document.querySelector(".shell")?.classList.contains("track-home-active");
+      $("trackHomeMenuActions").hidden = !onTrackLibrary;
+      $("moreContinueTrack").hidden = !hasTrack;
       const trackActionLabel = "Remove Track";
       const trackActionTitle = "Remove this track and your track-specific data from your library";
       $("authNavButton").hidden = signedIn;
@@ -11392,8 +11426,8 @@
       $("removeTrack").title = trackActionTitle;
       $("guestAccountLabel").hidden = signedIn;
       $("guestAuthActions").hidden = signedIn;
-      $("signedInQuestActions").hidden = !signedIn;
-      $("signedInNavigation").hidden = !hasTrack;
+      $("signedInQuestActions").hidden = !signedIn || onTrackLibrary;
+      $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
       $("signedInAccountActions").hidden = !signedIn;
       $("moreDuplicateTrack").hidden = true;
       $("moreRemoveTrack").hidden = true;
