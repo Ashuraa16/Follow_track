@@ -1,6 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/s/:code",
+      "destination": "/follow-path?code=:code",
+      "permanent": true
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/follow-path",
+      "destination": "/pages/share.html"
+    },
     {
       "source": "/s/:code",
       "destination": "/pages/share.html?code=:code"
