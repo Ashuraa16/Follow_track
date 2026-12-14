@@ -6933,6 +6933,10 @@
 @media(max-width:640px){.builder-overlay{padding:0;align-items:flex-end}.builder-modal{width:100%;max-height:96dvh;border-radius:22px 22px 0 0}.builder-head{padding:19px 18px 15px}.builder-tabs{padding:10px 18px 0}.builder-body{padding:19px 17px calc(22px + env(safe-area-inset-bottom))}.track-create-grid{grid-template-columns:1fr}.track-create-footer{align-items:stretch;flex-direction:column}.track-create-submit{width:100%}}
 </style>
 
+<style id="track-flow-confirm-polish">
+.track-flow-confirm{margin-top:14px}
+.track-flow-confirm .builder-primary{min-width:min(100%,280px)}
+</style>
 <style id="track-import-options-polish">
 #builderImport .import-track-options[hidden]{display:none!important}
 #builderImport .import-track-options{display:grid;gap:15px;margin:18px 0 4px;padding:18px;border:1px solid rgba(142,126,255,.24);border-radius:16px;background:linear-gradient(145deg,rgba(115,91,210,.09),rgba(14,24,39,.68))}
@@ -7952,10 +7956,10 @@
 </form>
 <section class="track-flow-card" id="trackFlowStep2" hidden>
 <div class="track-flow-card-head"><span>STEP 02</span><b>Generate your curriculum with AI</b><span class="track-flow-saved">GOAL SAVED</span></div>
-<p class="track-flow-help">Copy the prepared instruction, open ChatGPT or your preferred AI assistant, paste it into a new chat, and ask it to create a downloadable <b>.followtrack</b> file. Once the file is downloaded to your device, return here and use the upload button below. The file contains the structured track data Follow Track can import.</p>
+<p class="track-flow-help">Copy this prompt and paste it into ChatGPT or your preferred AI assistant. Ask it to generate the downloadable <b>.followtrack</b> file. When the file is saved on your device, come back here.</p>
 <div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy AI prompt ↗</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
-<p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Copy the prompt, generate and download the file, then return here.</p>
-<button class="builder-primary track-flow-submit" id="trackFlowOpenImport" type="button" hidden>I’ve downloaded the file — upload it →</button>
+<p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Have you downloaded the generated track file?</p>
+<div class="track-flow-actions track-flow-confirm"><button class="builder-primary" id="trackFlowOpenImport" type="button">Yes, file downloaded — continue →</button></div>
 </section>
 <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </section>
@@ -9425,7 +9429,7 @@
       $("simpleRewardPreference").value = "";
       $("trackFlowCopyStatus").textContent = "Your prompt is ready. Copy it, generate the downloadable .followtrack file, then return here.";
       $("trackFlowCopyStatus").classList.remove("is-copied");
-      $("trackFlowOpenImport").hidden = true;
+      $("trackFlowCopyStatus").textContent = "Have you downloaded the generated track file?";
       setTrackFlowStep(2);
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
@@ -9448,9 +9452,8 @@
           helper.remove();
           if (!copied) throw new Error("Clipboard access was blocked by the browser.");
         }
-        $("trackFlowCopyStatus").textContent = "Prompt copied. Generate and download the .followtrack file, then return and upload it below.";
+        $("trackFlowCopyStatus").textContent = "Prompt copied. Generate and download the .followtrack file. When it’s saved, click “Yes, file downloaded — continue”.";
         $("trackFlowCopyStatus").classList.add("is-copied");
-        $("trackFlowOpenImport").hidden = false;
         setTrackFlowStep(2);
       } catch (error) {
         $("trackFlowCopyStatus").textContent = "The browser blocked automatic copying. Allow clipboard access and try again.";
