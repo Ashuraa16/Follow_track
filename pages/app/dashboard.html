@@ -6752,6 +6752,75 @@
   .hamburger,.more-menu,.more-menu * { transition:none !important; animation:none !important; }
 }
 </style>
+<style id="navigation-auth-responsive-polish">
+/* Logged-out and guest visitors retain a usable menu; account-only items remain hidden. */
+.shell.guest-mode #hamburger { display:grid !important; }
+.shell.guest-mode .more-menu { display:block !important; }
+.shell.guest-mode .more-menu[hidden] { display:none !important; }
+.shell.guest-mode #profileAvatar { display:none !important; }
+.more-menu {
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transform:translateY(-8px) scale(.985);
+  transform-origin:top right;
+  transition:opacity .2s ease, transform .24s cubic-bezier(.2,.75,.25,1), visibility .2s ease;
+  will-change:opacity,transform;
+}
+.more-menu.is-open {
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:translateY(0) scale(1);
+}
+.more-menu[hidden] { display:none !important; }
+.hamburger::before,.hamburger::after { transition:transform .22s ease,width .22s ease; }
+@media (min-width:769px) {
+  .shell { width:100%; padding-left:clamp(18px,2.2vw,30px); padding-right:clamp(18px,2.2vw,30px); }
+  .dashboard { grid-template-columns:minmax(0,1.4fr) minmax(280px,.85fr); }
+  .main-grid { grid-template-columns:minmax(190px,clamp(190px,17vw,230px)) minmax(0,1fr); }
+  .content,.content-head,.tools,.modules,.module,.surface { min-width:0; max-width:100%; }
+  .welcome { min-width:0; flex-wrap:wrap; }
+  .welcome > div:first-child { min-width:0; flex:1 1 360px; }
+  .welcome-actions { min-width:0; flex:0 1 auto; }
+}
+@media (min-width:769px) and (max-width:1180px) {
+  .shell { padding-top:18px; }
+  .dashboard { grid-template-columns:minmax(0,1fr) minmax(250px,.8fr); }
+  .progress-card { gap:16px; padding:18px; }
+  .stats-card { padding:12px; gap:7px; }
+  .stat { padding:10px; }
+  .stat strong { font-size:19px; }
+  .main-grid { gap:14px; }
+  .sidebox { padding:11px; }
+}
+@media (min-width:769px) and (max-width:920px) {
+  .dashboard { grid-template-columns:minmax(0,1fr); }
+  .stats-card { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .rank { grid-column:1/-1; }
+  .main-grid { grid-template-columns:minmax(170px,190px) minmax(0,1fr); gap:12px; }
+}
+@media (max-width:768px) {
+  .main-grid { grid-template-columns:minmax(0,1fr); }
+  .side { display:none; }
+  .dashboard { grid-template-columns:minmax(0,1fr); }
+  .more-menu { top:calc(var(--nav-menu-top, 76px)); }
+}
+@media (max-width:560px) {
+  .progress-card { align-items:flex-start; gap:12px; }
+  .progress-copy { min-width:0; }
+  .progress-copy p { overflow-wrap:anywhere; }
+  .stats-card { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .welcome { flex-direction:column; align-items:stretch; }
+  .welcome-actions { justify-content:flex-start; }
+  .content-head { min-width:0; }
+  .tools { min-width:0; }
+  .search { min-width:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .more-menu,.hamburger::before,.hamburger::after { transition:none !important; }
+}
+</style>
 </head>
 
 <body>
@@ -8069,7 +8138,8 @@
         child.inert = locked;
       }
       if ($("profileAvatar")) $("profileAvatar").hidden = locked;
-      if ($("hamburger")) $("hamburger").hidden = locked;
+      // Keep the menu available to signed-out visitors; protected workspace content stays locked.
+      if ($("hamburger")) $("hamburger").hidden = locked && authLifecycle.status !== "unauthenticated";
       if ($("signOut")) $("signOut").hidden = locked;
       if ($("authNavButton")) {
         $("authNavButton").hidden = !locked || authLifecycle.status !== "unauthenticated";
@@ -11220,25 +11290,34 @@
         $("confirmReset").disabled = false;
       }
     });
+    let moreMenuCloseTimer = 0;
     function closeMoreMenu(returnFocus = false) {
       const menu = $("moreMenu"), button = $("hamburger");
       if (!menu || menu.hidden) return;
-      menu.hidden = true;
+      window.clearTimeout(moreMenuCloseTimer);
+      menu.classList.remove("is-open");
+      menu.setAttribute("aria-hidden", "true");
       button.setAttribute("aria-expanded", "false");
       button.setAttribute("aria-label", "Open navigation menu");
       button.textContent = "☰";
       document.body.style.overflow = "";
+      moreMenuCloseTimer = window.setTimeout(() => { menu.hidden = true; }, 230);
       if (returnFocus) button.focus();
     }
     function openMoreMenu() {
       const menu = $("moreMenu"), button = $("hamburger");
-      if (!menu || !button) return;
+      if (!menu || !button || button.hidden) return;
+      window.clearTimeout(moreMenuCloseTimer);
       menu.hidden = false;
+      menu.setAttribute("aria-hidden", "false");
       button.setAttribute("aria-expanded", "true");
       button.setAttribute("aria-label", "Close navigation menu");
       button.textContent = "×";
       document.body.style.overflow = "hidden";
-      requestAnimationFrame(() => menu.querySelector("button")?.focus());
+      requestAnimationFrame(() => {
+        menu.classList.add("is-open");
+        menu.querySelector("button:not([hidden])")?.focus();
+      });
     }
     $("hamburger").addEventListener("click", () => $("hamburger").getAttribute("aria-expanded") === "true" ? closeMoreMenu() : openMoreMenu());
     $("moreMenu").addEventListener("click", e => {
@@ -11286,7 +11365,13 @@
     });
     function syncMoreMenuActions() {
       if (guestMode) {
-        ["authNavButton","profileAvatar","signOut","editTrack","export","import","reset","trackSwitcher","duplicateTrack","removeTrack","moreEditTrack","moreExport","moreReset","guestAccountLabel","guestAuthActions","signedInQuestActions","moreMenu"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        // A guest is still signed out: retain sign-in/up actions and only expose learning
+        // navigation for the locally available track. Never show account-only controls.
+        ["authNavButton","profileAvatar","signOut","editTrack","export","import","reset","trackSwitcher","duplicateTrack","removeTrack","moreEditTrack","moreExport","moreReset","signedInQuestActions","signedInAccountActions"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        $("guestAccountLabel").hidden = false;
+        $("guestAuthActions").hidden = false;
+        $("signedInNavigation").hidden = !Boolean(activeTrackId);
+        $("moreMenu").classList.toggle("no-active-track", !activeTrackId);
         return;
       }
       const signedIn = Boolean(authUser);
