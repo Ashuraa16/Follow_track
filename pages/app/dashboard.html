@@ -8518,7 +8518,9 @@
       catch (e) { console.warn(`Legacy data "${key}" could not be parsed:`, e); return null }
     }
     function shareLinkUrl(code) {
-      return `https://followtrack-henna.vercel.app/s/${encodeURIComponent(code)}`;
+      const shareUrl = new URL("https://followpath.vercel.app/follow-path");
+      shareUrl.searchParams.set("code", code);
+      return shareUrl.toString();
     }
     function syncShareHeader() {
       const activeTrack = availableTracks.find(row => row.track_id === activeTrackId);
@@ -9658,7 +9660,8 @@
           profileDisplayName = authProfile.display_name || profileDisplayName;
           profileAvatarUrl = authProfile.avatar_url || "";
           renderProfileAvatar(profileDisplayName);
-          const loaded = await loadCloudData(null, sessionUserId, generation);
+          const requestedTrackId = new URLSearchParams(window.location.search).get("track");
+          const loaded = await loadCloudData(requestedTrackId, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
           try { await mergeGuestProgressForTrack(activeTrackId); }
           catch (guestSyncError) { console.error("Guest progress sync is pending:", guestSyncError); toast("Your guest progress is still saved in this browser. Sync it after the shared track is added to your account."); }
