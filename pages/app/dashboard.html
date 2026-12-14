@@ -6909,7 +6909,7 @@
 .track-flow-steps li.is-current>span,.track-flow-steps li.is-done>span{background:#7868d9;color:#fff}
 .track-flow-card{display:grid;gap:15px;padding:19px;border:1px solid rgba(255,255,255,.1);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}
 .track-flow-card[hidden]{display:none!important}
-.track-flow-card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.track-flow-card-head>span{color:#a99cff;font-size:9px;font-weight:850;letter-spacing:1.2px}.track-flow-card-head>b{color:#f0f3fc;font-size:14px}.track-flow-card-head badge{margin-left:auto}
+.track-flow-card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.track-flow-card-head>span{color:#a99cff;font-size:9px;font-weight:850;letter-spacing:1.2px}.track-flow-card-head>.track-flow-saved{margin-left:auto;color:#8ce0b8;border:1px solid rgba(140,224,184,.22);border-radius:999px;padding:5px 8px;font-size:8px;letter-spacing:.7px}.track-flow-card-head>b{color:#f0f3fc;font-size:14px}.track-flow-card-head badge{margin-left:auto}
 .track-flow-help{margin:0;color:#aab6ca;font-size:12px;line-height:1.65}
 .track-flow-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.track-flow-actions button{min-height:44px}
 .track-flow-status,.track-flow-validation{margin:0;color:#9baac0;font-size:11px;line-height:1.5}.track-flow-validation:empty{display:none}.track-flow-validation.is-error{color:#ffadb6}.track-flow-validation.is-valid{color:#8ce0b8}
@@ -7927,7 +7927,7 @@
 </div>
 </form>
 <section class="track-flow-card" id="trackFlowStep2" hidden>
-<div class="track-flow-card-head"><span>STEP 02</span><b>Generate your curriculum with AI</b><badge color="success">Goal saved</badge></div>
+<div class="track-flow-card-head"><span>STEP 02</span><b>Generate your curriculum with AI</b><span class="track-flow-saved">GOAL SAVED</span></div>
 <p class="track-flow-help">Copy the prepared instruction, open ChatGPT or another LLM, paste it into a new chat, and ask it to generate the Follow Track JSON.</p>
 <div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy AI prompt ↗</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
 <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your prompt is ready. Copy it before moving to the next step.</p>
@@ -9400,15 +9400,34 @@
       setTrackFlowStep(2);
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
-      $("copySimplePrompt").click();
-      const status = $("copyStatus").textContent || "";
-      $("trackFlowCopyStatus").textContent = status;
-      if (status.toLowerCase().includes("copied")) {
-        $("trackFlowCopyStatus").textContent = "Prompt copied. Open your AI assistant, paste it into a new chat, and generate the complete Follow Track JSON. Then return here.";
+      const button = $("trackFlowCopyPrompt");
+      const prompt = aiPromptText();
+      button.disabled = true;
+      button.textContent = "Copying prompt…";
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(prompt);
+        } else {
+          const helper = document.createElement("textarea");
+          helper.value = prompt;
+          helper.setAttribute("readonly", "");
+          helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+          document.body.appendChild(helper);
+          helper.select();
+          helper.setSelectionRange(0, helper.value.length);
+          const copied = document.execCommand("copy");
+          helper.remove();
+          if (!copied) throw new Error("Clipboard access was blocked by the browser.");
+        }
+        $("trackFlowCopyStatus").textContent = "Prompt copied. Open ChatGPT or your preferred AI assistant, paste it into a new chat, and generate the complete Follow Track JSON. Then return here.";
         $("trackFlowCopyStatus").classList.add("is-copied");
         setTrackFlowStep(3);
-      } else {
-        $("trackFlowCopyStatus").textContent = status || "Copy was not confirmed. Try again or use the manual copy option.";
+      } catch (error) {
+        $("trackFlowCopyStatus").textContent = "The browser blocked automatic copying. Allow clipboard access and try again.";
+        $("trackFlowCopyStatus").classList.remove("is-copied");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Copy AI prompt ↗";
       }
     });
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
