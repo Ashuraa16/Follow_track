@@ -33,7 +33,7 @@ The same folder is also included in the existing Follow Track Vercel Git deploym
 1. Open `/admin.html` on the public site after GitHub Pages has deployed.
 2. Sign in using an existing Supabase account that is in `py_progress_admins`.
 3. Create a Notion internal integration with **Read content** access.
-4. Share the topic tracker, 24-week roadmap and project portfolio databases with the integration.
+4. Share the topic tracker, 28-week roadmap and project portfolio databases with the integration.
 5. Paste its integration secret into the admin panel and select **Connect Notion + initial sync**. The Edge Function validates the token and stores it in Supabase Vault.
 6. When ChatGPT marks a topic **Done**, it must set **Completed On** to the actual completion date and leave **Study Date** unchanged as the target. Apply the same rule to projects when they become **Complete**. If an item is reopened, clear Completed On.
 7. Copy the generated webhook URL into the integration's **Webhooks** settings in Notion and subscribe to page content/property updates, page creation and deletion.
