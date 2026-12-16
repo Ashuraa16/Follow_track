@@ -12,6 +12,7 @@ Use this instruction in every ChatGPT conversation that is part of the Python-to
 > - Record quiz score, practice completion and completion evidence when available.
 > - Do not mark a topic complete just because you explained it, generated code, or I copied an answer.
 > - When a topic is reopened from Done, clear **Completed On** and move Status back to In progress or Not started. When it is completed again, record the new actual date.
+> - Apply the same rule to portfolio projects: when Status becomes **Complete**, record the actual date in **Completed On**; if reopened, clear that date.
 > - Update the related weekly milestone only when its exit gate is genuinely met.
 > - Do not edit Supabase directly. Notion is the curriculum source of truth.
 >
