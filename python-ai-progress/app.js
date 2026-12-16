@@ -4,21 +4,42 @@ const SUPABASE_URL = "https://fhgnnmaftduhmojcehfc.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xf-ijbxauWk7AScki6madw_4vD_xUZu";
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 const $ = (id) => document.getElementById(id);
-const safeDate = (value) => value ? new Date(value + (String(value).length === 10 ? "T12:00:00" : "")) : null;
+const safeDate = (value) => value ? new Date(String(value).length === 10 ? value + "T12:00:00" : value) : null;
 const fmtDate = (value, options={day:"2-digit",month:"short",year:"numeric"}) => {
-  const d=safeDate(value); return d ? new Intl.DateTimeFormat("en-IN",options).format(d) : "Date pending";
+  const d=safeDate(value); return d && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat("en-IN",options).format(d) : "Date pending";
 };
 const fmtHours = (minutes) => {
   const hrs=minutes/60; return hrs.toLocaleString("en-IN",{maximumFractionDigits:1})+"h";
 };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayISO = () => {
+  const d=new Date(), pad=n=>String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+};
 function toast(message) {
-  const node=$("toast"); node.textContent=message; node.classList.add("show");
+  const node=$("toast"); if(!node)return;
+  node.textContent=message; node.classList.add("show");
   clearTimeout(toast.timer); toast.timer=setTimeout(()=>node.classList.remove("show"),3200);
 }
 function shareText(percent, completed, total, hours, url) {
-  const handle = "Dikshant";
-  return `Building from software engineer to Applied AI Engineer. ${completed}/${total} topics complete (${percent}%), ${hours} focused hours logged. Sharing the work, not just the goals. — ${handle} ${url}`;
+  return `Building from software engineer to Applied AI Engineer. ${completed}/${total} topics complete (${percent}%), ${hours} focused hours logged. Sharing the work, not just the goals. — Dikshant ${url}`;
+}
+function isComplete(status) {
+  return ["done","complete","shipped"].includes(String(status||"").toLowerCase());
+}
+function scheduleResult(item, today=todayISO()) {
+  const complete=isComplete(item.status);
+  const target=item.target_date||item.study_date||null;
+  const actual=item.completed_on||(item.completed_at?String(item.completed_at).slice(0,10):null);
+  if(complete){
+    if(!target||!actual)return {key:"unknown",label:"Date missing",actual,target,delta:null};
+    const delta=Math.round((safeDate(target).getTime()-safeDate(actual).getTime())/86400000);
+    if(delta>0)return {key:"early",label:`${delta}d early`,actual,target,delta};
+    if(delta<0)return {key:"late",label:`${Math.abs(delta)}d late`,actual,target,delta};
+    return {key:"ontime",label:"On target",actual,target,delta:0};
+  }
+  if(target&&target<today)return {key:"overdue",label:"Past target",actual:null,target,delta:null};
+  return {key:"planned",label:"Still planned",actual:null,target,delta:null};
 }
 function buildPhaseData(topics) {
   const map=new Map();
@@ -27,7 +48,7 @@ function buildPhaseData(topics) {
     if(!map.has(phase))map.set(phase,{name:phase,total:0,completed:0,inProgress:0});
     const row=map.get(phase);row.total++;
     const status=String(topic.status||"").toLowerCase();
-    if(status==="done"||status==="complete")row.completed++;
+    if(["done","complete"].includes(status))row.completed++;
     else if(status==="in progress")row.inProgress++;
   }
   return [...map.values()];
@@ -35,7 +56,7 @@ function buildPhaseData(topics) {
 function renderPhases(topics) {
   const data=buildPhaseData(topics);
   $("phase-count").innerHTML=`${data.length} <small>phases</small>`;
-  $("phase-summary").textContent=`${topics.filter(t=>["done","complete"].includes(String(t.status).toLowerCase())).length} / ${topics.length} COMPLETED`;
+  $("phase-summary").textContent=`${topics.filter(t=>isComplete(t.status)).length} / ${topics.length} COMPLETED`;
   $("phase-list").innerHTML=data.map((p,i)=>{
     const percent=p.total?Math.round(p.completed/p.total*100):0;
     const short=p.name.replace(/^\d+\s*[-—]\s*/,"");
@@ -48,8 +69,7 @@ function renderPhases(topics) {
 }
 function renderWeeks(weeks) {
   $("roadmap-status").textContent=`${weeks.length} WEEKLY TARGETS`;
-  const today=new Date();today.setHours(0,0,0,0);
-  const weekCards=weeks.map((w,i)=>{
+  const weekCards=weeks.map(w=>{
     const status=String(w.status||"Not started").toLowerCase();
     const done=["done","complete"].includes(status),active=status==="in progress";
     const dates=esc(w.dates_text||"Dates to be confirmed");
@@ -65,22 +85,70 @@ function renderWeeks(weeks) {
   $("roadmap-grid").innerHTML=weekCards.join("")||'<div class="empty-state">Roadmap will appear after Notion sync.</div>';
   $("week-count").textContent=`${weeks.length}-week programme`;
 }
+function renderSchedule(topics,projects) {
+  const topicItems=topics.map(t=>({...t,item_type:"Topic",display_name:t.title}));
+  const projectItems=projects.map(p=>({...p,item_type:"Project",display_name:p.title}));
+  const all=[...topicItems,...projectItems].filter(x=>!x.is_archived);
+  const today=todayISO();
+  const completed=all.filter(x=>isComplete(x.status));
+  const evaluated=completed.map(item=>({item,result:scheduleResult(item,today)}));
+  const early=evaluated.filter(x=>x.result.key==="early").length;
+  const ontime=evaluated.filter(x=>x.result.key==="ontime").length;
+  const late=evaluated.filter(x=>x.result.key==="late").length;
+  const overdue=all.filter(x=>!isComplete(x.status)&&scheduleResult(x,today).key==="overdue").length;
+  $("early-count").textContent=early;
+  $("ontime-count").textContent=ontime;
+  $("late-count").textContent=late;
+  $("overdue-count").textContent=overdue;
+  $("schedule-summary").textContent=completed.length
+    ? `${early+ontime+late} / ${completed.length} COMPLETED ITEMS WITH DATES`
+    : "WAITING FOR FIRST COMPLETION";
+
+  const rows=[
+    ...evaluated.map(x=>({item:x.item,result:x.result})),
+    ...all.filter(x=>!isComplete(x.status)&&scheduleResult(x,today).key==="overdue")
+      .map(item=>({item,result:scheduleResult(item,today)}))
+  ].sort((a,b)=>{
+    const aDate=a.result.actual||a.result.target||"";
+    const bDate=b.result.actual||b.result.target||"";
+    return bDate.localeCompare(aDate);
+  }).slice(0,12);
+
+  $("schedule-table").innerHTML=rows.length?rows.map(({item,result})=>{
+    const source=item.completion_date_source;
+    const estimated=source==="last-edited-estimate";
+    const actualText=result.actual?fmtDate(result.actual):"—";
+    const resultLabel=result.key==="unknown"?"Date missing":result.label;
+    const sourceNote=estimated?'<span class="schedule-estimate">Estimated from last Notion edit</span>':"";
+    return `<div class="schedule-row">
+      <div class="schedule-item">${esc(item.display_name)}<small>${item.item_type.toUpperCase()} · ${esc(item.phase||item.workstream||"")}</small></div>
+      <div class="schedule-date"><span class="section-kicker">TARGET</span><br>${fmtDate(result.target)}</div>
+      <div class="schedule-date"><span class="section-kicker">ACTUAL</span><br>${actualText}${sourceNote}</div>
+      <div><span class="schedule-result ${result.key}">${esc(resultLabel)}</span></div>
+    </div>`;
+  }).join(""):'<div class="empty-state">No completed items yet. When a topic is marked Done, its actual completion date will be compared with its target date.</div>';
+}
 function renderProjects(projects) {
-  const done=projects.filter(p=>["complete","done","shipped"].includes(String(p.status).toLowerCase())).length;
+  const done=projects.filter(p=>isComplete(p.status)).length;
   $("projects-count").innerHTML=`${done} <small>/ ${projects.length}</small>`;
   $("project-summary").textContent=`${done} / ${projects.length} SHIPPED`;
   $("project-grid").innerHTML=projects.map((p,i)=>{
     const status=String(p.status||"Not started").toLowerCase();
-    const complete=["complete","done","shipped"].includes(status),active=status==="in progress";
+    const complete=isComplete(status),active=status==="in progress"||status==="review";
     const links=[];
     if(p.github_url)links.push(`<a href="${esc(p.github_url)}" target="_blank" rel="noopener">GITHUB ↗</a>`);
     if(p.demo_url)links.push(`<a href="${esc(p.demo_url)}" target="_blank" rel="noopener">LIVE DEMO ↗</a>`);
+    const timing=scheduleResult(p);
+    const dateLabel=complete
+      ? (timing.actual?`Completed ${fmtDate(timing.actual)} · ${timing.label}`:"Completed · date not recorded")
+      : `Target ${fmtDate(p.target_date)}`;
     return `<article class="project-card">
       <div class="project-top"><span class="project-index">PROJECT ${String(i+1).padStart(2,"0")}</span><span class="status-pill ${complete?"done":active?"progress":""}">${complete?"Shipped":active?"Building":"Planned"}</span></div>
       <div class="workstream">${esc(p.workstream||"Portfolio")}</div>
       <h3>${esc(p.title)}</h3>
       <p class="criteria">${esc(p.acceptance_criteria||"Acceptance criteria are being prepared.")}</p>
       <div class="week-date">${fmtDate(p.start_date,{day:"2-digit",month:"short"})} — ${fmtDate(p.target_date,{day:"2-digit",month:"short",year:"numeric"})}</div>
+      <div class="project-timing"><span>${esc(dateLabel)}</span>${p.completion_date_source==="last-edited-estimate"?'<small class="schedule-estimate">Estimated from last Notion edit</small>':""}</div>
       <div class="project-links">${links.length?links.join(""):'<span class="mono muted">REPOSITORY / DEMO WILL BE ADDED WHEN READY</span>'}</div>
     </article>`;
   }).join("")||'<div class="empty-state">Portfolio projects will appear after Notion sync.</div>';
@@ -99,11 +167,11 @@ function renderJournal(sessions) {
       <div class="journal-duration">${fmtHours(Number(s.duration_minutes||0))}</div>
     </div>`).join(""):'<div class="empty-state">No public study sessions yet. Log one from the admin page when you finish a session.</div>';
 }
-async function load() {
+async function load({quiet=false}={}) {
   const shareQ=supabase.from("py_progress_share").select("*").eq("share_slug","python-ai-engineer").eq("is_public",true).maybeSingle();
-  const topicsQ=supabase.from("py_progress_topics").select("topic_no,title,phase,status,study_date,sprint_week,estimated_minutes,practice_minutes,quiz_score,practice_done,revision_needed,completed_at").eq("is_archived",false).order("topic_no");
+  const topicsQ=supabase.from("py_progress_topics").select("topic_no,title,phase,status,study_date,target_date,completed_on,completion_date_source,sprint_week,estimated_minutes,practice_minutes,quiz_score,practice_done,revision_needed,completed_at").eq("is_archived",false).order("topic_no");
   const weeksQ=supabase.from("py_progress_weeks").select("week_no,title,dates_text,focus,deliverable,exit_gate,study_hours_target,status").order("week_no");
-  const projectsQ=supabase.from("py_progress_projects").select("title,workstream,start_date,target_date,estimated_hours,status,github_url,demo_url,acceptance_criteria,readme_done").order("start_date");
+  const projectsQ=supabase.from("py_progress_projects").select("title,workstream,start_date,target_date,completed_on,completion_date_source,estimated_hours,status,github_url,demo_url,acceptance_criteria,readme_done").eq("is_archived",false).order("start_date");
   const sessionsQ=supabase.from("py_progress_sessions").select("session_date,duration_minutes,area,title,is_public").eq("is_public",true).order("session_date",{ascending:false}).limit(100);
   const [shareR,topicsR,weeksR,projectsR,sessionsR]=await Promise.all([shareQ,topicsQ,weeksQ,projectsQ,sessionsQ]);
   for(const r of [shareR,topicsR,weeksR,projectsR,sessionsR])if(r.error)throw r.error;
@@ -113,19 +181,20 @@ async function load() {
   $("headline").textContent=share.headline||"Learning in public.";
   $("total-topics").textContent=share.total_topics||topics.length;
   $("date-range").textContent=`${fmtDate(share.start_date,{day:"2-digit",month:"short",year:"numeric"}).toUpperCase()} — ${fmtDate(share.target_date,{day:"2-digit",month:"short",year:"numeric"}).toUpperCase()}`;
-  const completed=topics.filter(t=>["done","complete"].includes(String(t.status).toLowerCase())).length;
+  const completed=topics.filter(t=>isComplete(t.status)).length;
   const percent=topics.length?Math.round(completed/(share.total_topics||topics.length)*100):0;
   $("completed-topics").textContent=completed;
   $("overall-percent").textContent=percent+"%";
   $("progress-ring").style.setProperty("--progress",(percent*3.6)+"deg");
   $("last-synced").textContent=share.last_synced_at?fmtDate(share.last_synced_at,{day:"2-digit",month:"short"})+" "+new Date(share.last_synced_at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"}):"Not synced yet";
   $("footer-updated").textContent=share.last_synced_at?"Notion synced "+fmtDate(share.last_synced_at):"Waiting for first Notion sync";
-  renderWeeks(weeks);renderPhases(topics);renderProjects(projects);renderJournal(sessions);
+  renderWeeks(weeks);renderPhases(topics);renderSchedule(topics,projects);renderProjects(projects);renderJournal(sessions);
   $("share-x").onclick=()=>{
     const text=shareText(percent,completed,share.total_topics||topics.length,(sessions.reduce((n,s)=>n+Number(s.duration_minutes||0),0)/60).toFixed(1),window.location.href);
     window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"x-share","noopener,noreferrer,width=650,height=500");
   };
   $("download-card").onclick=()=>downloadCard(share,percent,completed,topics.length,sessions);
+  if(!quiet) $("last-synced").title="Synced from Notion at "+new Date(share.last_synced_at||Date.now()).toLocaleString("en-IN");
 }
 function downloadCard(share,percent,completed,total,sessions) {
   const c=document.createElement("canvas");c.width=1200;c.height=630;const ctx=c.getContext("2d");
@@ -142,3 +211,5 @@ function downloadCard(share,percent,completed,total,sessions) {
   const link=document.createElement("a");link.download="python-ai-progress.png";link.href=c.toDataURL("image/png");link.click();toast("Progress card saved.");
 }
 load().catch(error=>{console.error(error);toast("Progress could not load: "+error.message);$("roadmap-status").textContent="Sync not available";$("phase-list").innerHTML='<div class="empty-state">Connect the Notion integration in the admin page to populate your live progress.</div>';});
+setInterval(()=>load({quiet:true}).catch(error=>console.warn("Background progress refresh failed:",error)),60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load({quiet:true}).catch(error=>console.warn("Progress refresh failed:",error));});
