@@ -168,10 +168,10 @@ function renderJournal(sessions) {
     </div>`).join(""):'<div class="empty-state">No public study sessions yet. Log one from the admin page when you finish a session.</div>';
 }
 async function load({quiet=false}={}) {
-  const shareQ=supabase.from("py_progress_share").select("*").eq("share_slug","python-ai-engineer").eq("is_public",true).maybeSingle();
+  const shareQ=supabase.from("py_progress_share").select("share_slug,display_name,headline,start_date,target_date,weekly_hours_target,study_days_per_week,total_topics,programme_weeks,x_handle,is_public,created_at,updated_at,last_synced_at").eq("share_slug","python-ai-engineer").eq("is_public",true).maybeSingle();
   const topicsQ=supabase.from("py_progress_topics").select("topic_no,title,phase,status,study_date,target_date,completed_on,completion_date_source,sprint_week,estimated_minutes,practice_minutes,quiz_score,practice_done,revision_needed,completed_at").eq("is_archived",false).order("topic_no");
   const weeksQ=supabase.from("py_progress_weeks").select("week_no,title,dates_text,focus,deliverable,exit_gate,study_hours_target,status").order("week_no");
-  const projectsQ=supabase.from("py_progress_projects").select("title,workstream,start_date,target_date,completed_on,completion_date_source,estimated_hours,status,github_url,demo_url,acceptance_criteria,readme_done").eq("is_archived",false).order("start_date");
+  const projectsQ=supabase.from("py_progress_projects").select("title,workstream,start_date,target_date,completed_on,completion_date_source,estimated_hours,status,github_url,demo_url,acceptance_criteria,readme_done").order("start_date");
   const sessionsQ=supabase.from("py_progress_sessions").select("session_date,duration_minutes,area,title,is_public").eq("is_public",true).order("session_date",{ascending:false}).limit(100);
   const [shareR,topicsR,weeksR,projectsR,sessionsR]=await Promise.all([shareQ,topicsQ,weeksQ,projectsQ,sessionsQ]);
   for(const r of [shareR,topicsR,weeksR,projectsR,sessionsR])if(r.error)throw r.error;
