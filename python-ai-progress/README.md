@@ -21,7 +21,7 @@ The workflow is at `.github/workflows/deploy-python-ai-progress.yml`.
 2. Under **Build and deployment**, choose **GitHub Actions** as the source.
 3. Open [Actions → Deploy Python AI Progress to GitHub Pages](https://github.com/Ashuraa16/Follow_track/actions/workflows/deploy-python-ai-progress.yml) and select **Run workflow**. The workflow also runs automatically after future changes to this folder.
 4. When the run finishes successfully, the public page will be at:
-   `https://ashuraa16.github.io/Follow_track/python-ai-progress/`
+   `https://ashuraa16.github.io/Follow_track/`
 
 The connected GitHub integration cannot create the repository's Pages site through the settings API, so the first activation must be done by the repository owner in GitHub Settings. The first automated attempt stopped at that permission step; the upload/deploy steps were skipped.
 
