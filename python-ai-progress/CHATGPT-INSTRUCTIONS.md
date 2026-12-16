@@ -39,6 +39,6 @@ The Notion app connection is account-level, so it can be used in other chats whe
 
 - [Programme dashboard](https://app.notion.com/p/43812801f8fe81cdb8ebcf9838a0cf3d)
 - [Topic tracker](https://app.notion.com/p/43812801f8fe81298073f30863441d2e)
-- [24-week roadmap](https://app.notion.com/p/43812801f8fe8185b601f670d73804c7)
+- [28-week roadmap](https://app.notion.com/p/43812801f8fe8185b601f670d73804c7)
 - [Project portfolio](https://app.notion.com/p/43812801f8fe8163a74ee3eb5f55e27c)
 - [Progress app source](https://github.com/Ashuraa16/Follow_track/tree/main/python-ai-progress)
