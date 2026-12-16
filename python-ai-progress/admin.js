@@ -113,11 +113,14 @@ $("session-form").addEventListener("submit",async e=>{
 });
 $("copy-webhook").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("webhook-url").textContent);toast("Webhook URL copied.");}catch{toast("Clipboard unavailable — select and copy the URL.");}});
 $("copy-verification").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("verification-token").textContent);toast("Verification token copied.");}catch{toast("Clipboard unavailable — select and copy the token.");}});
-supabase.auth.onAuthStateChange(async(_event,session)=>{
-  if(session){
-    try{await callApi("admin-status");showSignedIn(true);await refreshStatus();}
-    catch{await supabase.auth.signOut();showSignedIn(false);}
-  }else showSignedIn(false);
+supabase.auth.onAuthStateChange((_event,session)=>{
+  // Defer authenticated API calls until after the auth-state callback releases Supabase's internal lock.
+  queueMicrotask(async()=>{
+    if(session){
+      try{await callApi("admin-status");showSignedIn(true);await refreshStatus();}
+      catch{await supabase.auth.signOut();showSignedIn(false);}
+    }else showSignedIn(false);
+  });
 });
 (async()=>{
   const {data:{session}}=await supabase.auth.getSession();
