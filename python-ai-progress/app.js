@@ -296,8 +296,8 @@ async function loadProgress({ quiet = false } = {}) {
       new Date(share.last_synced_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
     : "Waiting for first sync";
   $("footer-updated").textContent = share.last_synced_at
-    ? "Notion sync: " + new Date(share.last_synced_at).toLocaleString("en-IN")
-    : "Waiting for Notion sync";
+    ? "Notion snapshot: " + new Date(share.last_synced_at).toLocaleString("en-IN")
+    : "Waiting for initial snapshot";
 
   renderPhaseProgress(topics);
   renderSchedule(topics, projects);
