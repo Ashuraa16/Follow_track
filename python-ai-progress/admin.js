@@ -48,7 +48,20 @@ async function refreshStatus(){
 }
 $("login-form").addEventListener("submit",async e=>{
   e.preventDefault();status("login-status","Signing in…");
-  const {data,error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+  const identifier=$("email").value.trim();
+  let data,error;
+  try{
+    if(identifier.includes("@")){
+      const result=await supabase.auth.signInWithPassword({email:identifier,password:$("password").value});
+      data=result.data;error=result.error;
+    }else{
+      const result=await supabase.functions.invoke("username-auth",{body:{username:identifier,password:$("password").value}});
+      if(result.error)throw result.error;
+      if(!result.data?.session)throw new Error("Username sign-in did not return a valid session.");
+      const sessionResult=await supabase.auth.setSession({access_token:result.data.session.access_token,refresh_token:result.data.session.refresh_token});
+      data=sessionResult.data;error=sessionResult.error;
+    }
+  }catch(authError){status("login-status",authError.message||"Sign-in failed.");return;}
   if(error){status("login-status",error.message);return;}
   try{await callApi("admin-status");showSignedIn(true);await refreshStatus();status("login-status","");toast("Signed in.");}
   catch(err){await supabase.auth.signOut();showSignedIn(false);status("login-status",err.message);}
