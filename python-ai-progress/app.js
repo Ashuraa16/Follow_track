@@ -202,7 +202,7 @@ function downloadCard(share,percent,completed,total,sessions) {
   ctx.strokeStyle="rgba(130,190,220,.18)";ctx.lineWidth=2;ctx.strokeRect(30,30,1140,570);
   ctx.fillStyle="#5ce1d1";ctx.font="500 20px 'DM Mono',monospace";ctx.fillText("PUBLIC BUILD LOG  /  PYTHON → APPLIED AI",82,105);
   ctx.fillStyle="#e8f0f8";ctx.font="800 58px Manrope,sans-serif";ctx.fillText("Building intelligence.",82,210);
-  ctx.fillStyle="#95abc0";ctx.font="400 25px Manrope,sans-serif";ctx.fillText("A 24-week journey from software engineering to Applied AI.",82,260);
+  ctx.fillStyle="#95abc0";ctx.font="400 25px Manrope,sans-serif";ctx.fillText("A 28-week journey from software engineering to Applied AI.",82,260);
   ctx.fillStyle="#73e3d3";ctx.font="800 105px Manrope,sans-serif";ctx.fillText(percent+"%",82,425);
   ctx.fillStyle="#e8f0f8";ctx.font="700 29px Manrope,sans-serif";ctx.fillText(completed+" / "+(share.total_topics||total)+" topics completed",400,380);
   ctx.fillStyle="#95abc0";ctx.font="22px Manrope,sans-serif";ctx.fillText("4 hours/day  ·  6 days/week  ·  Practice-first",400,425);
