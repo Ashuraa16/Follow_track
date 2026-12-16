@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#07111f">
-  <meta name="description" content="Follow Dikshant's 24-week journey from software engineering to Applied AI and Agentic AI engineering.">
-  <title>Python → Applied AI Engineer | Learning Progress</title>
+  <meta name="description" content="A live, read-only progress tracker for a 28-week Python-to-Applied-AI engineering programme.">
+  <title>Python → Applied AI | Progress</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -19,32 +19,32 @@
       <span class="brand-copy"><strong>BUILD LOG</strong><small>PYTHON → APPLIED AI</small></span>
     </a>
     <nav class="header-nav">
+      <a href="#progress">Progress</a>
       <a href="#roadmap">Roadmap</a>
       <a href="#projects">Projects</a>
-      <a href="#journal">Study log</a>
-      <a class="admin-link" href="./admin.html">Admin <span>↗</span></a>
+      <button class="nav-share" id="share-x">Share on X ↗</button>
     </nav>
   </header>
 
   <main class="wrap">
     <section class="hero">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse-dot"></span> PUBLIC LEARNING JOURNAL <span class="eyebrow-divider">/</span> 28-WEEK BUILD</div>
+        <div class="eyebrow"><span class="pulse-dot"></span> PUBLIC BUILD LOG <span class="eyebrow-divider">/</span> 28-WEEK PROGRAMME</div>
         <h1>From shipping software<br>to <span class="gradient-text">building intelligence.</span></h1>
-        <p class="hero-lead" id="headline">A public record of learning Python, machine learning, LLM engineering and agentic systems — with actual work, not just checkboxes.</p>
+        <p class="hero-lead" id="headline">A practical journey through Python, data science, machine learning, LLM engineering and agentic AI. Progress is measured by working code and completed milestones.</p>
         <div class="hero-meta">
           <span class="avatar">D</span>
-          <span><strong id="display-name">Dikshant</strong><small>Software Engineer · AI Engineering in progress</small></span>
+          <span><strong id="display-name">Dikshant</strong><small>Software Engineer · Applied AI in progress</small></span>
           <span class="meta-separator"></span>
-          <span class="mono muted" id="date-range">17 DEC 2026 — 02 JUN 2027</span>
+          <span class="mono muted" id="date-range">17 DEC 2026 — 30 JUN 2027</span>
         </div>
         <div class="hero-actions">
-          <button class="btn btn-primary" id="share-x">Share on X <span>↗</span></button>
+          <button class="btn btn-primary" id="share-x-main">Share progress on X <span>↗</span></button>
           <button class="btn btn-secondary" id="download-card">Download progress card <span>↓</span></button>
         </div>
       </div>
-      <aside class="progress-panel">
-        <div class="panel-top"><span class="section-kicker">OVERALL PROGRESS</span><span class="live-tag"><i></i> LIVE DATA</span></div>
+      <aside class="progress-panel" id="progress">
+        <div class="panel-top"><span class="section-kicker">OVERALL PROGRESS</span><span class="live-tag"><i></i> NOTION SYNC</span></div>
         <div class="ring-wrap">
           <div class="progress-ring" id="progress-ring"><div class="ring-inner"><strong id="overall-percent">0%</strong><small>COMPLETED</small></div></div>
         </div>
@@ -53,45 +53,45 @@
           <span></span>
           <div><strong id="total-topics">202</strong><small>Total topics</small></div>
         </div>
-        <div class="panel-foot"><span>Last synced</span><strong id="last-synced">Waiting for first sync</strong></div>
+        <div class="panel-foot"><span>Last synced from Notion</span><strong id="last-synced">Waiting for sync</strong></div>
       </aside>
     </section>
 
     <section class="metric-grid" aria-label="Programme metrics">
-      <article class="metric-card"><div class="metric-icon">⌁</div><span class="metric-label">STUDY TARGET</span><strong>24 <small>hrs / week</small></strong><p>4 hrs a day · 6 days a week</p></article>
-      <article class="metric-card"><div class="metric-icon">◷</div><span class="metric-label">FOCUSED HOURS LOGGED</span><strong id="hours-logged">0 <small>hrs</small></strong><p id="week-hours">0 hrs this week</p></article>
-      <article class="metric-card"><div class="metric-icon">⌘</div><span class="metric-label">CURRICULUM</span><strong id="phase-count">12 <small>phases</small></strong><p id="week-count">24-week programme</p></article>
-      <article class="metric-card"><div class="metric-icon">↗</div><span class="metric-label">PORTFOLIO</span><strong id="projects-count">0 <small>/ 6</small></strong><p>Projects completed</p></article>
+      <article class="metric-card"><div class="metric-icon">◷</div><span class="metric-label">DAILY COMMITMENT</span><strong>4 <small>hrs / day</small></strong><p>Six focused study days each week</p></article>
+      <article class="metric-card"><div class="metric-icon">⌁</div><span class="metric-label">TOTAL STUDY TARGET</span><strong id="total-hours">672 <small>hrs</small></strong><p>28 weeks · Sunday rest day</p></article>
+      <article class="metric-card"><div class="metric-icon">⌘</div><span class="metric-label">CURRICULUM</span><strong id="phase-count">12 <small>phases</small></strong><p id="week-count">28-week programme</p></article>
+      <article class="metric-card"><div class="metric-icon">↗</div><span class="metric-label">PORTFOLIO</span><strong id="projects-count">0 <small>/ 6</small></strong><p>Projects meeting acceptance criteria</p></article>
     </section>
 
     <section class="section-block" id="schedule">
       <div class="section-heading">
-        <div><span class="section-kicker">PLAN VS ACTUAL</span><h2>Schedule performance</h2><p>Each completed topic is compared with its original target date. Early completion and delays remain visible.</p></div>
+        <div><span class="section-kicker">PLAN VS ACTUAL</span><h2>Schedule performance</h2><p>Original target dates stay fixed. Actual completion dates show whether work was early, on target or late.</p></div>
         <span class="mono muted" id="schedule-summary">WAITING FOR FIRST COMPLETION</span>
       </div>
-      <div class="schedule-metrics" id="schedule-metrics">
-        <article class="schedule-metric"><small>COMPLETED EARLY</small><strong id="early-count">0</strong><span>Before target date</span></article>
-        <article class="schedule-metric"><small>ON TARGET</small><strong id="ontime-count">0</strong><span>On the planned date</span></article>
-        <article class="schedule-metric"><small>COMPLETED LATE</small><strong id="late-count">0</strong><span>After target date</span></article>
-        <article class="schedule-metric"><small>PAST DUE</small><strong id="overdue-count">0</strong><span>Not completed by target</span></article>
+      <div class="schedule-metrics">
+        <article class="schedule-metric early"><small>COMPLETED EARLY</small><strong id="early-count">0</strong><span>Before target date</span></article>
+        <article class="schedule-metric ontime"><small>ON TARGET</small><strong id="ontime-count">0</strong><span>On planned date</span></article>
+        <article class="schedule-metric late"><small>COMPLETED LATE</small><strong id="late-count">0</strong><span>After target date</span></article>
+        <article class="schedule-metric overdue"><small>PAST TARGET</small><strong id="overdue-count">0</strong><span>Not completed by target</span></article>
       </div>
       <div class="schedule-table-wrap">
-        <div class="schedule-table-heading"><strong>Recent target vs actual results</strong><span class="mono muted">TOPICS + PROJECTS</span></div>
-        <div id="schedule-table"><div class="empty-state">No completed items yet. When a topic is marked Done, its actual completion date will be compared with its target date.</div></div>
+        <div class="schedule-table-heading"><strong>Target vs actual completion</strong><span class="mono muted">TOPICS + PROJECTS</span></div>
+        <div id="schedule-table"><div class="empty-state">Completed work will appear here after it is marked Done in Notion.</div></div>
       </div>
     </section>
 
     <section class="section-block" id="roadmap">
       <div class="section-heading">
-        <div><span class="section-kicker">THE LEARNING PLAN</span><h2>Roadmap <span class="muted">/ 24 weeks</span></h2><p>Weekly targets with a clear deliverable and an exit gate.</p></div>
-        <div class="heading-side"><span class="tiny-live"><i></i> NOTION SYNC</span><span class="mono muted" id="roadmap-status">Loading roadmap…</span></div>
+        <div><span class="section-kicker">THE LEARNING PLAN</span><h2>Roadmap <span class="muted">/ 28 weeks</span></h2><p>Weekly focus, practical deliverable and measurable exit gate.</p></div>
+        <div class="heading-side"><span class="tiny-live"><i></i> NOTION SOURCE</span><span class="mono muted" id="roadmap-status">Loading roadmap…</span></div>
       </div>
       <div class="roadmap-grid" id="roadmap-grid"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
     </section>
 
     <section class="section-block" id="phases">
       <div class="section-heading">
-        <div><span class="section-kicker">202 TRACKABLE TOPICS</span><h2>Skill progression</h2><p>Progress is counted from completed topics in the Notion tracker.</p></div>
+        <div><span class="section-kicker">202 TRACKABLE TOPICS</span><h2>Skill progression</h2><p>Completion is reflected from the Notion topic tracker.</p></div>
         <span class="mono muted" id="phase-summary">0 / 202 COMPLETED</span>
       </div>
       <div class="phase-list" id="phase-list"><div class="skeleton-line"></div><div class="skeleton-line"></div><div class="skeleton-line"></div></div>
@@ -99,23 +99,15 @@
 
     <section class="section-block" id="projects">
       <div class="section-heading">
-        <div><span class="section-kicker">PROOF OF WORK</span><h2>Project portfolio</h2><p>Each project has acceptance criteria, a repository and a working demo as its evidence.</p></div>
-        <span class="mono muted" id="project-summary">0 / 6 SHIPPED</span>
+        <div><span class="section-kicker">PROOF OF WORK</span><h2>Project portfolio</h2><p>Projects count as complete only when their Notion acceptance criteria are met.</p></div>
+        <span class="mono muted" id="project-summary">0 / 6 COMPLETE</span>
       </div>
       <div class="project-grid" id="project-grid"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div>
     </section>
 
-    <section class="section-block" id="journal">
-      <div class="section-heading">
-        <div><span class="section-kicker">CONSISTENCY OVER HYPE</span><h2>Study journal</h2><p>Only sessions deliberately marked public appear here.</p></div>
-        <div class="journal-total"><strong id="journal-total">0h</strong><small>PUBLIC STUDY TIME</small></div>
-      </div>
-      <div class="journal-list" id="journal-list"><div class="empty-state">No public study sessions yet. The log will appear here as sessions are recorded.</div></div>
-    </section>
-
     <footer class="site-footer">
       <div class="footer-brand"><span class="brand-mark">D<span>.</span></span><span>Built in public.<br><b>Progress over perfection.</b></span></div>
-      <div class="footer-right"><span id="footer-updated">Data synced from Notion</span><span>·</span><a href="./admin.html">Manage progress ↗</a></div>
+      <div class="footer-right"><span id="footer-updated">Progress mirrored from Notion</span><span>·</span><a href="#progress">Back to top ↑</a></div>
     </footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
