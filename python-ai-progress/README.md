@@ -5,38 +5,51 @@ A separate public progress page and private admin panel for the Python-to-Applie
 ## Architecture
 
 - **Notion** is the curriculum source of truth.
-- **Notion webhooks** notify the Supabase Edge Function after page content/property changes.
+- **Notion connection webhooks** notify the Supabase Edge Function after page content/property changes.
 - **Supabase** stores a read-only public mirror in isolated `py_progress_*` tables.
-- **Vercel** serves this static app from the `python-ai-progress/` directory.
-- The public page uses only the Supabase publishable key and read-only RLS grants.
-- Notion API credentials and webhook verification tokens are stored in Supabase Vault by the Edge Function and are never committed to GitHub or placed in browser storage.
+- **GitHub Pages** serves the static progress app from this folder.
+- The public page uses the Supabase publishable key and column-limited read access.
+- Notion API credentials and webhook verification tokens are stored in Supabase Vault by the Edge Function, never in GitHub or browser storage.
 
-## Deploy
+## Public deployment
 
-This folder is deployed as its own Vercel project, with root directory `python-ai-progress`. The Git source remains in the existing `Ashuraa16/Follow_track` repository so it can auto-deploy on future commits to the connected branch. It does not change Follow Track's root routes.
+The workflow is at `.github/workflows/deploy-python-ai-progress.yml`.
 
-## One-time setup
+**One-time GitHub Pages activation is required:**
 
-1. Sign in at `/admin.html` using an existing Supabase account that is in `py_progress_admins`.
-2. Create a Notion internal integration with read-content capability.
-3. Share the topic tracker, roadmap and project database with that internal integration.
-4. Paste its integration secret into the admin panel and select **Connect Notion + initial sync**. The Edge Function validates the token and writes it to Supabase Vault.
-5. Copy the generated webhook URL into Notion's integration Webhooks tab and create a subscription for page content updates, property updates, creation and deletion.
-6. When Notion sends the verification handshake, refresh the admin page, copy the verification token and complete verification in Notion.
-7. Make a small Notion edit, then confirm the last webhook time changes and the public progress page refreshes.
+1. Open the [Follow_track repository Pages settings](https://github.com/Ashuraa16/Follow_track/settings/pages).
+2. Under **Build and deployment**, choose **GitHub Actions** as the source.
+3. Open [Actions → Deploy Python AI Progress to GitHub Pages](https://github.com/Ashuraa16/Follow_track/actions/workflows/deploy-python-ai-progress.yml) and select **Run workflow**. The workflow also runs automatically after future changes to this folder.
+4. When the run finishes successfully, the public page will be at:
+   `https://ashuraa16.github.io/Follow_track/python-ai-progress/`
+
+The connected GitHub integration cannot create the repository's Pages site through the settings API, so the first activation must be done by the repository owner in GitHub Settings. The first automated attempt stopped at that permission step; the upload/deploy steps were skipped.
+
+The same folder is also included in the existing Follow Track Vercel Git deployment at `/python-ai-progress/`, but the existing Vercel project has SSO protection on its `*.vercel.app` domains. Do not use that protected route as a public X link. A separate Vercel project was blocked by a 403 project-creation permission error.
+
+## One-time Notion setup
+
+1. Open `/admin.html` on the public site after GitHub Pages has deployed.
+2. Sign in using an existing Supabase account that is in `py_progress_admins`.
+3. Create a Notion internal integration with **Read content** access.
+4. Share the topic tracker, 24-week roadmap and project portfolio databases with the integration.
+5. Paste its integration secret into the admin panel and select **Connect Notion + initial sync**. The Edge Function validates the token and stores it in Supabase Vault.
+6. Copy the generated webhook URL into the integration's **Webhooks** settings in Notion and subscribe to page content/property updates, page creation and deletion.
+7. When Notion sends the one-time verification request, refresh the admin page, copy the verification token and complete verification in Notion.
+8. Make a small Notion edit. Confirm that the last webhook time changes and the public progress page refreshes.
 
 ## Manual and session updates
 
-- Use **Sync from Notion now** if you need to force a manual resync.
-- Use **Log a focused session** to record study time. A session's notes remain private; only sessions explicitly marked public are displayed.
+- Use **Sync from Notion now** to force a manual resync.
+- Use **Log a focused session** to record study time. Session notes remain private; only sessions explicitly marked public appear in the public journal.
 
 ## ChatGPT cross-chat workflow
 
-See [CHATGPT-INSTRUCTIONS.md](./CHATGPT-INSTRUCTIONS.md). The Notion connection is available in other ChatGPT chats where the Notion app is enabled, but each assistant must invoke it; no chat silently updates Notion in the background.
+See [CHATGPT-INSTRUCTIONS.md](./CHATGPT-INSTRUCTIONS.md). The Notion app connection can be used in other ChatGPT chats where it is available, but each assistant must invoke it and update the topic. ChatGPT does not silently update Notion in the background.
 
 ## Data privacy
 
-- Public visitors can read only public learning profile, topic status and safe topic fields, weekly milestone information, portfolio metadata and public session fields.
+- Public visitors can read only public learning profile, safe topic status fields, weekly milestones, portfolio metadata and sessions explicitly marked public.
 - Admin routes require a Supabase session plus explicit user allowlisting.
-- The Notion API token and webhook verification token are stored only in Vault.
-- Private study notes, sync logs and integration secrets are not granted to public roles.
+- Notion API and webhook verification secrets are stored only in Vault.
+- Private study notes, sync logs, credentials and integration settings are not granted to public roles.
