@@ -4,11 +4,12 @@ A separate public progress page and private admin panel for the Python-to-Applie
 
 ## Architecture
 
-- **Notion** is the curriculum source of truth.
+- **Notion** is the curriculum source of truth. `Study Date` is the target date and `Completed On` is the actual finish date.
 - **Notion connection webhooks** notify the Supabase Edge Function after page content/property changes.
 - **Supabase** stores a read-only public mirror in isolated `py_progress_*` tables.
 - **GitHub Pages** serves the static progress app from this folder.
 - The public page uses the Supabase publishable key and column-limited read access.
+- The dashboard compares target and actual dates as Completed Early, On Target, Completed Late, or Past Target. It flags dates estimated from Notion's last edit separately.
 - Notion API credentials and webhook verification tokens are stored in Supabase Vault by the Edge Function, never in GitHub or browser storage.
 
 ## Public deployment
