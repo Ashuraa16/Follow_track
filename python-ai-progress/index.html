@@ -64,6 +64,23 @@
       <article class="metric-card"><div class="metric-icon">↗</div><span class="metric-label">PORTFOLIO</span><strong id="projects-count">0 <small>/ 6</small></strong><p>Projects completed</p></article>
     </section>
 
+    <section class="section-block" id="schedule">
+      <div class="section-heading">
+        <div><span class="section-kicker">PLAN VS ACTUAL</span><h2>Schedule performance</h2><p>Each completed topic is compared with its original target date. Early completion and delays remain visible.</p></div>
+        <span class="mono muted" id="schedule-summary">WAITING FOR FIRST COMPLETION</span>
+      </div>
+      <div class="schedule-metrics" id="schedule-metrics">
+        <article class="schedule-metric"><small>COMPLETED EARLY</small><strong id="early-count">0</strong><span>Before target date</span></article>
+        <article class="schedule-metric"><small>ON TARGET</small><strong id="ontime-count">0</strong><span>On the planned date</span></article>
+        <article class="schedule-metric"><small>COMPLETED LATE</small><strong id="late-count">0</strong><span>After target date</span></article>
+        <article class="schedule-metric"><small>PAST DUE</small><strong id="overdue-count">0</strong><span>Not completed by target</span></article>
+      </div>
+      <div class="schedule-table-wrap">
+        <div class="schedule-table-heading"><strong>Recent target vs actual results</strong><span class="mono muted">TOPICS + PROJECTS</span></div>
+        <div id="schedule-table"><div class="empty-state">No completed items yet. When a topic is marked Done, its actual completion date will be compared with its target date.</div></div>
+      </div>
+    </section>
+
     <section class="section-block" id="roadmap">
       <div class="section-heading">
         <div><span class="section-kicker">THE LEARNING PLAN</span><h2>Roadmap <span class="muted">/ 24 weeks</span></h2><p>Weekly targets with a clear deliverable and an exit gate.</p></div>
