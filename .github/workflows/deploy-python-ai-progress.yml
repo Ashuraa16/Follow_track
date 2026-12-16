@@ -27,16 +27,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Enable GitHub Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
-      - name: Upload progress app
+      - name: Upload public progress page
         uses: actions/upload-pages-artifact@v3
         with:
           path: python-ai-progress
 
-      - name: Deploy public progress app
+      - name: Deploy public progress page
         id: deployment
         uses: actions/deploy-pages@v4
