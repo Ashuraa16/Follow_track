@@ -9397,12 +9397,16 @@ input,select,textarea{min-width:0}
       pendingProgressSnapshots.clear();
       let changed = false;
       let failedSnapshot = null;
+      let sessionChanged = false;
       try {
         for (let index = 0; index < batch.length; index += 1) {
           const [, snapshot] = batch[index];
           failedSnapshot = snapshot;
+          if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) { sessionChanged = true; break; }
           changed = await writeProgressSnapshot(snapshot) || changed;
+          if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) { sessionChanged = true; break; }
         }
+        if (sessionChanged) { settleProgressSave(false); return; }
         if (pendingProgressSnapshots.size) return;
         if (changed) notifyShareProgressUpdate();
         try {
@@ -9417,6 +9421,10 @@ input,select,textarea{min-width:0}
         setSyncStatus("saved", "Progress saved");
         settleProgressSave(true);
       } catch (error) {
+        if (failedSnapshot && !isCurrentAuthGeneration(failedSnapshot.userId, failedSnapshot.authGeneration)) {
+          settleProgressSave(false);
+          return;
+        }
         for (const [, snapshot] of batch) {
           snapshot.authGeneration = authLifecycle.generation;
           pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
