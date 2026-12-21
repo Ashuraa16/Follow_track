@@ -1578,6 +1578,25 @@
     }
   });
 
+  document.addEventListener("click", event => {
+    const wrap = document.querySelector(".admin-notification-wrap");
+    const panel = document.querySelector("[data-admin-notification-panel]");
+    const toggle = document.querySelector("[data-admin-notification-toggle]");
+    if (wrap && panel && !wrap.contains(event.target) && !panel.hidden) {
+      panel.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    const panel = document.querySelector("[data-admin-notification-panel]");
+    const toggle = document.querySelector("[data-admin-notification-toggle]");
+    if (panel && !panel.hidden) {
+      panel.hidden = true;
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.focus();
+    }
+  });
   document.querySelector("[data-admin-notification-toggle]").addEventListener("click", () => {
     const panel = document.querySelector("[data-admin-notification-panel]");
     const open = panel.hidden;
