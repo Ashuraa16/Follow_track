@@ -42,7 +42,7 @@
     2: "Your prompt is ready. Copy it, then paste it into ChatGPT.",
     3: "In ChatGPT, follow the prompt and download the learning track file it creates.",
     4: "Choose the file you downloaded. We will check it before adding anything.",
-    5: "Your track has been added. Open it from your library and begin the first module."
+    5: "Your track was submitted. If approval is needed, it will appear in your library once approved."
   };
   function setStep(next) {
     step = Math.max(1, Math.min(5, next));
@@ -101,7 +101,7 @@
       const status = document.createElement("div");
       status.className = "ft-track-added-note";
       status.setAttribute("role", "status");
-      status.textContent = "Your track was added to Follow Track. Open your library to start learning.";
+      status.textContent = "Your track was submitted successfully. If approval is needed, it will appear in your library once approved.";
       document.body.appendChild(status);
       window.setTimeout(() => status.remove(), 6500);
     }
