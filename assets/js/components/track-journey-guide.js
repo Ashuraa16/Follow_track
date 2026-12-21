@@ -22,6 +22,18 @@
     </ol>
     <p class="ft-journey-hint" id="ftJourneyHint">Start by describing your learning goal below. You do not need to know the perfect syllabus.</p>`;
   body.insertBefore(guide, body.firstElementChild);
+  const oldProgress = overlay.querySelector(".track-flow-steps");
+  if (oldProgress) oldProgress.hidden = true;
+  const promptHeading = overlay.querySelector("#trackFlowStep2 .track-flow-card-head b");
+  if (promptHeading) promptHeading.textContent = "Your prompt is ready";
+  const promptHelp = overlay.querySelector("#trackFlowStep2 .track-flow-help");
+  if (promptHelp) promptHelp.textContent = "Copy the prompt and paste it into ChatGPT. ChatGPT will create your full learning track and give you a file to download.";
+  if ($("trackFlowCopyPrompt")) $("trackFlowCopyPrompt").textContent = "Copy prompt for ChatGPT";
+  if ($("trackFlowOpenImport")) $("trackFlowOpenImport").textContent = "I downloaded my track file →";
+  const importIntro = overlay.querySelector("#builderImport .import-intro p");
+  if (importIntro) importIntro.textContent = "Select the file you downloaded from ChatGPT. We’ll check it before adding it to your library.";
+  if ($("importDropTitle")) $("importDropTitle").textContent = "Select your downloaded track file";
+  if ($("applyImport")) $("applyImport").textContent = "Add track to my library →";
 
   let step = 1;
   let submitted = false;
@@ -95,6 +107,11 @@
     }
   });
   observer.observe(overlay, {attributes:true,attributeFilter:["class"]});
+  const stepObserver = new MutationObserver(sync);
+  ["trackFlowStep2", "trackFlowCopyStatus", "builderBuild", "builderImport"].forEach(id => {
+    const node = $(id);
+    if (node) stepObserver.observe(node, {attributes:true,attributeFilter:["hidden","class"]});
+  });
   overlay.querySelectorAll(".builder-tab").forEach(tab => tab.addEventListener("click", () => window.setTimeout(sync, 0)));
   overlay.addEventListener("change", event => {
     if (event.target?.id === "builderFile") setStep(4);
