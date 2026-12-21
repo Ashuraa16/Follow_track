@@ -9174,13 +9174,20 @@ input,select,textarea{min-width:0}
     function persistPendingProgressSnapshot(snapshot) {
       try {
         const { authGeneration, ...durableSnapshot } = snapshot;
-        localStorage.setItem(pendingProgressStorageKey(snapshot), JSON.stringify({ ...durableSnapshot, queuedAt: Date.now() }));
+        localStorage.setItem(pendingProgressStorageKey(snapshot), JSON.stringify({ ...durableSnapshot, queuedAt: snapshot.queuedAt || Date.now() }));
         return true;
       } catch (error) { console.error("Could not preserve pending progress on this device:", error); return false; }
     }
     function clearPendingProgressSnapshot(snapshot) {
-      try { localStorage.removeItem(pendingProgressStorageKey(snapshot)); }
-      catch (error) { console.warn("Could not clear the synced local progress copy:", error); }
+      try {
+        const key = pendingProgressStorageKey(snapshot);
+        const current = JSON.parse(localStorage.getItem(key) || "null");
+        if (!current) return;
+        const fields = ["topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed"];
+        const sameSnapshot = fields.every(field => JSON.stringify(current[field]) === JSON.stringify(snapshot[field]))
+          && current.finishSessionId === snapshot.finishSessionId;
+        if (sameSnapshot) localStorage.removeItem(key);
+      } catch (error) { console.warn("Could not clear the synced local progress copy:", error); }
     }
     function restorePendingProgressSnapshot(userId, generation) {
       if (!userId || !activeTrackId) return false;
@@ -9412,6 +9419,8 @@ input,select,textarea{min-width:0}
           if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) { sessionChanged = true; break; }
         }
         if (sessionChanged) { settleProgressSave(false); return; }
+        // Remove only the exact snapshot that was acknowledged; never erase a newer edit queued mid-flight.
+        for (const [, snapshot] of batch) clearPendingProgressSnapshot(snapshot);
         if (pendingProgressSnapshots.size) return;
         if (changed) notifyShareProgressUpdate();
         try {
@@ -9421,7 +9430,6 @@ input,select,textarea{min-width:0}
           toast("Progress saved, but dashboard stats could not refresh.");
         }
         if (pendingProgressSnapshots.size) return;
-        for (const [, snapshot] of batch) clearPendingProgressSnapshot(snapshot);
         progressRetryDelay = 1500;
         setSyncStatus("saved", "Progress saved");
         settleProgressSave(true);
@@ -9431,8 +9439,11 @@ input,select,textarea{min-width:0}
           return;
         }
         for (const [, snapshot] of batch) {
+          const key = progressSnapshotKey(snapshot);
+          const newerSnapshot = pendingProgressSnapshots.get(key);
+          if (newerSnapshot && Number(newerSnapshot.queuedAt || 0) > Number(snapshot.queuedAt || 0)) continue;
           snapshot.authGeneration = authLifecycle.generation;
-          pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
+          pendingProgressSnapshots.set(key, snapshot);
           persistPendingProgressSnapshot(snapshot);
         }
         if (failedSnapshot && activeTrackId === failedSnapshot.trackId) await reconcileProgressAfterSaveFailure({ ...failedSnapshot, authGeneration: authLifecycle.generation });
@@ -9468,6 +9479,7 @@ input,select,textarea{min-width:0}
         return false;
       }
       const snapshot = captureProgressSnapshot();
+      snapshot.queuedAt = Date.now();
       if (!persistPendingProgressSnapshot(snapshot)) {
         setSyncStatus("error", "This browser could not preserve a recovery copy of your latest changes.");
         toast("We couldn't safely save a local recovery copy. Check browser storage before continuing.");
