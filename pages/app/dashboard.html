@@ -12151,6 +12151,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       button.setAttribute("aria-label", "Open navigation menu");
       button.textContent = "☰";
       document.body.style.overflow = "";
+      document.documentElement.style.overflow = "";
       moreMenuCloseTimer = window.setTimeout(() => { menu.hidden = true; }, 230);
       if (returnFocus) button.focus();
     }
@@ -12163,7 +12164,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       button.setAttribute("aria-expanded", "true");
       button.setAttribute("aria-label", "Close navigation menu");
       button.textContent = "×";
-      document.body.style.overflow = "hidden";
+      /* Desktop uses a fixed popover: keep document scrolling enabled so the
+         sticky header remains anchored at the viewport while the menu is open.
+         Only the full-screen mobile menu locks background scrolling. */
+      const isMobileMenu = window.matchMedia("(max-width: 760px)").matches;
+      document.body.style.overflow = isMobileMenu ? "hidden" : "";
+      document.documentElement.style.overflow = isMobileMenu ? "hidden" : "";
       requestAnimationFrame(() => {
         menu.classList.add("is-open");
         menu.querySelector("button:not([hidden])")?.focus();
