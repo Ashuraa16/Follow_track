@@ -8911,26 +8911,26 @@ input,select,textarea{min-width:0}
       const copy = {
         connecting: ["Connecting…", "Checking your connection and account status."],
         loading: ["Loading…", "Loading your learning progress."],
-        saving: ["Saving…", "Your latest changes are being saved."],
-        queued: ["Waiting to sync", "Your changes are saved on this device and are waiting to sync."],
+        saving: ["Saving progress…", "Your latest learning progress is being saved."],
+        queued: ["Progress waiting to sync", "Your latest progress is saved on this device and is waiting to sync."],
         review: ["Sync paused · Review needed", "Your pending progress is still on this device, but this track has changed. Automatic sync is paused to avoid applying it to the wrong content. Do not clear this browser’s data."],
         signedout: ["Sign in to sync", "Sign in to keep your progress up to date across your devices."],
         offline: guestMode || localOnlyMode
           ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
           : hasPending
-            ? ["Offline · Waiting to sync", "Your pending changes are saved on this device and will sync when the connection returns."]
+            ? ["Offline · Progress queued", "Your pending progress is saved on this device and will sync when the connection returns."]
             : !authUser
               ? ["Offline", "Reconnect to sign in and access your account progress."]
               : ["You're offline", "No connection is available. New changes cannot be confirmed as synced yet."],
         error: hasPending
-          ? ["Sync paused", "Your pending changes are kept on this device. Reconnect and retry."]
+          ? ["Progress sync paused", "Your pending progress is kept on this device. Reconnect and retry."]
           : /browser storage|recovery copy|local change/i.test(message || "")
             ? ["Couldn't save", "We couldn't keep a recovery copy on this device. Check your browser storage before continuing."]
-            : ["Couldn't sync", "We couldn't confirm that your latest changes were saved. Check your connection and try again."],
+            : ["Couldn't sync progress", "We couldn't confirm that your latest progress was saved. Check your connection and try again."],
         saved: guestMode || localOnlyMode
           ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
           : authUser && activeTrackId
-            ? ["Online · Up to date", "Your latest learning progress has been confirmed as saved to your account."]
+            ? ["Online · Progress saved", "Your latest learning progress has been confirmed as saved to your account."]
             : authUser ? ["You're online", "Your account is connected. Choose a track to start saving progress."]
               : ["Sign in to sync", "Your progress is not connected to an account."]
       };
