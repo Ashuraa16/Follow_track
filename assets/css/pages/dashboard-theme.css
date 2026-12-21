@@ -364,3 +364,107 @@
     scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important;
   }
 }
+
+
+/* Precision pass: style the concrete modal/drawer elements used by dashboard.html. */
+:root[data-ft-theme="light"] .shell .share-panel,
+:root[data-ft-theme="light"] .shell .profile-card,
+:root[data-ft-theme="light"] .shell .builder-modal,
+:root[data-ft-theme="light"] .shell .track-editor-modal,
+:root[data-ft-theme="light"] .shell .session-config-card,
+:root[data-ft-theme="light"] .shell .crop-card {
+  color:#172033 !important;
+  background:#fff !important;
+  border-color:#dce3ee !important;
+  box-shadow:0 22px 64px rgba(24,36,59,.18) !important;
+}
+:root[data-ft-theme="light"] .shell .share-panel {
+  background:linear-gradient(145deg,#fff,#f8f9fd) !important;
+}
+:root[data-ft-theme="light"] .shell .share-panel :is(h2,strong,legend,.share-field-label) { color:#172033 !important; }
+:root[data-ft-theme="light"] .shell .share-panel :is(p,small,.share-panel-note,.share-visitor-hint) { color:#5e6b80 !important; }
+:root[data-ft-theme="light"] .shell .share-panel :is(.share-visibility,.share-privacy,.share-confirmation) {
+  background:#f7f9fc !important; border-color:#dfe5ef !important;
+}
+:root[data-ft-theme="light"] .shell .share-panel .share-confirmation p { color:#755414 !important; }
+:root[data-ft-theme="light"] .shell .share-panel .share-stop {
+  color:#a52f46 !important; background:#fff1f3 !important; border-color:#efc4cc !important;
+}
+:root[data-ft-theme="light"] .shell .share-panel .share-copy,
+:root[data-ft-theme="light"] .shell .share-panel .share-confirm-yes {
+  color:#fff !important; background:#6551c8 !important; border-color:#6551c8 !important;
+}
+:root[data-ft-theme="light"] .shell .share-panel .share-close {
+  color:#344158 !important; background:#f5f7fb !important; border-color:#dce3ee !important;
+}
+:root[data-ft-theme="light"] .shell .profile-card :is(h2,h3,strong) { color:#172033 !important; }
+:root[data-ft-theme="light"] .shell .profile-card :is(p,label,small) { color:#5e6b80 !important; }
+:root[data-ft-theme="light"] .shell .profile-card .btn:not(.primary) {
+  color:#344158 !important; background:#f8f9fc !important; border-color:#d5ddea !important;
+}
+:root[data-ft-theme="light"] .shell .builder-modal :is(.builder-head,.builder-body,.builder-pane,.builder-step,.builder-ai) {
+  color:#26334a !important;
+}
+:root[data-ft-theme="light"] .shell .builder-modal :is(.builder-head p,.builder-fields label,.builder-fields em,.builder-step small,.builder-ai p) {
+  color:#657187 !important;
+}
+:root[data-ft-theme="light"] .shell .builder-modal :is(.builder-tabs,.builder-tab:not(.active),.builder-step,.builder-ai) {
+  background:#f7f8fc !important; border-color:#dfe5ef !important;
+}
+:root[data-ft-theme="light"] .shell .builder-modal .builder-tab.active {
+  color:#4e3ca8 !important; background:#efecff !important; border-color:#d4cbfb !important;
+}
+:root[data-ft-theme="light"] .shell .builder-modal .builder-step b { color:#26334a !important; }
+:root[data-ft-theme="light"] .shell .focus-card,
+:root[data-ft-theme="light"] .shell .focus-overview,
+:root[data-ft-theme="light"] .shell .focus-syllabus-panel,
+:root[data-ft-theme="light"] .shell .session-strip,
+:root[data-ft-theme="light"] .shell .session-dock {
+  color:#26334a !important; background:#fff !important; border-color:#dfe5ef !important;
+  box-shadow:0 8px 24px rgba(26,39,64,.055);
+}
+:root[data-ft-theme="light"] .shell .focus-card :is(.focus-eyebrow,.focus-kind,.focus-main,.focus-card p,.focus-card small) { color:#526078 !important; }
+:root[data-ft-theme="light"] .shell .session-strip :is(b,strong,h2,h3) { color:#172033 !important; }
+:root[data-ft-theme="light"] .shell .session-strip :is(p,small) { color:#657187 !important; }
+:root[data-ft-theme="light"] .shell .quest-library-item-actions button,
+:root[data-ft-theme="light"] .shell .quest-library-item-actions .track-home-share {
+  align-self:center; min-height:36px; display:inline-flex; align-items:center; justify-content:center;
+}
+:root[data-ft-theme="light"] .shell .topic-row :is(.topic-status,.module-completion-count,.practical-task-status) {
+  font-size:11px; line-height:1.35;
+}
+:root[data-ft-theme="light"] .shell .search-summary,
+:root[data-ft-theme="light"] .shell .search-feedback { color:#526078 !important; font-size:12px; line-height:1.5; }
+:root[data-ft-theme="light"] .shell .search-summary button { min-height:32px; }
+:root[data-ft-theme="light"] .shell .more-menu {
+  max-height:min(78vh,680px); overscroll-behavior:contain;
+}
+:root[data-ft-theme="light"] .shell .more-menu button { min-height:44px; font-size:13px; }
+:root[data-ft-theme="light"] .shell .modal,
+:root[data-ft-theme="light"] .shell .builder-overlay {
+  background:rgba(17,25,40,.48) !important;
+  backdrop-filter:blur(5px);
+}
+:root[data-ft-theme="light"] .shell .profile-modal .profile-card { background:#fff !important; }
+:root[data-ft-theme="light"] .shell .profile-modal .profile-card #profileCancel {
+  color:#344158 !important; background:#f4f6fa !important; border-color:#d5ddea !important;
+}
+:root[data-ft-theme="light"] .shell .profile-modal .profile-card #profileSave { color:#fff !important; }
+:root[data-ft-theme="light"] .shell .top-right > #signOut,
+:root[data-ft-theme="light"] .shell .top-right > #trackSwitcher,
+:root[data-ft-theme="light"] .shell .top-right > #editTrack,
+:root[data-ft-theme="light"] .shell .top-right > #export,
+:root[data-ft-theme="light"] .shell .top-right > #import,
+:root[data-ft-theme="light"] .shell .top-right > #reset { display:none !important; }
+
+/* Smooth, bounded theme interpolation. Avoid transitioning layout/position properties. */
+:root[data-ft-theme-switching="true"] body,
+:root[data-ft-theme-switching="true"] .shell,
+:root[data-ft-theme-switching="true"] .shell :is(.top,.progress-card,.stats-card,.surface,.sidebox,.activity-panel,.focus-overview,.focus-card,.track-home-panel,.track-home-card,.track-card,.quest-library-item,.module,.module-top,.module-body,.module-tabs,.topic-row,.question,.task-item,.session-strip,.session-dock,.more-menu,.modal-card,.profile-card,.builder-modal,.share-panel,.btn,.hamburger,.theme-toggle,input,textarea,select) {
+  transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-ft-theme-switching="true"] *,
+  :root[data-ft-theme-switching="true"] *::before,
+  :root[data-ft-theme-switching="true"] *::after { transition:none !important; animation:none !important; }
+}
