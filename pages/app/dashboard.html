@@ -7175,6 +7175,150 @@
 #builderImport .builder-actions .builder-primary{min-height:46px;padding:0 18px;border-radius:11px;font-size:12px}
 @media(max-width:640px){#builderImport .import-drop{padding:23px 15px}#builderImport .builder-bottom{bottom:-22px;flex-direction:column;align-items:stretch}#builderImport .builder-actions,#builderImport .builder-actions button{width:100%}}
 </style>
+
+<style id="responsive-layout-hardening">
+/* Responsive hardening: import review, forms, dashboard surfaces and overlays. */
+*,*::before,*::after{box-sizing:border-box}
+html{max-width:100%;overflow-x:clip}
+body{width:100%;max-width:100%;overflow-x:clip}
+img,svg,video,canvas{max-width:100%;height:auto}
+button,input,select,textarea{max-width:100%;font:inherit}
+input,select,textarea{min-width:0}
+#builderOverlay .import-options-grid,
+#builderOverlay .import-options-grid>*,
+#builderOverlay .import-options-grid .track-field,
+#builderOverlay .import-description-field{min-width:0;width:100%;max-width:100%}
+#builderOverlay #builderImport .import-options-grid input,
+#builderOverlay #builderImport .import-options-grid textarea,
+#builderOverlay #builderImport .import-options-grid select,
+#builderOverlay #builderImport .import-description-field textarea{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;position:relative;left:auto;right:auto;
+}
+#builderOverlay #builderImport .import-description-field{grid-column:1/-1}
+#builderOverlay #builderImport .import-description-field textarea{
+  min-height:104px;resize:vertical;line-height:1.55;overflow-wrap:anywhere;
+}
+#builderOverlay #builderImport .import-track-options,
+#builderOverlay #builderImport .import-module-summary,
+#builderOverlay #builderImport .import-preview,
+#builderOverlay #builderImport .builder-validation{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#builderOverlay #builderImport .import-options-heading>*{min-width:0}
+#builderOverlay #builderImport .import-owner{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#builderOverlay .builder-body{min-width:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#builderOverlay .builder-modal{min-width:0}
+#builderOverlay .builder-bottom,#builderOverlay .builder-actions{min-width:0;flex-wrap:wrap}
+#builderOverlay .builder-actions button{min-width:0;white-space:normal}
+#builderOverlay :where(input,textarea,select){max-width:100%}
+#builderOverlay :where(input,textarea,select):focus-visible{outline-offset:2px}
+#trackEditorOverlay .track-editor-modal,
+#trackEditorOverlay .track-editor-body,
+#trackEditorOverlay .editor-module,
+#trackEditorOverlay .editor-fields,
+#trackEditorOverlay .editor-field,
+#trackEditorOverlay .editor-block-row{min-width:0;max-width:100%}
+#trackEditorOverlay :where(input,textarea,select){width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#trackEditorOverlay textarea{resize:vertical;overflow-wrap:anywhere}
+#trackEditorOverlay .editor-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#trackEditorOverlay .editor-module-head,
+#trackEditorOverlay .editor-block-row,
+#trackEditorOverlay .track-editor-footer{min-width:0;flex-wrap:wrap}
+#trackEditorOverlay .editor-module-head>*,
+#trackEditorOverlay .editor-block-row>*{min-width:0}
+.shell,.top,.welcome,.dashboard,.main-grid,.content,.content-head,.tools,.modules,.surface,
+.track-home-hero,.track-home-intro,.track-home-hero-actions{min-width:0;max-width:100%}
+.dashboard{grid-template-columns:minmax(0,1.4fr) minmax(0,.85fr)}
+.main-grid{grid-template-columns:minmax(0,230px) minmax(0,1fr)}
+.content-head{flex-wrap:wrap}
+.tools{flex-wrap:wrap}
+.search{min-width:0;max-width:100%}
+.modules{grid-template-columns:minmax(0,1fr)}
+.module-top,.module-body{min-width:0}
+.module-title{overflow-wrap:anywhere}
+.module-body :where(input,textarea,select){max-width:100%;min-width:0}
+:where(.table-wrap,.table-scroll,.data-table-wrap,[class*="table-scroll"]){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+:where(table){max-width:100%}
+:where(.modal,.dialog,[role="dialog"]){min-width:0;max-width:100vw}
+:where(.modal,.dialog,[role="dialog"]) :where(input,textarea,select){max-width:100%;min-width:0}
+:where(.modal,.dialog,[role="dialog"]) :where(button){white-space:normal}
+@media(max-width:1024px){
+  .shell{padding-left:20px;padding-right:20px}
+  .dashboard{grid-template-columns:minmax(0,1fr)}
+  .stats-card{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .main-grid{grid-template-columns:minmax(170px,200px) minmax(0,1fr);gap:14px}
+}
+@media(max-width:768px){
+  .shell{padding:14px 14px calc(28px + env(safe-area-inset-bottom))}
+  .top{height:auto;min-height:48px;margin-bottom:20px;gap:10px}
+  .brand{min-width:0}
+  .top-right{flex:0 0 auto}
+  .welcome{align-items:stretch;flex-direction:column;gap:13px}
+  .welcome-actions{justify-content:flex-start}
+  .dashboard,.main-grid{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  .progress-card{min-width:0}
+  .content-head{align-items:flex-start}
+  .content-head .tools{width:100%}
+  .search{flex:1 1 180px;width:auto}
+  .phasebar{max-width:100%;scrollbar-width:thin}
+  .module-top{gap:11px;padding:15px}
+  .module-right{flex:0 0 auto}
+  .builder-overlay{padding:0}
+  #trackEditorOverlay{padding:0!important}
+}
+@media(max-width:600px){
+  .shell{padding-left:12px;padding-right:12px}
+  .brand-name{max-width:48vw}
+  .brand-sub{max-width:48vw}
+  .progress-card{padding:16px;gap:12px;align-items:center}
+  .ring{width:82px;height:82px;flex-basis:82px}
+  .ring-inner b{font-size:20px}
+  .progress-copy h2{font-size:16px}
+  .stats-card{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px}
+  .stat{min-width:0;padding:10px}
+  .stat strong{font-size:19px}
+  .content-head{gap:10px}
+  .content-head h2{font-size:17px}
+  .tools{gap:7px}
+  .tools>*{min-width:0}
+  .module-top{padding:13px 12px;gap:9px}
+  .module-num{width:36px;height:36px;flex-basis:36px}
+  .module-title h3{font-size:13px;overflow-wrap:anywhere}
+  .module-title small{font-size:10px}
+  .module-right .mini-track{width:48px}
+  #builderOverlay .import-options-grid{grid-template-columns:minmax(0,1fr)!important}
+  #builderOverlay #builderImport .import-description-field{grid-column:auto}
+  #builderOverlay #builderImport .import-options-heading{display:grid;grid-template-columns:minmax(0,1fr)}
+  #builderOverlay #builderImport .import-owner{justify-self:start}
+  #trackEditorOverlay .editor-fields{grid-template-columns:minmax(0,1fr)}
+  #trackEditorOverlay .track-editor-modal{width:100%!important;max-width:100%!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+}
+@media(max-width:380px){
+  .shell{padding-left:9px;padding-right:9px}
+  .top{gap:6px}
+  .mark{width:32px;height:32px;flex-basis:32px}
+  .brand{gap:7px}
+  .brand-name{font-size:11px;max-width:43vw}
+  .brand-sub{font-size:8px;max-width:43vw}
+  .hamburger{width:36px;height:36px}
+  .avatar{width:30px;height:30px;flex-basis:30px}
+  .progress-card{align-items:flex-start}
+  .ring{width:70px;height:70px;flex-basis:70px}
+  .ring-inner b{font-size:17px}
+  .progress-copy p{font-size:10px}
+  .module-right{display:none}
+  #builderOverlay .builder-tabs{gap:6px}
+  #builderOverlay .builder-tab{padding:0 6px;font-size:11px}
+}
+@media(hover:none){
+  .btn:hover,.module:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+
 </head>
 
 <body>
