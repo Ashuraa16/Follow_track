@@ -7968,38 +7968,36 @@
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
 <section class="track-create-panel">
-<div class="track-create-heading"><span class="track-create-kicker">GUIDED TRACK BUILDER</span><h3>Build a learning track with AI</h3><p>Follow the steps in order. Your progress stays here while you work with your preferred AI assistant.</p></div>
-<ol class="track-flow-steps" aria-label="Track creation steps">
-<li class="is-current" data-flow-step="1"><span>1</span><div><b>Define your goal</b><small>Tell us what you want to learn</small></div></li>
-<li data-flow-step="2"><span>2</span><div><b>Generate and import your file</b><small>Create a downloadable file, then upload it</small></div></li>
+<div class="track-create-heading"><span class="track-create-kicker">CREATE A LEARNING TRACK</span><h3>What do you want to learn?</h3><p>Start with your goal. You can fine-tune the details if you want.</p></div>
+<ol class="track-flow-steps" aria-label="Creation progress">
+<li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your goal</b><small>Tell us what you're working towards</small></div></li>
+<li data-flow-step="2"><span>2</span><div><b>Build your track</b><small>Generate it with your AI assistant</small></div></li>
 </ol>
 <form id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card" id="trackFlowStep1">
-<div class="track-flow-card-head"><span>STEP 01</span><b>Define your learning goal</b></div>
-<label class="track-field" for="trackCreateGoal"><span>What do you want to achieve? <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="240" required placeholder="e.g. Become a job-ready frontend developer, learn Python, or prepare for an interview"></textarea><small>Be specific about the skill, role, technology, exam or project.</small></label>
+<label class="track-field" for="trackCreateGoal"><span>My learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="240" required placeholder="e.g. Learn Python and build practical AI applications"></textarea><small>A skill, role, technology, exam or project is enough to get started.</small></label>
+<details class="track-optional-settings"><summary>Personalise your track <span>Optional</span></summary>
 <div class="track-create-grid">
-<label class="track-field" for="trackCreateLevel"><span>Current level</span><select id="trackCreateLevel"><option value="Beginner">Beginner — starting fresh</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — want to go deeper</option></select></label>
-<label class="track-field" for="trackCreateOutcome"><span>Main outcome</span><select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn a skill deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
-</div>
-<div class="track-create-footer"><p>Your AI assistant will create the detailed curriculum.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Continue to step 2 →</button></div>
+<label class="track-field" for="trackCreateLevel"><span>Where are you starting?</span><select id="trackCreateLevel"><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — ready to go deeper</option></select></label>
+<label class="track-field" for="trackCreateOutcome"><span>What matters most?</span><select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
+</div></details>
+<div class="track-create-footer"><p>No long setup. You can refine the curriculum with your AI assistant.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Continue <span aria-hidden="true">→</span></button></div>
 </div>
 </form>
 <section class="track-flow-card" id="trackFlowStep2" hidden>
-<div class="track-flow-card-head"><span>STEP 02</span><b>Generate your curriculum with AI</b><span class="track-flow-saved">GOAL SAVED</span></div>
-<p class="track-flow-help">Copy the prompt, open ChatGPT or your preferred AI assistant, and ask it to create your downloadable <b>.followtrack</b> file. Return here after the file has downloaded. You do not need to paste JSON into Follow Track.</p>
-<div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy AI prompt ↗</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
+<div class="track-flow-card-head"><span>YOUR GOAL IS SAVED</span><b>Now build your learning track</b></div>
+<p class="track-flow-help">Copy the ready-made prompt into ChatGPT or another AI assistant. It will help shape your curriculum and create a track file you can bring straight back here.</p>
+<div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy prompt</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
 <div class="track-flow-confirm-panel">
-  <p class="track-flow-question">Have you downloaded the track file?</p>
-  <div class="track-flow-actions">
-    <button class="builder-primary" id="trackFlowOpenImport" type="button">Yes, file downloaded — continue →</button>
-    <button class="builder-secondary" id="trackFlowNeedHelp" type="button">No, I faced an issue</button>
-  </div>
-  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">After downloading the file, choose Yes to open the Import a track tab. If something went wrong, choose No for a recovery prompt.</p>
+  <p class="track-flow-question">When your file is ready, bring it back here.</p>
+  <button class="builder-primary" id="trackFlowOpenImport" type="button">I have my track file <span aria-hidden="true">→</span></button>
+  <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Having trouble generating the file?</button>
+  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your goal is saved here. You can return to this step after generating the file.</p>
 </div>
 </section>
 <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </section>
-<details class="simple-utilities"><summary>Backup and file options</summary>
+<details class="simple-utilities"><summary>More options <span>Track export and progress backup</span></summary>
 <div class="simple-save-row"><div><b>Download this learning track</b><p>Save the syllabus and learning content as a reusable file.</p></div><button class="builder-secondary" id="simpleDownloadTrack" type="button">↓ Save track file</button></div>
 <div class="simple-save-row"><div><b>Back up my progress</b><p>Save completed topics and study history separately.</p></div><button class="builder-secondary" id="downloadProgress" type="button">↓ Back up progress</button></div></details>
 <div class="legacy-builder-controls" aria-hidden="true">
@@ -8010,15 +8008,10 @@
 <button id="copySimplePrompt" type="button"></button><span id="copyButtonIcon"></span><span id="copyButtonText"></span><span id="copyStatus"></span><span id="promptLivePill"></span><textarea id="learningGuidePromptPreviewText"></textarea>
 </div></div>
 <div class="builder-pane" id="builderImport">
-          <div class="local-data-note" role="note"><span class="local-data-note-icon">ⓘ</span>
-            <div><b>Your account data stays synced with Follow Track</b>
-              <p>Importing a track adds it to your signed-in library. It does not replace your existing tracks or erase their progress. Use a progress backup only when you intentionally want to restore a separate progress snapshot.</p>
-            </div>
-          </div>
+          <p class="import-safety-note" role="note"><span aria-hidden="true">✓</span> Your existing tracks and progress stay untouched. This adds a new track to your library.</p>
           <div class="import-intro">
-            <div class="import-icon">↥</div>
-            <div><b>Choose a track file</b>
-              <p>Select a Follow Track file from your device. We’ll check it first and show you what will happen before importing.</p>
+            <div><b>Bring your learning track into Follow Track</b>
+              <p>Choose a track file. We'll check it and show you a preview before anything is added.</p>
             </div>
           </div>
           <div class="import-drop" id="importDrop">
@@ -8034,7 +8027,7 @@
               placeholder="Paste the contents of a Follow Track export here…"></textarea>
             <button class="builder-secondary" id="checkImport">Check pasted content</button>
           </details>
-          <div class="builder-validation" id="importValidation" aria-live="polite">
+          <div class="builder-validation" id="importValidation" aria-live="polite" hidden>
             <div class="validation-top"><b>File check</b><span id="importSummary">No file selected</span></div>
             <div class="validation-chips" id="importChips"><span class="vchip neutral">Choose a file to begin</span>
             </div>
