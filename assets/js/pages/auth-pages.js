@@ -233,7 +233,10 @@
       window.location.replace(destination);
     } catch (importError) {
       console.error("Could not resume the shared-track import:", importError);
-      showError(importError?.message || importFailureMessage(importError));
+      // A share import is optional; an already-authenticated learner must still
+      // reach the dashboard if the share link is unavailable or importing is paused.
+      window.location.replace("/pages/app/dashboard.html?shareImport=pending");
+      return;
     } finally {
       submit.disabled = false;
       resumingShareImport = false;
