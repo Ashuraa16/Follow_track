@@ -385,6 +385,12 @@
       roleBadge.className = "admin-role-pill";
       roleBadge.textContent = user.role === "super_admin" ? "Super Admin" : "User";
       badges.append(statusBadge, roleBadge);
+      if (user.is_special_user) {
+        const specialBadge = document.createElement("span");
+        specialBadge.className = "admin-role-pill";
+        specialBadge.textContent = "Special User";
+        badges.append(specialBadge);
+      }
       header.append(identity, badges);
 
       const meta = document.createElement("div");
@@ -525,6 +531,21 @@
       }
       roleGroup.append(rolePanel);
 
+      const specialGroup = createAdminGroup(
+        "Special User access",
+        "Special Users can submit their own tracks without waiting for approval. This does not grant administrator privileges."
+      );
+      const specialButton = createAdminButton(
+        user.is_special_user ? "Remove Special User access" : "Make Special User",
+        "admin-button secondary"
+      );
+      specialButton.dataset.specialUserAction = user.is_special_user ? "false" : "true";
+      specialButton.dataset.targetUser = user.user_id;
+      if (profileMissing || user.role === "super_admin" || user.account_status !== "active") {
+        specialButton.disabled = true;
+      }
+      specialGroup.append(specialButton);
+
       const securityGroup = createAdminGroup("Account security", "Revoke active sessions if access needs to be reset.");
       const revokeSessions = createAdminButton("Revoke active sessions", "admin-button secondary");
       revokeSessions.dataset.revokeUserSessions = user.user_id;
@@ -537,7 +558,7 @@
       if (user.user_id === currentUserId) deleteButton.disabled = true;
       dangerGroup.append(deleteButton);
 
-      grid.append(profileGroup, emailGroup, trackGroup, roleGroup, securityGroup, dangerGroup);
+      grid.append(profileGroup, emailGroup, trackGroup, roleGroup, specialGroup, securityGroup, dangerGroup);
       details.append(grid);
       card.append(header, meta, details);
       list.append(card);
@@ -980,8 +1001,8 @@
     setButtonBusy(button, true, "Creating…");
     try {
       await authAction("create_user", { display_name: String(values.get("display_name") || "").trim(), username: String(values.get("username") || "").trim(),
-        email: String(values.get("email") || "").trim().toLowerCase(), password: String(values.get("password") || ""), track_id: String(values.get("track_id") || "") || undefined });
-      form.reset(); document.querySelector("[data-create-user-panel]").open = false; showMessage("User account created.", "success"); await loadUsers();
+        email: String(values.get("email") || "").trim().toLowerCase(), password: String(values.get("password") || ""), track_id: String(values.get("track_id") || "") || undefined, special_user: String(values.get("account_type") || "user") === "special_user" });
+      form.reset(); document.querySelector("[data-create-user-panel]").open = false; showMessage(String(values.get("account_type") || "user") === "special_user" ? "Special User account created." : "User account created.", "success"); await loadUsers();
     } catch (error) {
       const message = String(error?.message || "");
       if (/already (?:been )?registered|already exists|duplicate key/i.test(message)) {
