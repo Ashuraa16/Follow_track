@@ -4,7 +4,8 @@
   const root = document.documentElement;
   const button = () => document.getElementById("dashboardThemeToggle");
   const valid = value => value === "light" || value === "dark";
-  let preference = null;\n  let transitionTimer = 0;
+  let preference = null;
+  let transitionTimer = 0;
 
   try {
     const saved = localStorage.getItem(KEY);
@@ -39,8 +40,8 @@
       root.dataset.ftThemeSwitching = "true";
       try { localStorage.setItem(KEY, preference); } catch (_) {}
       render(preference);
-      window.clearTimeout(window.__ftThemeTransitionTimer);
-      window.__ftThemeTransitionTimer = window.setTimeout(() => { delete root.dataset.ftThemeSwitching; }, 260);
+      window.clearTimeout(transitionTimer);
+      transitionTimer = window.setTimeout(() => { delete root.dataset.ftThemeSwitching; }, 260);
     });
   }
 
