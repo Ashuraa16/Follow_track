@@ -9,6 +9,7 @@
   <link rel="apple-touch-icon" href="../../assets/images/app-icon.png">
   <link rel="stylesheet" href="../../assets/css/pages/share-controls.css">
   <link rel="stylesheet" href="../../assets/css/pages/track-builder-workspace.css">
+  <link rel="stylesheet" href="../../assets/css/pages/track-journey-guide.css?v=20261221-1">
   <title>Follow Track — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
@@ -8592,8 +8593,8 @@ input,select,textarea{min-width:0}
         <button class="builder-close" id="builderClose" aria-label="Close">×</button>
       </header>
       <nav class="builder-tabs" aria-label="Choose an action">
-        <button class="builder-tab active" data-builder-tab="build">Create a track</button>
-        <button class="builder-tab" data-builder-tab="import">Import a track</button>
+        <button class="builder-tab active" data-builder-tab="build">Start with a goal</button>
+        <button class="builder-tab" data-builder-tab="import">Upload a track file</button>
       </nav>
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
@@ -8640,13 +8641,13 @@ input,select,textarea{min-width:0}
 <div class="builder-pane" id="builderImport">
           <p class="import-safety-note" role="note"><span aria-hidden="true">✓</span> Your existing tracks and progress stay untouched. This adds a new track to your library.</p>
           <div class="import-intro">
-            <div><b>Bring your learning track into Follow Track</b>
-              <p>Choose a track file. We'll check it and show you a preview before anything is added.</p>
+            <div><b>Upload the file ChatGPT created</b>
+              <p>Choose the file you downloaded. We'll check it, then add your track to Follow Track.</p>
             </div>
           </div>
           <div class="import-drop" id="importDrop">
             <div class="drop-icon">⇧</div><b id="importDropTitle">Choose a track file</b><span
-              id="importDropHint">Follow Track export · .followtrack, .learningtrack or .json · up to 5 MB</span>
+              id="importDropHint">Choose your downloaded .followtrack or .json file · up to 5 MB</span>
             <button class="builder-secondary" id="chooseImportFile">Choose file</button>
             <input type="file" id="builderFile" accept=".followtrack,.learningquest,.learningtrack,.json,application/json" hidden>
           </div>
@@ -8682,7 +8683,7 @@ input,select,textarea{min-width:0}
           </section>
           <div class="builder-bottom">
             <div class="builder-note">Nothing changes until you confirm the import.</div>
-            <div class="builder-actions"><button class="builder-primary" id="applyImport" disabled>Use this track
+            <div class="builder-actions"><button class="builder-primary" id="applyImport" disabled>Add track to my library
                 <span>→</span></button></div>
           </div>
         </div>
@@ -13976,6 +13977,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
   <script src="../../assets/js/components/learning-track-conversation.js"></script>
+  <script src="../../assets/js/components/track-journey-guide.js?v=20261221-1"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
 
 </body>
