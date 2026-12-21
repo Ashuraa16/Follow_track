@@ -291,7 +291,7 @@
 }
 #builderOverlay #builderImport .builder-bottom {
   position: sticky;
-  bottom: -54px;
+  bottom: 0;
   z-index: 4;
   display: flex;
   align-items: center;
@@ -327,7 +327,7 @@
   #builderOverlay .track-flow-actions { align-items: stretch; flex-direction: column; }
   #builderOverlay .track-flow-actions button { width: 100%; }
   #builderOverlay #builderImport .import-drop { min-height: 205px; padding: 25px 16px; }
-  #builderOverlay #builderImport .builder-bottom { bottom: calc(-30px - env(safe-area-inset-bottom)); align-items: stretch; flex-direction: column; gap: 9px; }
+  #builderOverlay #builderImport .builder-bottom { bottom: 0; align-items: stretch; flex-direction: column; gap: 9px; }
   #builderOverlay #builderImport .builder-actions,
   #builderOverlay #builderImport .builder-actions button { width: 100%; }
 }
