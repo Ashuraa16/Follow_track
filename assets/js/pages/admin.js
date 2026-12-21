@@ -56,7 +56,11 @@
       const link = document.createElement("a");
       link.className = "admin-notification-item";
       if (!item.read_at) link.classList.add("is-unread");
-      link.href = item.target_path || "/pages/admin/index.html";
+      link.href = item.event_type === "signup_requested" && item.metadata?.email
+        ? "/pages/admin/index.html?section=users&search=" + encodeURIComponent(item.metadata.email)
+        : item.event_type === "track_submitted"
+          ? "/pages/admin/index.html?section=tracks"
+          : item.target_path || "/pages/admin/index.html";
       link.dataset.adminNotificationId = item.id;
       const title = document.createElement("strong");
       title.textContent = item.title;
@@ -1624,8 +1628,8 @@
       const params = new URLSearchParams(window.location.search);
       const requestedSection = params.get("section");
       const focusId = params.get("focus");
-      if (requestedSection === "users" && focusId) filters.users.search = focusId;
-      if (requestedSection === "tracks" && focusId) filters.tracks.search = focusId;
+      if (requestedSection === "users") filters.users.search = params.get("search") || focusId || "";
+      if (requestedSection === "tracks") filters.tracks.search = params.get("search") || "";
       if (["overview", "users", "tracks", "access", "activity"].includes(requestedSection)) {
         openSection(requestedSection);
       }
