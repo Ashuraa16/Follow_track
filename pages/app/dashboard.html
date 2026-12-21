@@ -7319,6 +7319,26 @@ input,select,textarea{min-width:0}
 }
 </style>
 
+
+  <style id="track-removal-ux">
+    .quest-library-item-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; min-width:0; }
+    .track-home-remove { display:inline-grid; place-items:center; flex:0 0 42px; width:42px; height:42px; padding:0; border:1px solid rgba(248,113,113,.28); border-radius:12px; background:rgba(127,29,29,.12); color:#f1a2a2; cursor:pointer; transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease; }
+    .track-home-remove svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .track-home-remove:hover { background:rgba(127,29,29,.28); border-color:rgba(248,113,113,.65); color:#ffd0d0; transform:translateY(-1px); }
+    .track-home-remove:focus-visible { outline:2px solid #fca5a5; outline-offset:3px; }
+    .track-home-remove:disabled { opacity:.55; cursor:wait; }
+    .sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+    @media(max-width:640px) {
+      .quest-library-item { min-width:0; }
+      .quest-library-item-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; width:100%; }
+      .quest-library-item-actions [data-open-quest] { min-width:0; width:100%; }
+      .quest-library-item-actions .track-home-share { grid-column:1; width:100%; }
+      .quest-library-item-actions .track-home-remove { grid-column:2; grid-row:1; align-self:center; }
+      .quest-library-item-actions:has(.track-home-share) [data-open-quest] { grid-column:1; }
+      .quest-library-item-actions:has(.track-home-share) .track-home-share { grid-column:1; }
+    }
+    @media(prefers-reduced-motion:reduce) { .track-home-remove { transition:none; } }
+  </style>
 </head>
 
 <body>
@@ -9482,7 +9502,9 @@ input,select,textarea{min-width:0}
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
             const canShare = Boolean(trackId);
             const removeAriaLabel = `Remove ${name} from your library`;
-            const removeButton = "";
+            const removeButton = trackId
+              ? `<button class="track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}" title="Remove from My Tracks"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="sr-only">Remove</span></button>`
+              : "";
             const shareLink = shareLinksByTrack.get(trackId);
             const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = canShare && trackId
@@ -11932,7 +11954,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
       $("signedInAccountActions").hidden = !signedIn;
       $("moreDuplicateTrack").hidden = true;
-      $("moreRemoveTrack").hidden = true;
+      $("moreRemoveTrack").hidden = !hasTrack;
       $("moreRemoveTrackLabel").textContent = trackActionLabel;
       $("moreRemoveTrack").setAttribute("aria-label", trackActionTitle);
       $("moreSignOut").hidden = $("signOut").hidden;
