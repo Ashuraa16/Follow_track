@@ -24,7 +24,7 @@
 - `account_event_notices` is deliberately not foreign-keyed to `auth.users`, so the deletion notice survives Auth user removal.
 - `user_notifications` remains the existing learner notification history.
 - Private row access is enforced with RLS. Trigger functions are not executable by anon/authenticated clients.
-- Admin-auth Edge Function v22 inserts the durable account-deletion notice before calling Auth deletion, and removes the notice if Auth deletion fails.
+- Admin-auth Edge Function v23 inserts the durable account-deletion notice before the profile is deactivated and before calling Auth deletion, and removes the notice if Auth deletion fails.
 - Supabase Realtime streams the two notification tables. The admin UI refreshes the corresponding Users/Tracks views when new events arrive.
 
 ## Verification completed
