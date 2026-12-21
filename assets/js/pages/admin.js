@@ -103,8 +103,10 @@
         showAdminToast(item.title || "New admin activity");
         if (item.event_type === "signup_requested") {
           void Promise.all([loadUsers(), loadOverview()]);
-        } else if (item.event_type === "track_submitted") {
+        } else if (item.event_type === "track_submitted" || item.event_type === "track_reviewed") {
           void Promise.all([loadPendingTracks(), loadTracks(), loadOverview()]);
+        } else if (item.event_type?.startsWith("account_")) {
+          void Promise.all([loadUsers(), loadOverview()]);
         }
       })
       .subscribe(state => {
