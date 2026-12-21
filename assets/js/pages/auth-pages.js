@@ -397,8 +397,12 @@
         try {
           localStorage.setItem(approvalReceiptKey, JSON.stringify({ token: approvalReceipt.token, createdAt: new Date().toISOString() }));
         } catch (_) { approvalReminderSaved = false; }
-        if (data.session) { try { await client.auth.signOut(); } catch (_) {} }
         form.reset();
+        if (data.session) {
+          showError("Account created. Your workspace is opening in local-only mode while Super Admin approval is pending.", true);
+          window.location.replace("/pages/app/dashboard.html");
+          return;
+        }
         showError(approvalReminderSaved
           ? "Account created successfully. Your account is waiting for Super Admin approval. If email verification is requested, confirm your email too. This browser will show a notification when access is approved; return here using the same browser."
           : "Account created, but this browser could not save the approval reminder. You can sign in later with your credentials to check access; if access is still pending, wait for Super Admin approval.",
