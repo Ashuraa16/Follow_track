@@ -8399,6 +8399,17 @@ input,select,textarea{min-width:0}
         <button class="storage-indicator" id="storageIndicator" type="button" aria-live="polite" aria-label="Checking save status" title="Checking whether your latest changes are saved"><i aria-hidden="true"></i><span id="storageIndicatorText">Connecting…</span></button>
         <input type="file" id="file" accept="application/json" hidden>
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
+        <div id="navbarLegacyActions" aria-hidden="true" style="display:none">
+          <button id="editTrack" type="button">Edit track</button>
+          <button id="export" type="button">Export</button>
+          <button id="import" type="button">Import</button>
+          <button id="reset" type="button">Reset progress</button>
+          <select id="trackSwitcher" title="Switch learning track" hidden></select>
+          <button id="duplicateTrack" type="button" hidden>Duplicate</button>
+          <button id="removeTrack" type="button" hidden>Remove Track</button>
+          <button id="signOut" type="button" hidden>Sign out</button>
+          <button id="authNavButton" type="button" hidden>Sign in</button>
+        </div>
         <button class="theme-toggle" id="dashboardThemeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false" title="Switch colour theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Theme</span></button>
         <div class="hamburger-wrap">
           <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="moreMenu">☰</button>
