@@ -155,3 +155,92 @@
 @media(prefers-reduced-motion:reduce) {
   .theme-toggle { transition:none!important; }
 }
+
+
+/* Complete light palette for both the track library and the learning workspace. */
+:root[data-ft-theme="light"] {
+  color-scheme: light;
+  --bg:#f4f6fb; --panel:#ffffff; --panel2:#f8f9fd; --panel3:#eef2f8;
+  --line:#dfe5ef; --line2:#cbd5e3; --text:#172033; --muted:#5e6b80;
+  --soft:#3f4c63; --violet:#6752cf; --cyan:#087f91; --mint:#147c5b;
+  --gold:#94620c; --red:#b83d52; --shadow:0 14px 36px rgba(26,39,64,.075);
+}
+:root[data-ft-theme="light"] body {
+  background:radial-gradient(ellipse at 82% -15%,rgba(112,88,216,.08),transparent 42%),
+    radial-gradient(ellipse at 0% 42%,rgba(8,127,145,.045),transparent 34%),#f4f6fb !important;
+  color:#172033 !important;
+}
+:root[data-ft-theme="light"] .shell { color:#172033; }
+:root[data-ft-theme="light"] .shell .top {
+  background:rgba(244,246,251,.92); border-bottom:1px solid #e2e7f0;
+  box-shadow:0 8px 24px rgba(31,43,65,.035);
+}
+:root[data-ft-theme="light"] .shell :is(h1,h2,h3,h4,.brand-name,.module-title,.track-home-title) { color:#172033; }
+:root[data-ft-theme="light"] .shell :is(p,.brand-sub,.welcome p,.content-head p,.track-home-intro p,.track-home-panel-head p,.footer,.muted-copy) { color:#5e6b80; }
+:root[data-ft-theme="light"] .shell :is(.progress-card,.stats-card,.surface,.sidebox,.activity-panel,.focus-overview,.track-home-panel,.module,.topic-row,.question,.task-item,.content-card,.quest-library-item,.track-home-card,.track-card,.builder-card,.session-config-card,.profile-modal-card,.crop-card) {
+  background:#fff; color:#26334a; border-color:#dfe5ef;
+  box-shadow:0 10px 28px rgba(26,39,64,.055);
+}
+:root[data-ft-theme="light"] .shell :is(.track-home-hero,.simple-create,.reward-tease) {
+  background:linear-gradient(128deg,#efedff 0%,#f8faff 56%,#edf8fa 100%);
+  color:#26334a; border-color:#ddd8f5; box-shadow:0 14px 34px rgba(48,57,104,.075);
+}
+:root[data-ft-theme="light"] .shell :is(.track-home-hero h1,.simple-create h3,.track-home-panel h2,.track-home-panel h3) { color:#172033; }
+:root[data-ft-theme="light"] .shell :is(.track-home-hero p,.simple-create>p,.reward-tease p) { color:#526078; }
+:root[data-ft-theme="light"] .shell :is(.stat,.rank,.phase,.module-top,.module-tabs,.module-body,.topic-row,.question,.task-item,.empty,.path-hint,.search,.track-home-search,.simple-idea,.simple-fields select) {
+  background:#f7f9fc; color:#253149; border-color:#dfe5ef;
+}
+:root[data-ft-theme="light"] .shell :is(.nav button,.more-menu button) { color:#526078; }
+:root[data-ft-theme="light"] .shell :is(.nav button.active,.phase.active,.quest-library-item.active) {
+  color:#4f3ca9; background:#efecff; border-color:#d4cbfb;
+}
+:root[data-ft-theme="light"] .shell :is(.nav button:hover,.more-menu button:hover,.quest-library-item:hover) {
+  color:#3e328b; background:#f2efff; border-color:#d7cff8;
+}
+:root[data-ft-theme="light"] .shell :is(.more-menu,.modal-card,.session-config-card,.profile-modal-card,.crop-card) {
+  background:#fff; color:#172033; border-color:#d9e0eb;
+  box-shadow:0 20px 55px rgba(26,39,64,.18);
+}
+:root[data-ft-theme="light"] .shell :is(.more-menu-label,.side-heading,.track-home-item-labels,.quest-library-item-copy small) { color:#68758a; }
+:root[data-ft-theme="light"] .shell :is(.more-menu .more-icon,.module-num,.local-data-note-icon) { background:#efecff; color:#5a47b5; }
+:root[data-ft-theme="light"] .shell :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.search,.track-home-search,.simple-idea,.simple-fields select) {
+  background:#fff; color:#172033; border-color:#cbd5e3;
+}
+:root[data-ft-theme="light"] .shell :is(input,textarea,select)::placeholder { color:#78859a; opacity:1; }
+:root[data-ft-theme="light"] .shell :is(.btn:not(.primary),.hamburger,.theme-toggle,.builder-secondary) {
+  background:#fff; color:#344158; border-color:#d5ddea;
+}
+:root[data-ft-theme="light"] .shell :is(.btn:not(.primary),.hamburger,.theme-toggle):hover {
+  background:#f1efff; color:#4e3ca8; border-color:#bdb1ef;
+}
+:root[data-ft-theme="light"] .shell .btn.primary { color:#fff; background:linear-gradient(115deg,#7059d7,#387fae); }
+:root[data-ft-theme="light"] .shell :is(.path-hint,.local-data-note) { background:#f4f7fc; color:#4e5c73; border-color:#dce4ef; }
+:root[data-ft-theme="light"] .shell .path-hint b { color:#26334a; }
+:root[data-ft-theme="light"] .shell .topic-row.done { background:#edf8f2; border-color:#b9e2cc; }
+:root[data-ft-theme="light"] .shell .topic-row.done label { color:#557263; }
+:root[data-ft-theme="light"] .shell .ring:before { background:#fff; border-color:#dce3ee; }
+:root[data-ft-theme="light"] .shell .ring { background:conic-gradient(var(--violet) calc(var(--pct)*1%),#e5e9f1 0); }
+:root[data-ft-theme="light"] .shell .bar { background:#e5e9f1; }
+:root[data-ft-theme="light"] .shell :is(.toast,.notice,.alert-success) { color:#173b2d; background:#eff9f3; border-color:#bce5ce; }
+:root[data-ft-theme="light"] .shell button:focus-visible,
+:root[data-ft-theme="light"] .shell a:focus-visible,
+:root[data-ft-theme="light"] .shell input:focus-visible,
+:root[data-ft-theme="light"] .shell select:focus-visible,
+:root[data-ft-theme="light"] .shell textarea:focus-visible { outline:2px solid #6752cf; outline-offset:3px; }
+.theme-toggle {
+  min-height:40px; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  padding:0 13px; border:1px solid #34445c; border-radius:11px;
+  background:#111827; color:#edf2fa; font:750 11px Manrope,sans-serif;
+  white-space:nowrap; transition:background .18s,border-color .18s,transform .18s;
+}
+.theme-toggle:hover { transform:translateY(-1px); border-color:#a18bff; }
+.theme-toggle-icon { font-size:16px; line-height:1; }
+.theme-toggle:focus-visible { outline:2px solid #a18bff; outline-offset:3px; }
+:root[data-ft-theme="light"] .theme-toggle { background:#fff; color:#344158; border-color:#d5ddea; }
+@media(max-width:600px) {
+  .shell .top { gap:8px; }
+  .shell .top-right { gap:7px; }
+  .shell .theme-toggle { width:40px; min-width:40px; padding:0; }
+  .shell .theme-toggle-label { display:none; }
+}
+@media(prefers-reduced-motion:reduce) { .theme-toggle { transition:none; } }
