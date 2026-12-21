@@ -8920,7 +8920,7 @@ input,select,textarea{min-width:0}
             : ["You're offline", "No connection is available. New changes cannot be confirmed as synced yet."],
         error: hasPending
           ? ["Sync paused", "Your pending changes are kept on this device. Reconnect and retry."]
-          : ["Couldn't sync", message || "We couldn't confirm that your latest changes were saved. Check your connection and try again."],
+          : ["Couldn't sync", "We couldn't confirm that your latest changes were saved. Check your connection and try again."],
         saved: guestMode || localOnlyMode
           ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
           : authUser && activeTrackId
@@ -10865,7 +10865,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           $("authStatusActions").hidden = true;
           showAuthMessage("");
           syncMoreMenuActions();
-          setSyncStatus("saved", activeTrackId ? "Saved to Supabase" : "Choose or create a track");
+          if (pendingProgressSnapshots.size) setSyncStatus(navigator.onLine ? "queued" : "offline", "Your latest changes are waiting to sync.");
+          else setSyncStatus("saved", activeTrackId ? "Progress saved" : "Choose or create a track");
           setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
           // The track library is the learner's home screen on every login.
           openTrackHome();
