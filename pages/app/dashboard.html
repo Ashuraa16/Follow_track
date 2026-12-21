@@ -9443,6 +9443,10 @@
         const item = document.querySelector('[data-flow-step="' + n + '"]');
         item?.classList.toggle("is-current", n === step);
         item?.classList.toggle("is-done", n < step);
+        if (item) {
+          if (n === step) item.setAttribute("aria-current", "step");
+          else item.removeAttribute("aria-current");
+        }
       });
       // Render one focused task at a time instead of stacking both wizard steps.
       $("trackFlowStep1").hidden = step !== 1;
@@ -12201,6 +12205,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("selectedImportFile").textContent = "";
         $("importPreview").hidden = true;
         $("importTrackOptions").hidden = true;
+        $("importValidation").hidden = true;
         $("importSummary").textContent = "No file selected";
         $("importChips").innerHTML = '<span class="vchip neutral">Choose a file to begin</span>';
         $("importErrors").textContent = "";
@@ -12230,7 +12235,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       builderReturnFocus = null;
     }
     function switchBuilderTab(tab) {
-      document.querySelectorAll(".builder-tab").forEach(b => b.classList.toggle("active", b.dataset.builderTab === tab));
+      document.querySelectorAll(".builder-tab").forEach(b => {
+        const selected = b.dataset.builderTab === tab;
+        b.classList.toggle("active", selected);
+        b.setAttribute("aria-selected", String(selected));
+        b.setAttribute("tabindex", selected ? "0" : "-1");
+      });
       $("builderBuild").classList.toggle("active", tab === "build");
       $("builderImport").classList.toggle("active", tab === "import");
       $("builderTitle").textContent = tab === "import" ? "Import a track" : "Create a track";
@@ -12602,6 +12612,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       toast("Validated track JSON downloaded");
     });
     function validateImportText() {
+      $("importValidation").hidden = false;
       let parsed, errors = [], kind = "content";
       try { parsed = JSON.parse($("importJSON").value) } catch (e) { errors = ["This file could not be read. Choose a Follow Track export from the app, then try again."] }
       if (parsed && parsed.format === "learning-quest-progress") {
