@@ -467,8 +467,8 @@
   .shell .hamburger { width:36px; height:36px; }
 }
 @media(max-width:340px) {
-  .shell .top-right > #storageIndicator { max-width:28px; width:28px; padding:0; justify-content:center; }
-  .shell .top-right > #storageIndicator span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .shell .top-right > #storageIndicator { max-width:70px; width:70px; padding-inline:6px; gap:5px; }
+  .shell .top-right > #storageIndicator span { max-width:48px; font-size:8px; }
   .shell .brand-name { max-width:31vw; }
 }
 :root[data-ft-theme="light"] .shell .top {
