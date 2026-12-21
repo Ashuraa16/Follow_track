@@ -588,3 +588,13 @@
   .shell #storageIndicator[data-status="saving"] i { animation:none; }
   .shell .top-right > #storageIndicator { transition:none; }
 }
+
+.shell #storageIndicator[data-status="review"] {
+  color:#d69a39; border-color:rgba(214,154,57,.38); background:rgba(214,154,57,.09);
+}
+.shell #storageIndicator[data-status="review"] i {
+  background:#d69a39; box-shadow:0 0 0 3px rgba(214,154,57,.15);
+}
+:root[data-ft-theme="light"] .shell #storageIndicator[data-status="review"] {
+  color:#805718; background:#fff8e9; border-color:#efdfb9;
+}
