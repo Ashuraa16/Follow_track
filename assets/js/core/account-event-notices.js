@@ -8,6 +8,9 @@
   function showNotice(notice) {
     if (!notice?.id || visibleNoticeId === notice.id) return;
     visibleNoticeId = notice.id;
+    try { sessionStorage.setItem("ft_account_event_notice", JSON.stringify({
+      id: notice.id, event_type: notice.event_type, title: notice.title, message: notice.message
+    })); } catch (_) {}
     let style = document.getElementById("ft-account-event-style");
     if (!style) {
       style = document.createElement("style");
@@ -42,6 +45,7 @@
       } catch (error) {
         console.warn("Could not acknowledge account notice:", error);
       }
+      try { sessionStorage.removeItem("ft_account_event_notice"); } catch (_) {}
       await window.FollowTrackAuth.signOut();
       window.location.replace(window.FollowTrackConfig.loginUrl + "?message=" + encodeURIComponent(notice.title || "Your account access has changed."));
     });
@@ -53,6 +57,10 @@
 
   async function start() {
     try {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem("ft_account_event_notice") || "null");
+        if (cached?.id) showNotice(cached);
+      } catch (_) {}
       const { data, error } = await client.auth.getSession();
       if (error || !data?.session?.user?.id) return;
       const userId = data.session.user.id;
