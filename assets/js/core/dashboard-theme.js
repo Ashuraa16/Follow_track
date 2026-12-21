@@ -36,8 +36,11 @@
     control.dataset.themeBound = "true";
     control.addEventListener("click", () => {
       preference = root.dataset.ftTheme === "dark" ? "light" : "dark";
+      root.dataset.ftThemeSwitching = "true";
       try { localStorage.setItem(KEY, preference); } catch (_) {}
       render(preference);
+      window.clearTimeout(window.__ftThemeTransitionTimer);
+      window.__ftThemeTransitionTimer = window.setTimeout(() => { delete root.dataset.ftThemeSwitching; }, 260);
     });
   }
 
