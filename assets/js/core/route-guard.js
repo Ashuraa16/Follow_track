@@ -34,6 +34,7 @@
   async function resolveSignedInDestination() {
     const currentAccess = await access.getCurrentAccess();
     if (currentAccess.available === false) return config.dashboardUrl;
+    if (currentAccess.account_status === "pending_approval") return config.dashboardUrl;
     if (currentAccess.is_active !== true) {
       await auth.signOut();
       markUnauthenticated(currentAccess.reason || "This account is currently unable to sign in.");
@@ -113,6 +114,7 @@
       if (document.hidden || document.documentElement.dataset.ftAuthResolved !== "ready") return;
       try {
         const currentAccess = await access.getCurrentAccess({ refresh: true });
+        if (currentAccess.account_status === "pending_approval") return;
         if (currentAccess.is_active !== true) {
           await auth.signOut();
           redirect(`${config.loginUrl}?message=${encodeURIComponent(currentAccess.reason || "This account is currently unable to sign in.")}`);
