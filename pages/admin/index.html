@@ -44,7 +44,18 @@
           <div class="admin-eyebrow">FOLLOW TRACK / CONTROL CENTER</div>
           <h1 data-page-title>Overview</h1>
         </div>
-        <div class="admin-live"><span></span>Live database</div>
+        <div class="admin-topbar-actions">
+          <div class="admin-notification-wrap">
+            <button type="button" class="admin-notification-toggle" data-admin-notification-toggle aria-label="Notifications" aria-expanded="false" aria-controls="admin-notification-panel">
+              <span aria-hidden="true">♢</span><span>Notifications</span><span class="admin-notification-count" data-admin-notification-count hidden>0</span>
+            </button>
+            <section class="admin-notification-panel" id="admin-notification-panel" data-admin-notification-panel hidden aria-label="Admin notifications">
+              <header><div><strong>Notifications</strong><small>Live account and track activity</small></div><button type="button" data-admin-notification-mark-all>Mark all read</button></header>
+              <div class="admin-notification-list" data-admin-notification-list><p class="admin-notification-empty">Loading notifications…</p></div>
+            </section>
+          </div>
+          <div class="admin-live"><span></span><span data-admin-live-label>Connecting…</span></div>
+        </div>
       </header>
 
       <div class="admin-notice" data-admin-status role="status" aria-live="polite" hidden></div>
