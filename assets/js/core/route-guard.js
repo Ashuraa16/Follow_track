@@ -122,9 +122,9 @@
           redirect(config.dashboardUrl);
         }
       } catch (error) {
-        console.error("Could not revalidate account access:", error);
-        await auth.signOut();
-        redirect(`${config.loginUrl}?message=${encodeURIComponent("Could not verify account access. Sign in again.")}`);
+        // A temporary network failure is not evidence that the session is invalid.
+        // Keep the current workspace/session and retry on the next scheduled check.
+        console.warn("Could not revalidate account access; retaining the current session:", error);
       }
     }, 60000);
   }
