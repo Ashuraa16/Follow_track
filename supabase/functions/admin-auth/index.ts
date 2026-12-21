@@ -268,6 +268,15 @@ async function createUser(
       }, { onConflict: "id" });
     if (profileError) throw profileError;
 
+    if (body.special_user === true) {
+      setupStage = "granting Special User access";
+      const { error: specialError } = await context.callerClient.rpc(
+        "admin_set_special_user",
+        { p_user: created.user.id, p_enabled: true },
+      );
+      if (specialError) throw specialError;
+    }
+
     if (body.track_id) {
       setupStage = "assigning the selected learning track";
       const { error: linkError } = await context.callerClient.rpc(
