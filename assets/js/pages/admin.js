@@ -18,6 +18,97 @@
   const selectedTracks = new Map();
 
 
+  let adminNotificationChannel = null;
+  let adminNotificationItems = [];
+  let adminNotificationToastTimer = null;
+
+  function showAdminToast(message) {
+    let region = document.querySelector("[data-admin-toast-region]");
+    if (!region) {
+      region = document.createElement("div");
+      region.className = "admin-toast-region";
+      region.dataset.adminToastRegion = "true";
+      region.setAttribute("role", "status");
+      region.setAttribute("aria-live", "polite");
+      document.body.append(region);
+    }
+    region.textContent = message;
+    region.classList.add("is-visible");
+    window.clearTimeout(adminNotificationToastTimer);
+    adminNotificationToastTimer = window.setTimeout(() => region.classList.remove("is-visible"), 4800);
+  }
+
+  function renderAdminNotifications() {
+    const list = document.querySelector("[data-admin-notification-list]");
+    const count = document.querySelector("[data-admin-notification-count]");
+    const unread = adminNotificationItems.filter(item => !item.read_at).length;
+    count.textContent = unread > 99 ? "99+" : String(unread);
+    count.hidden = unread === 0;
+    list.replaceChildren();
+    if (!adminNotificationItems.length) {
+      const empty = document.createElement("p");
+      empty.className = "admin-notification-empty";
+      empty.textContent = "You're all caught up.";
+      list.append(empty);
+      return;
+    }
+    adminNotificationItems.forEach(item => {
+      const link = document.createElement("a");
+      link.className = "admin-notification-item";
+      if (!item.read_at) link.classList.add("is-unread");
+      link.href = item.target_path || "/pages/admin/index.html";
+      link.dataset.adminNotificationId = item.id;
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const message = document.createElement("span");
+      message.textContent = item.message;
+      const time = document.createElement("time");
+      time.dateTime = item.created_at;
+      time.textContent = formatDate(item.created_at);
+      link.append(title, message, time);
+      list.append(link);
+    });
+  }
+
+  async function loadAdminNotifications() {
+    const { data, error } = await client.from("admin_notifications")
+      .select("id,event_type,title,message,target_path,metadata,created_at,read_at")
+      .order("created_at", { ascending: false }).limit(40);
+    if (error) throw error;
+    adminNotificationItems = Array.isArray(data) ? data : [];
+    renderAdminNotifications();
+  }
+
+  async function markAdminNotificationRead(id) {
+    const { error } = await client.from("admin_notifications")
+      .update({ read_at: new Date().toISOString() }).eq("id", id).is("read_at", null);
+    if (error) throw error;
+    const item = adminNotificationItems.find(entry => entry.id === id);
+    if (item) item.read_at = new Date().toISOString();
+    renderAdminNotifications();
+  }
+
+  async function startAdminNotifications() {
+    await loadAdminNotifications();
+    if (adminNotificationChannel) return;
+    adminNotificationChannel = client.channel("follow-track-admin-notifications")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_notifications" }, payload => {
+        const item = payload.new;
+        adminNotificationItems = [item, ...adminNotificationItems.filter(existing => existing.id !== item.id)].slice(0, 40);
+        renderAdminNotifications();
+        showAdminToast(item.title || "New admin activity");
+        if (item.event_type === "signup_requested") {
+          void Promise.all([loadUsers(), loadOverview()]);
+        } else if (item.event_type === "track_submitted") {
+          void Promise.all([loadPendingTracks(), loadTracks(), loadOverview()]);
+        }
+      })
+      .subscribe(state => {
+        const indicator = document.querySelector("[data-admin-live-label]");
+        if (indicator) indicator.textContent = state === "SUBSCRIBED" ? "Live updates on" : "Reconnecting…";
+      });
+  }
+
   function showMessage(message, kind = "info") {
     status.textContent = message;
     status.dataset.kind = kind;
@@ -1481,6 +1572,33 @@
     }
   });
 
+  document.querySelector("[data-admin-notification-toggle]").addEventListener("click", () => {
+    const panel = document.querySelector("[data-admin-notification-panel]");
+    const open = panel.hidden;
+    panel.hidden = !open;
+    document.querySelector("[data-admin-notification-toggle]").setAttribute("aria-expanded", String(open));
+    if (open) void loadAdminNotifications().catch(error => showRpcError("Could not load notifications", error));
+  });
+  document.querySelector("[data-admin-notification-list]").addEventListener("click", async event => {
+    const link = event.target.closest("[data-admin-notification-id]");
+    if (!link) return;
+    event.preventDefault();
+    try { await markAdminNotificationRead(link.dataset.adminNotificationId); }
+    catch (error) { showRpcError("Could not mark notification as read", error); }
+    window.location.assign(link.href);
+  });
+  document.querySelector("[data-admin-notification-mark-all]").addEventListener("click", async () => {
+    try {
+      const ids = adminNotificationItems.filter(item => !item.read_at).map(item => item.id);
+      if (ids.length) {
+        const { error } = await client.from("admin_notifications").update({ read_at: new Date().toISOString() }).in("id", ids);
+        if (error) throw error;
+      }
+      adminNotificationItems.forEach(item => { item.read_at ||= new Date().toISOString(); });
+      renderAdminNotifications();
+    } catch (error) { showRpcError("Could not clear unread notifications", error); }
+  });
+
   document.querySelector("[data-sign-out]").addEventListener("click", async event => {
     setButtonBusy(event.currentTarget, true, "Signing out…");
     const { error } = await window.FollowTrackAuth.signOut();
@@ -1502,7 +1620,11 @@
       if (!data.session) return;
       const access = await window.FollowTrackAccess.getCurrentAccess();
       if (access.is_active !== true || access.role !== "super_admin") return;
-      await loadOverview();
+      await Promise.all([loadOverview(), startAdminNotifications()]);
+      const requestedSection = new URLSearchParams(window.location.search).get("section");
+      if (["overview", "users", "tracks", "access", "activity"].includes(requestedSection)) {
+        openSection(requestedSection);
+      }
     } catch (error) {
       showRpcError("Admin data could not be loaded", error);
     }
