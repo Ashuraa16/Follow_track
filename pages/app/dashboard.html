@@ -10550,6 +10550,66 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (expectedUserId !== authLifecycle.userId || expectedGeneration !== authLifecycle.generation) return;
       handleSignedOut(message);
     }
+    let pendingApprovalMonitor = null;
+    let pendingApprovalCheckInFlight = false;
+    async function checkPendingApproval() {
+      if (pendingApprovalCheckInFlight || document.hidden || !authUser?.id || !localOnlyMode || guestMode) return;
+      pendingApprovalCheckInFlight = true;
+      try {
+        const { data: accessState, error } = await supabaseClient.rpc("get_my_access");
+        if (error) throw error;
+        if (accessState?.account_status === "pending_approval") return;
+        if (accessState?.is_active === true) {
+          if (pendingApprovalMonitor) window.clearInterval(pendingApprovalMonitor);
+          pendingApprovalMonitor = null;
+          toast("Your account is approved. Syncing your saved workspace to your account…", 9000);
+          const { data } = await supabaseClient.auth.getSession();
+          if (data?.session?.user?.id === authUser.id) {
+            await initializeAuthenticatedSession(data.session, { force: true });
+          }
+          return;
+        }
+        if (accessState?.is_active === false) {
+          showAuthStatusPanel({ status: "account-restricted", title: "Account access is restricted",
+            message: accessState?.reason || "Your account is not currently active.", allowSignOut: true });
+        }
+      } catch (error) {
+        console.warn("Pending approval status check failed; keeping the local workspace available:", error);
+      } finally {
+        pendingApprovalCheckInFlight = false;
+      }
+    }
+    function startPendingApprovalMonitor() {
+      if (pendingApprovalMonitor) return;
+      pendingApprovalMonitor = window.setInterval(() => void checkPendingApproval(), 20000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) void checkPendingApproval();
+      });
+    }
+    async function syncPendingLocalWorkspace(userId, generation) {
+      const key = localOnlyStorageKey(userId);
+      let snapshot = null;
+      try { snapshot = key ? JSON.parse(localStorage.getItem(key) || "null") : null; }
+      catch (error) { console.warn("Pending local workspace snapshot could not be read:", error); }
+      if (!snapshot?.pack || !String(snapshot.trackId || "").startsWith("local-")) return null;
+      if (!isCurrentAuthGeneration(userId, generation)) return null;
+      const { data: trackId, error: submitError } = await supabaseClient.rpc("submit_learningquest_v1", {
+        p_pack: snapshot.pack
+      });
+      if (submitError) throw submitError;
+      if (!trackId) throw new Error("The saved track was not returned by Supabase.");
+      if (snapshot.progress && typeof snapshot.progress === "object") {
+        const { error: progressError } = await supabaseClient.rpc("merge_guest_track_progress", {
+          p_track: trackId,
+          p_progress: snapshot.progress
+        });
+        if (progressError) throw progressError;
+      }
+      if (!isCurrentAuthGeneration(userId, generation)) return null;
+      // Remove the local copy only after both track submission and progress merge succeed.
+      localStorage.removeItem(key);
+      return trackId;
+    }
     async function initializeAuthenticatedSession(session, { force = false } = {}) {
       const sessionUserId = session?.user?.id;
       if (!sessionUserId) {
@@ -10633,6 +10693,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             setSyncStatus("saved", "Local-only mode — awaiting admin approval");
             setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
             openTrackHome();
+            startPendingApprovalMonitor();
             toast("Account awaiting Super Admin approval. Your tracks stay in this browser and are not sent to Supabase.");
             return;
           }
@@ -10642,6 +10703,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             return;
           }
           localOnlyMode = false;
+          if (pendingApprovalMonitor) window.clearInterval(pendingApprovalMonitor);
+          pendingApprovalMonitor = null;
 
           authLifecycle.status = "profile-loading";
           $("authTitle").textContent = "Loading your profile";
@@ -10653,7 +10716,17 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           profileDisplayName = authProfile.display_name || profileDisplayName;
           profileAvatarUrl = authProfile.avatar_url || "";
           renderProfileAvatar(profileDisplayName);
-          const requestedTrackId = new URLSearchParams(window.location.search).get("track");
+          let requestedTrackId = new URLSearchParams(window.location.search).get("track");
+          try {
+            const syncedTrackId = await syncPendingLocalWorkspace(sessionUserId, generation);
+            if (syncedTrackId) {
+              requestedTrackId = syncedTrackId;
+              toast("Your saved track and progress have been synced.", 8000);
+            }
+          } catch (localSyncError) {
+            console.error("Pending local workspace sync is not complete; the browser snapshot has been preserved:", localSyncError);
+            toast("Your account is approved, but local workspace sync needs another attempt. Your browser copy is preserved.", 10000);
+          }
           const loaded = await loadCloudData(requestedTrackId, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
           try { await mergeGuestProgressForTrack(activeTrackId); }
