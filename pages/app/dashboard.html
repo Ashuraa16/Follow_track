@@ -8306,8 +8306,7 @@ input,select,textarea{min-width:0}
           <div class="brand-sub" id="brandSub">YOUR PERSONAL LEARNING SPACE</div>
         </div>
       </div>
-      <div class="top-right"><span class="storage-indicator" id="storageIndicator" role="status"
-          title="Your learning progress is saved in Supabase"><i></i><span id="storageIndicatorText">Connecting to Supabase</span></span><button class="btn subtle" id="editTrack"
+      <div class="top-right"><button class="storage-indicator" id="storageIndicator" type="button" aria-live="polite" aria-label="Checking save status" title="Checking whether your latest changes are saved"><i aria-hidden="true"></i><span id="storageIndicatorText">Connecting…</span></button><button class="btn subtle" id="editTrack"
           title="Edit modules, topics and learning tasks">Edit track</button><button class="btn subtle" id="export"
           title="Export a reusable track content file or a personal progress backup">Export</button><button
           class="btn subtle" id="import"
@@ -8899,17 +8898,43 @@ input,select,textarea{min-width:0}
     }
     function setSyncStatus(status, message) {
       syncState = status;
-      if (status === "loading") setBootStatus("Fetching your tracks and progress");
-      else if (status === "saving") setBootStatus("Saving your latest progress");
-      else if (status === "error") setBootStatus("We couldn’t connect — see the message below");
-      else if (status === "offline") setBootStatus("Sign in to open your learning space");
-      else if (!activeTrackId) setBootStatus("Choose a track or create your own");
+      if (status === "loading") setBootStatus("Loading your learning space");
+      else if (status === "saving") setBootStatus("Saving your latest changes");
+      else if (status === "error") setBootStatus("Your latest changes need attention");
+      else if (status === "offline") setBootStatus("You’re offline");
+      else if (!activeTrackId) setBootStatus(authUser ? "Choose a track or create your own" : "Sign in to sync your progress");
       else setBootStatus("Your track is ready");
       const el = document.getElementById("storageIndicator"), label = document.getElementById("storageIndicatorText");
       if (!el || !label) return;
-      el.classList.toggle("storage-warning", status === "error" || status === "offline");
-      label.textContent = message;
-      el.title = status === "saved" ? (guestMode ? "Your learning track and progress are saved in this browser only." : "Your learning track and progress are saved in Supabase.") : message;
+      const hasPending = pendingProgressSnapshots.size > 0;
+      const copy = {
+        connecting: ["Connecting…", "Checking your connection and account status."],
+        loading: ["Loading…", "Loading your learning progress."],
+        saving: ["Saving…", "Your latest changes are being saved."],
+        queued: ["Waiting to sync", "Your changes are saved on this device and are waiting to sync."],
+        offline: guestMode || localOnlyMode
+          ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
+          : hasPending
+            ? ["Offline · Waiting to sync", "Your pending changes are saved on this device and will sync when the connection returns."]
+            : ["You're offline", "No connection is available. New changes cannot be confirmed as synced yet."],
+        error: hasPending
+          ? ["Sync paused", "Your pending changes are kept on this device. Reconnect and retry."]
+          : ["Couldn't sync", message || "We couldn't confirm that your latest changes were saved. Check your connection and try again."],
+        saved: guestMode || localOnlyMode
+          ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
+          : authUser && activeTrackId
+            ? ["All changes saved", "Your latest learning progress has been confirmed as saved to your account."]
+            : authUser ? ["You're online", "Your account is connected. Choose a track to start saving progress."]
+              : ["Sign in to sync", "Your progress is not connected to an account."]
+      };
+      const [labelText, detail] = copy[status] || [message || "Checking…", message || "Checking save status."];
+      label.textContent = labelText;
+      el.dataset.status = status;
+      el.classList.toggle("storage-warning", ["error", "offline", "queued"].includes(status));
+      el.classList.toggle("storage-saving", ["saving", "loading", "connecting"].includes(status));
+      el.classList.toggle("storage-saved", status === "saved");
+      el.setAttribute("aria-label", labelText + ". " + detail);
+      el.title = detail;
     }
     function legacyStorageGet(key) {
       try { return window.localStorage.getItem(key) } catch (e) { console.warn("Legacy browser data is unavailable:", e); return null }
@@ -9139,6 +9164,35 @@ input,select,textarea{min-width:0}
     function progressSnapshotKey(snapshot) {
       return `${snapshot.userId}:${snapshot.trackId}`;
     }
+    function pendingProgressStorageKey(snapshot) { return `followTrack_pendingProgress_v1:${snapshot.userId}:${snapshot.trackId}`; }
+    function persistPendingProgressSnapshot(snapshot) {
+      try {
+        const { authGeneration, ...durableSnapshot } = snapshot;
+        localStorage.setItem(pendingProgressStorageKey(snapshot), JSON.stringify({ ...durableSnapshot, queuedAt: Date.now() }));
+        return true;
+      } catch (error) { console.error("Could not preserve pending progress on this device:", error); return false; }
+    }
+    function clearPendingProgressSnapshot(snapshot) {
+      try { localStorage.removeItem(pendingProgressStorageKey(snapshot)); }
+      catch (error) { console.warn("Could not clear the synced local progress copy:", error); }
+    }
+    function restorePendingProgressSnapshot(userId, generation) {
+      if (!userId || !activeTrackId) return false;
+      let snapshot = null;
+      try { snapshot = JSON.parse(localStorage.getItem(pendingProgressStorageKey({ userId, trackId: activeTrackId })) || "null"); }
+      catch (error) { console.warn("Pending progress could not be read:", error); setSyncStatus("error", "A pending local change could not be read. Do not clear this browser’s data."); return false; }
+      if (!snapshot || snapshot.userId !== userId || snapshot.trackId !== activeTrackId) return false;
+      const sameIds = (a, b) => Array.isArray(a) && a.length === b.length && a.every((id, index) => id === b[index]);
+      if (!sameIds(snapshot.topicIds, activeTrackTopicIds) || !sameIds(snapshot.questionIds, activeTrackQuestionIds) || !sameIds(snapshot.taskIds, activeTrackTaskIds)) {
+        setSyncStatus("error", "Pending changes need review because this track has changed."); return false;
+      }
+      snapshot.authGeneration = generation;
+      pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
+      applyProgressSnapshot(snapshot);
+      if (navigator.onLine) { setSyncStatus("queued", "Pending changes are ready to sync."); scheduleProgressSaveFlush(); }
+      else setSyncStatus("offline", "Pending changes are waiting for a connection.");
+      return true;
+    }
     function captureProgressSnapshot() {
       const completedTopics = new Set(state.topics);
       const completedTasks = new Set(state.completedTasks);
@@ -9326,6 +9380,7 @@ input,select,textarea{min-width:0}
     }
     async function flushProgressSave() {
       if (progressSaveInFlight || !pendingProgressSnapshots.size) return;
+      if (!navigator.onLine) { setSyncStatus("offline", "Pending changes are waiting for a connection."); return; }
       progressSaveInFlight = true;
       const batch = [...pendingProgressSnapshots.entries()];
       pendingProgressSnapshots.clear();
@@ -9346,14 +9401,18 @@ input,select,textarea{min-width:0}
           toast("Progress saved, but dashboard stats could not refresh.");
         }
         if (pendingProgressSnapshots.size) return;
-        setSyncStatus("saved", "Saved to Supabase");
+        for (const [, snapshot] of batch) clearPendingProgressSnapshot(snapshot);
+        setSyncStatus("saved", "All changes saved");
         settleProgressSave(true);
       } catch (error) {
-        if (!pendingProgressSnapshots.size && failedSnapshot) {
-          await reconcileProgressAfterSaveFailure(failedSnapshot);
+        for (const [, snapshot] of batch) {
+          snapshot.authGeneration = authLifecycle.generation;
+          pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
+          persistPendingProgressSnapshot(snapshot);
         }
-        console.error("Follow Track could not save to Supabase:", error);
-        setSyncStatus("error", "Progress save failed — retry the change");
+        if (failedSnapshot && activeTrackId === failedSnapshot.trackId) await reconcileProgressAfterSaveFailure({ ...failedSnapshot, authGeneration: authLifecycle.generation });
+        console.error("Follow Track could not save progress:", error);
+        setSyncStatus(navigator.onLine ? "error" : "offline", "Your changes are kept on this device and will retry when possible.");
         toast(error?.code === "TASK_REVIEW_UNAVAILABLE"
           ? error.message
           : "Could not save progress to Supabase. Check your connection and retry the change.");
@@ -9377,8 +9436,14 @@ input,select,textarea{min-width:0}
         return false;
       }
       const snapshot = captureProgressSnapshot();
+      if (!persistPendingProgressSnapshot(snapshot)) {
+        setSyncStatus("error", "This browser could not preserve a recovery copy of your latest changes.");
+        toast("We couldn't safely save a local recovery copy. Check browser storage before continuing.");
+        return false;
+      }
       pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
-      setSyncStatus("saving", "Saving to Supabase…");
+      if (!navigator.onLine) { setSyncStatus("offline", "Your changes are saved on this device and will sync when you're back online."); return true; }
+      setSyncStatus("saving", "Saving your latest changes…");
       if (!progressSavePromise) {
         progressSavePromise = new Promise(resolve => { progressSaveResolve = resolve; });
         saveQueue = progressSavePromise;
@@ -10381,6 +10446,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       });
       updateViewHeader();
       rememberPersistedProgress(captureProgressSnapshot());
+      restorePendingProgressSnapshot(expectedUserId, expectedGeneration);
       const switcher = $("trackSwitcher");
       if (switcher) {
         switcher.hidden = activeRows.length < 1;
@@ -11023,6 +11089,26 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       toast("Guest progress synced to your account.");
       return true;
     }
+    window.addEventListener("offline", () => {
+      if (authUser && !guestMode && !localOnlyMode) setSyncStatus("offline", "Your connection was lost. Pending changes are kept on this device.");
+    });
+    window.addEventListener("online", () => {
+      if (!authUser || guestMode || localOnlyMode) return;
+      if (authLifecycle.status === "recoverable-error" || authLifecycle.status === "profile-loading") { void retryAuthBootstrap(); return; }
+      if (activeTrackId) restorePendingProgressSnapshot(authUser.id, authLifecycle.generation);
+      if (pendingProgressSnapshots.size) { setSyncStatus("queued", "Connection restored. Syncing your pending changes…"); scheduleProgressSaveFlush(); }
+      else if (["ready", "authenticated-empty"].includes(authLifecycle.status)) setSyncStatus("saved", "Your account is connected.");
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine && authUser && !guestMode && !localOnlyMode && pendingProgressSnapshots.size) scheduleProgressSaveFlush();
+    });
+    $("storageIndicator")?.addEventListener("click", () => {
+      if (!authUser || guestMode || localOnlyMode) return;
+      if (!navigator.onLine) { setSyncStatus("offline", "Reconnect to sync your pending changes."); return; }
+      if (authLifecycle.status === "recoverable-error") { void retryAuthBootstrap(); return; }
+      if (activeTrackId) restorePendingProgressSnapshot(authUser.id, authLifecycle.generation);
+      if (pendingProgressSnapshots.size) { setSyncStatus("queued", "Retrying your pending changes…"); scheduleProgressSaveFlush(); }
+    });
     function startBackend() {
       if (authLifecycle.bootstrapPromise) return authLifecycle.bootstrapPromise;
       authLifecycle.bootstrapPromise = (async () => {
@@ -11923,7 +12009,6 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("sessionDock").hidden = true;
         $("focusFullscreen").hidden = true;
         $("focusSyllabusPanel").hidden = true;
-        if ($("storageIndicatorText") && syncState === "saved") $("storageIndicatorText").textContent = "Saved to Supabase";
         return;
       }
       const elapsed = sessionElapsedMs(active);
@@ -11942,7 +12027,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       $("focusTotal").textContent = `${Math.round(configured / 60000)} min`;
       $("focusProgress").style.width = `${progress}%`;
       $("focusSessionType").textContent = active.pausedAt ? "FOCUS SESSION · PAUSED" : (active.title || "FOCUS SESSION").toLocaleUpperCase();
-      if ($("storageIndicatorText")) $("storageIndicatorText").textContent = `${active.pausedAt ? "Paused" : "Focus"} · ${formatCountdown(remaining)}`;
+      $("focusSessionType").title = `${active.pausedAt ? "Paused" : "Focus"} · ${formatCountdown(remaining)}`;
       $("sessionDock").hidden = false;
       if (remaining === 0 && !active.pausedAt) finishFocusSession(true);
     }
