@@ -8913,6 +8913,7 @@ input,select,textarea{min-width:0}
         loading: ["Loading…", "Loading your learning progress."],
         saving: ["Saving…", "Your latest changes are being saved."],
         queued: ["Waiting to sync", "Your changes are saved on this device and are waiting to sync."],
+        review: ["Sync paused · Review needed", "Your pending progress is still on this device, but this track has changed. Automatic sync is paused to avoid applying it to the wrong content. Do not clear this browser’s data."],
         signedout: ["Sign in to sync", "Sign in to keep your progress up to date across your devices."],
         offline: guestMode || localOnlyMode
           ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
@@ -8936,7 +8937,7 @@ input,select,textarea{min-width:0}
       const [labelText, detail] = copy[status] || [message || "Checking…", message || "Checking save status."];
       label.textContent = labelText;
       el.dataset.status = status;
-      el.classList.toggle("storage-warning", ["error", "offline", "queued"].includes(status));
+      el.classList.toggle("storage-warning", ["error", "offline", "queued", "review"].includes(status));
       el.classList.toggle("storage-saving", ["saving", "loading", "connecting"].includes(status));
       el.classList.toggle("storage-saved", status === "saved");
       el.setAttribute("aria-label", labelText + ". " + detail);
@@ -9197,7 +9198,8 @@ input,select,textarea{min-width:0}
       if (!snapshot || snapshot.userId !== userId || snapshot.trackId !== activeTrackId) return false;
       const sameIds = (a, b) => Array.isArray(a) && a.length === b.length && a.every((id, index) => id === b[index]);
       if (!sameIds(snapshot.topicIds, activeTrackTopicIds) || !sameIds(snapshot.questionIds, activeTrackQuestionIds) || !sameIds(snapshot.taskIds, activeTrackTaskIds)) {
-        setSyncStatus("error", "Pending changes need review because this track has changed."); return false;
+        setSyncStatus("review", "Pending changes need review because this track has changed.");
+        return false;
       }
       snapshot.authGeneration = generation;
       pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
@@ -11150,6 +11152,10 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     });
     $("storageIndicator")?.addEventListener("click", () => {
       if (!authUser || guestMode || localOnlyMode) return;
+      if (syncState === "review") {
+        toast("Your pending progress is preserved on this device. This track has changed, so automatic sync is paused. Do not clear browser data; contact support for help.");
+        return;
+      }
       if (!navigator.onLine) { setSyncStatus("offline", "Reconnect to sync your pending changes."); return; }
       if (authLifecycle.status === "recoverable-error") { void retryAuthBootstrap(); return; }
       if (activeTrackId) restorePendingProgressSnapshot(authUser.id, authLifecycle.generation);
