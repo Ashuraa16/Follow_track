@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
   <link rel="apple-touch-icon" href="../../assets/images/app-icon.png">
   <link rel="stylesheet" href="../../assets/css/pages/share-controls.css">
+  <link rel="stylesheet" href="../../assets/css/pages/track-builder-workspace.css">
   <title>Follow Track — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
@@ -9450,7 +9451,9 @@
         item?.classList.toggle("is-current", n === step);
         item?.classList.toggle("is-done", n < step);
       });
-      $("trackFlowStep2").hidden = step < 2;
+      // Render one focused task at a time instead of stacking both wizard steps.
+      $("trackFlowStep1").hidden = step !== 1;
+      $("trackFlowStep2").hidden = step !== 2;
       // Keep the user's scroll position stable; revealing Step 2 must not jump
       // the page down toward legacy JSON/paste controls.
     }
@@ -12192,9 +12195,10 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       return out;
     }
 
-    let builderImportData = null, builderValidatedPack = null;
+    let builderImportData = null, builderValidatedPack = null, builderReturnFocus = null;
     const builderOverlay = $("builderOverlay");
     function openBuilder(tab = "build") {
+      builderReturnFocus = document.activeElement;
       builderOverlay.classList.add("open"); builderOverlay.setAttribute("aria-hidden", "false");
       if (tab === "import") {
         builderImportData = null;
@@ -12211,6 +12215,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("applyImport").textContent = "Use this track →";
       }
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
+      requestAnimationFrame(() => (tab === "import" ? $("chooseImportFile") : $("trackCreateGoal"))?.focus());
       if (tab === "build") {
         setTrackFlowStep(1);
         $("trackCreateStatus").textContent = "";
@@ -12224,7 +12229,13 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("validationErrors").textContent = "";
       }
     }
-    function closeBuilder() { builderOverlay.classList.remove("open"); builderOverlay.setAttribute("aria-hidden", "true"); document.body.style.overflow = "" }
+    function closeBuilder() {
+      builderOverlay.classList.remove("open");
+      builderOverlay.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+      if (builderReturnFocus && typeof builderReturnFocus.focus === "function") builderReturnFocus.focus();
+      builderReturnFocus = null;
+    }
     function switchBuilderTab(tab) {
       document.querySelectorAll(".builder-tab").forEach(b => b.classList.toggle("active", b.dataset.builderTab === tab));
       $("builderBuild").classList.toggle("active", tab === "build");
@@ -12485,7 +12496,21 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     $("import").addEventListener("click", () => openBuilder("import"));
     $("builderClose").addEventListener("click", closeBuilder);
     builderOverlay.addEventListener("click", e => { if (e.target === builderOverlay) closeBuilder() });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && builderOverlay.classList.contains("open")) closeBuilder() });
+    document.addEventListener("keydown", e => {
+      if (!builderOverlay.classList.contains("open")) return;
+      if (e.key === "Escape") { e.preventDefault(); closeBuilder(); return; }
+      if (e.key !== "Tab") return;
+      const dialog = builderOverlay.querySelector(".builder-modal");
+      const focusable = [...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
+        .filter(el => !el.hidden && el.getClientRects().length);
+      if (!focusable.length) { e.preventDefault(); dialog.focus(); return; }
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    });
     document.querySelectorAll(".builder-tab").forEach(b => b.addEventListener("click", () => switchBuilderTab(b.dataset.builderTab)));
     ["builderName", "builderSubtitle", "builderDescription", "builderJSON"].forEach(id => $(id).addEventListener("input", () => {
       builderValidatedPack = null; $("downloadContent").disabled = true;
