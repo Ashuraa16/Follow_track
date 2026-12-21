@@ -8453,7 +8453,7 @@ input,select,textarea{min-width:0}
           <button class="btn primary" id="authStatusRetry" type="button" hidden>Try again</button>
           <button class="btn" id="authStatusSignOut" type="button" hidden>Sign out</button>
         </div>
-        <p class="auth-privacy-note" id="authPrivacyNote">Your account keeps your tracks and progress synced with Supabase.</p>
+        <p class="auth-privacy-note" id="authPrivacyNote">Your tracks and progress stay up to date across your devices when you’re signed in.</p>
       </div>
     </section>
     <section class="welcome">
@@ -8540,7 +8540,7 @@ input,select,textarea{min-width:0}
         <div class="modules" id="moduleList"></div>
       </main>
     </div>
-    <div class="footer">AUTO-SAVED TO SUPABASE · EXPORT A BACKUP TO MOVE BETWEEN ACCOUNTS OR DEVICES</div>
+    <div class="footer">YOUR PROGRESS SAVES AUTOMATICALLY · EXPORT A BACKUP TO MOVE BETWEEN ACCOUNTS OR DEVICES</div>
   </div>
 
   <div class="track-editor-overlay" id="trackEditorOverlay" aria-hidden="true">
@@ -10358,7 +10358,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
         if (rewardSyncError) {
           console.error("Could not sync this track's rewards:", rewardSyncError);
-          toast("Track loaded, but its rewards could not sync. Check Supabase before relying on them.");
+          toast("Your track is ready, but its rewards haven’t synced yet. Try again in a moment.");
         }
       }
 
@@ -10788,7 +10788,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
             openTrackHome();
             startPendingApprovalMonitor();
-            toast("Account awaiting Super Admin approval. Your tracks stay in this browser and are not sent to Supabase.");
+            toast("Your account is awaiting approval. Your tracks stay on this device until access is approved.");
             return;
           }
           if (accessState?.is_active !== true) {
@@ -10998,7 +10998,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       showAuthStatusPanel({
         status: "recoverable-error",
         title: "Follow Track couldn’t connect",
-        message: `Your browser session has not been cleared. Check the Supabase connection and retry. ${error?.message || "Check the project URL and public key."}`,
+        message: `Your browser session has not been cleared. Check your connection and try again. ${error?.message || "Check the project URL and public key."}`,
         retryAction: () => retryAuthBootstrap(),
         allowSignOut: Boolean(authUser)
       });
@@ -11123,7 +11123,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (authLifecycle.bootstrapPromise) return authLifecycle.bootstrapPromise;
       authLifecycle.bootstrapPromise = (async () => {
         setAuthLifecycleState("initializing");
-        setBootStatus("Connecting to your Supabase account");
+        setBootStatus("Connecting to your account");
         if (!supabaseClient) {
           setSyncStatus("error", "Supabase configuration needed");
           showAuthStatusPanel({
@@ -11332,7 +11332,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           await saveQueue;
         } catch (error) {
           console.error("Could not finish saving before sign-out:", error);
-          toast("Your latest change may not have saved. Check the Supabase status before signing out.");
+          toast("Your latest change may not have saved. Check the save status before signing out.");
           return;
         }
       }
@@ -11466,7 +11466,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         const { data, error } = await supabaseClient.rpc("remove_track_from_library", { p_track: trackId });
         if (error) throw error;
         if (data?.track_id !== trackId || data?.removed !== true) {
-          throw new Error("Supabase did not confirm that your membership was removed.");
+          throw new Error("We couldn’t confirm that this track was removed. Refresh and check your track list.");
         }
         actionCompleted = true;
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return;
@@ -13589,7 +13589,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("builderLoading").hidden = false;
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
         $("loadingCaption").textContent = localOnlyMode
-          ? "Saving only in this browser. No Supabase application data will be created."
+          ? "Your changes stay on this device until your account is approved."
           : kind === "progress" ? "Saving your progress to your account…" : "Submitting the track for administrator review…";
         if (kind === "progress") {
           state = normalizeProgressState({ ...state, ...x.state });
@@ -13611,7 +13611,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
           const { data: trackId, error: importError } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: x });
           if (importError) throw importError;
-          if (!trackId || typeof trackId !== "string") throw new Error("Supabase did not return a valid track ID after import.");
+          if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this track. Please try again.");
           importedTrackId = trackId;
         }
         $("builderLoading").hidden = true;
@@ -14028,7 +14028,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       const bootFooter = $("bootFooterTrack"); if (bootFooter) bootFooter.textContent = courseUpper;
       const boot = $("appBoot"); if (boot) boot.setAttribute("aria-label", activeTrackId ? `Loading ${owner}’s ${course} tracker` : "Loading Follow Track");
       const footer = document.querySelector(".footer"); if (footer) footer.textContent = activeTrackId
-        ? "AUTO-SAVED TO SUPABASE · EXPORT A BACKUP TO MOVE BETWEEN ACCOUNTS OR DEVICES"
+        ? "YOUR PROGRESS SAVES AUTOMATICALLY · EXPORT A BACKUP TO MOVE BETWEEN ACCOUNTS OR DEVICES"
         : "FOLLOW TRACK · CREATE OR IMPORT A TRACK TO GET STARTED";
     }
     applyTrackBranding();
