@@ -1621,7 +1621,11 @@
       const access = await window.FollowTrackAccess.getCurrentAccess();
       if (access.is_active !== true || access.role !== "super_admin") return;
       await Promise.all([loadOverview(), startAdminNotifications()]);
-      const requestedSection = new URLSearchParams(window.location.search).get("section");
+      const params = new URLSearchParams(window.location.search);
+      const requestedSection = params.get("section");
+      const focusId = params.get("focus");
+      if (requestedSection === "users" && focusId) filters.users.search = focusId;
+      if (requestedSection === "tracks" && focusId) filters.tracks.search = focusId;
       if (["overview", "users", "tracks", "access", "activity"].includes(requestedSection)) {
         openSection(requestedSection);
       }
