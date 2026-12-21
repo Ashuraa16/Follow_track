@@ -10700,6 +10700,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
           // The track library is the learner's home screen on every login.
           openTrackHome();
+          const dashboardUrl = new URL(window.location.href);
+          if (dashboardUrl.searchParams.get("shareImport") === "pending") {
+            toast("You are signed in. The shared track could not be added yet; you can retry importing it later.", 9000);
+            dashboardUrl.searchParams.delete("shareImport");
+            history.replaceState(history.state, "", dashboardUrl.toString());
+          }
           void showPendingTrackAssignmentNotifications(sessionUserId, generation).catch(error => {
             console.error("Could not load track assignment notifications:", error);
           });
