@@ -8299,152 +8299,148 @@ input,select,textarea{min-width:0}
     }
   </style>
   <div class="shell no-active-track auth-required">
-    <style id="follow-track-integrated-navbar">
-      .shell .top{position:sticky;top:max(10px,env(safe-area-inset-top));z-index:300;display:flex;align-items:center;gap:12px;width:100%;min-width:0;margin:0 auto 22px;padding:0;border:0;background:transparent;box-shadow:none}
-      .shell .top .brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto;margin:0;padding:0 18px;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--surface,rgba(15,18,31,.94));box-shadow:0 12px 34px rgba(0,0,0,.20),inset 0 0 22px rgba(124,58,237,.07)}
-      .shell .top .mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px;overflow:hidden;box-shadow:0 0 14px rgba(168,85,247,.35)}
-      .shell .top .mark img{width:100%;height:100%;object-fit:cover}
-      .shell .top .brand-name{font-size:14px;font-weight:850;letter-spacing:.11em;line-height:1.2}
-      .shell .top .brand-sub{margin-top:4px;font-size:9px;letter-spacing:.11em;line-height:1.25;opacity:.72}
-      .shell .top-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex:0 0 auto;min-width:0;padding:0 10px;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--surface,rgba(15,18,31,.94));box-shadow:0 12px 34px rgba(0,0,0,.20)}
-      .shell .top-right #storageIndicator{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:42px;max-width:245px;min-height:38px;padding:0 13px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:11px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--text);font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
-      .shell .top-right #storageIndicator i{position:relative;display:block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#35d98b;box-shadow:0 0 0 4px rgba(53,217,139,.12),0 0 12px rgba(53,217,139,.7)}
-      .shell .top-right #storageIndicator[data-status="saved"]{background:rgba(16,185,129,.13);color:#35d98b;border-color:rgba(53,217,139,.20)}
-      .shell .top-right #storageIndicator[data-status="saving"],.shell .top-right #storageIndicator[data-status="loading"],.shell .top-right #storageIndicator[data-status="connecting"]{background:rgba(99,102,241,.12);color:#b7a7ff;border-color:rgba(167,139,250,.22)}
-      .shell .top-right #storageIndicator[data-status="saving"] i,.shell .top-right #storageIndicator[data-status="loading"] i,.shell .top-right #storageIndicator[data-status="connecting"] i{background:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12),0 0 12px rgba(167,139,250,.7);animation:ftNavPulse 1.3s ease-in-out infinite}
-      .shell .top-right #storageIndicator[data-status="queued"],.shell .top-right #storageIndicator[data-status="offline"],.shell .top-right #storageIndicator[data-status="review"]{background:rgba(245,158,11,.12);color:#fbbf65;border-color:rgba(245,158,11,.25)}
-      .shell .top-right #storageIndicator[data-status="queued"] i,.shell .top-right #storageIndicator[data-status="offline"] i,.shell .top-right #storageIndicator[data-status="review"] i{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.12),0 0 10px rgba(245,158,11,.55)}
-      .shell .top-right #storageIndicator[data-status="error"]{background:rgba(239,68,68,.12);color:#fb8585;border-color:rgba(239,68,68,.25)}
-      .shell .top-right #storageIndicator[data-status="error"] i{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.12),0 0 10px rgba(239,68,68,.55)}
-      .shell .top-right #storageIndicator[data-status="signedout"]{background:rgba(148,163,184,.10);color:var(--muted);border-color:var(--line)}
-      .shell .top-right #storageIndicator[data-status="signedout"] i{background:#94a3b8;box-shadow:0 0 0 4px rgba(148,163,184,.12)}
-      @keyframes ftNavPulse{50%{opacity:.45;transform:scale(.82)}}
-      .shell .top-right #dashboardThemeToggle,.shell .top-right #hamburger{display:grid;place-items:center;position:relative;width:42px;height:42px;min-width:42px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--text);font-size:0;box-shadow:inset 0 1px rgba(255,255,255,.04);transition:background .2s,border-color .2s,transform .2s}
-      .shell .top-right #dashboardThemeToggle:hover,.shell .top-right #hamburger:hover,.shell .top-right #hamburger[aria-expanded="true"]{border-color:#a78bfa;background:rgba(139,92,246,.15);box-shadow:0 0 0 3px rgba(139,92,246,.10)}
-      .shell .top-right #dashboardThemeToggle .theme-toggle-icon{font-size:20px;line-height:1}
-      .shell .top-right #dashboardThemeToggle .theme-toggle-label{display:none}
-      .shell .top-right #hamburger{font-size:0}
-      .shell .top-right #hamburger::before{content:"";width:18px;height:12px;border-top:2px solid currentColor;border-bottom:2px solid currentColor}
-      .shell .top-right #hamburger::after{content:"";position:absolute;width:18px;height:2px;background:currentColor}
-      .shell .top-right #hamburger[aria-expanded="true"]::before{height:2px;border:0;transform:rotate(45deg)}
-      .shell .top-right #hamburger[aria-expanded="true"]::after{transform:rotate(-45deg)}
-      .shell .top-right .avatar{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0 1px;border:2px solid #a855f7;border-radius:50%;box-shadow:0 0 0 3px rgba(168,85,247,.12),0 0 16px rgba(168,85,247,.55);overflow:hidden;cursor:pointer}
-      .shell .top-right .avatar img{width:100%;height:100%;object-fit:cover}
-      .shell .top-right .hamburger-wrap{position:static;z-index:320}
-      .shell .top-right #moreMenu{position:fixed;z-index:500;top:calc(env(safe-area-inset-top) + var(--nav-menu-top,92px));right:max(18px,env(safe-area-inset-right));left:auto;width:min(780px,calc(100vw - 36px));max-height:calc(100dvh - env(safe-area-inset-top) - var(--nav-menu-top,92px) - 18px);overflow:auto;padding:14px 16px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface,rgba(16,20,34,.985));color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.04);backdrop-filter:blur(22px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-9px) scale(.985);transform-origin:top right;transition:opacity .2s,transform .24s,visibility .2s}
-      .shell .top-right #moreMenu.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
-      .shell .top-right #moreMenu[hidden]{display:none!important}
-      .shell .top-right #mobileMenuHeader{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 4px 10px;border-bottom:1px solid var(--line);font-size:13px;font-weight:800;letter-spacing:.03em}
-      .shell .top-right #mobileMenuHeader::before{content:"";width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#c084fc,#6d28d9);box-shadow:0 0 12px rgba(168,85,247,.35)}
-      .shell .top-right #mobileMenuClose{display:grid;place-items:center;width:32px;height:32px;margin-left:auto;border:1px solid var(--line);border-radius:9px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--text);font-size:20px}
-      .shell .top-right #moreMenu .more-menu-section{min-width:0;margin:12px 0 0;padding:11px 0 0;border-top:1px solid var(--line)}
-      .shell .top-right #moreMenu .more-menu-label{display:block;margin:0 0 7px;padding:0 4px;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
-      .shell .top-right #moreMenu #guestAuthActions,.shell .top-right #moreMenu .more-menu-actions,.shell .top-right #moreMenu .more-menu-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-      .shell .top-right #moreMenu #trackHomeMenuActions .more-menu-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
-      .shell .top-right #moreMenu #signedInQuestActions{grid-column:1}
-      .shell .top-right #moreMenu #signedInNavigation{grid-column:2}
-      .shell .top-right #moreMenu #signedInAccountActions{grid-column:3}
-      .shell .top-right #moreMenu #trackHomeMenuActions{grid-column:1/-1}
-      .shell .top-right #moreMenu #signedInAccountActions .more-menu-actions{grid-template-columns:1fr}
-      .shell .top-right #moreMenu [role="menuitem"]{display:flex;align-items:center;gap:10px;min-width:0;min-height:40px;padding:8px 10px;border:1px solid transparent;border-radius:9px;background:var(--surface-2,rgba(255,255,255,.035));color:var(--text);font-size:11px;font-weight:700;text-align:left}
-      .shell .top-right #moreMenu [role="menuitem"]:hover{border-color:var(--line);background:rgba(139,92,246,.13)}
-      .shell .top-right #moreMenu .more-icon{display:inline-grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:8px;background:rgba(139,92,246,.13);color:#bda9ff;font-size:14px}
-      .shell .top-right #moreMenu #signedInAccountActions [data-more-action="removeTrack"],.shell .top-right #moreMenu #signedInAccountActions [data-more-action="reset"]{color:#f1a4a4}
-      .shell .top-right #moreMenu #moreSignOut{border-top:1px solid var(--line);margin-top:5px;padding-top:8px;color:#f18c98}
-      .shell .top-right #moreMenu.no-active-track #signedInNavigation{display:none}
-      .shell.track-home-active .top-right #moreMenu #trackHomeMenuActions{display:block}
-      .shell.track-home-active .top-right #moreMenu #signedInNavigation,.shell.track-home-active .top-right #moreMenu #signedInQuestActions{display:none!important}
-      .shell.track-home-active .top-right #moreMenu #signedInAccountActions .more-menu-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .shell.guest-mode .top-right #moreMenu #signedInAccountActions,.shell.guest-mode .top-right #moreMenu #signedInQuestActions{display:none}
-      .shell.guest-mode .top-right #moreMenu #guestAuthActions{display:grid}
-      .shell.guest-mode .top-right #moreMenu #signedInNavigation{display:grid}
-      @media(max-width:1100px){
-        .shell .top{gap:8px}.shell .top .brand{padding:0 12px;min-height:62px}.shell .top-right{gap:7px;min-height:62px;padding:0 8px}
-        .shell .top-right #storageIndicator{width:38px;min-width:38px;max-width:38px;padding:0;gap:0}
-        .shell .top-right #storageIndicator span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-        .shell .top-right #moreMenu{width:min(430px,calc(100vw - 28px))}
-        .shell .top-right #moreMenu #trackHomeMenuActions .more-menu-actions{grid-template-columns:1fr}
-        .shell .top-right #moreMenu #signedInQuestActions,.shell .top-right #moreMenu #signedInNavigation,.shell .top-right #moreMenu #signedInAccountActions{grid-column:1}
-        .shell .top-right #moreMenu #signedInAccountActions .more-menu-actions,.shell .top-right #moreMenu #signedInNavigation .more-menu-nav{grid-template-columns:1fr}
+    <style id="follow-track-supplied-navbar">
+      .shell>.top{position:sticky;top:max(12px,env(safe-area-inset-top));z-index:300;width:min(calc(100% - 32px),1180px);height:auto;margin:0 auto 22px;padding:0;background:transparent;border:0;box-shadow:none;display:block}
+      .shell>.top .bar{display:flex;align-items:center;gap:12px;min-width:0;height:61px;padding:0 11px 0 17px;background:var(--bar,#150d30);border:1px solid var(--line,#6d4bb866);border-radius:14px;box-shadow:0 8px 30px #0004,inset 0 0 24px #7c3aed14;transition:background .3s,border-color .3s}
+      .shell>.top .logo{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:10px;overflow:hidden}
+      .shell>.top .logo img{width:100%;height:100%;object-fit:cover}
+      .shell>.top .brand{display:flex;flex-direction:column;justify-content:center;min-width:0;margin:0 auto 0 5px;padding:0;border:0;background:none;box-shadow:none;white-space:nowrap;cursor:pointer}
+      .shell>.top .brand-name{font-size:14px;font-weight:700;letter-spacing:.02em;line-height:1.25;color:var(--text)}
+      .shell>.top .brand-sub{margin-top:2px;font-size:9.5px;letter-spacing:.04em;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+      .shell>.top .sync{display:flex;align-items:center;gap:8px;flex:none;height:32px;max-width:245px;padding:0 13px;border-radius:9px;background:var(--okbg,#0d3a32);color:var(--ok,#3df08a);font-size:11px;white-space:nowrap}
+      .shell>.top .sync i{width:9px;height:9px;flex:none;border-radius:50%;background:#1ee876;box-shadow:0 0 8px #1ee87699}
+      .shell>.top .sync[data-status="saving"],.shell>.top .sync[data-status="loading"],.shell>.top .sync[data-status="connecting"]{background:rgba(124,58,237,.15);color:#bda4ff}
+      .shell>.top .sync[data-status="saving"] i,.shell>.top .sync[data-status="loading"] i,.shell>.top .sync[data-status="connecting"] i{background:#a78bfa;box-shadow:0 0 8px #a78bfa99;animation:ft-sync-pulse 1.2s infinite}
+      .shell>.top .sync[data-status="offline"],.shell>.top .sync[data-status="queued"],.shell>.top .sync[data-status="review"]{background:rgba(245,158,11,.13);color:#fbbf65}
+      .shell>.top .sync[data-status="offline"] i,.shell>.top .sync[data-status="queued"] i,.shell>.top .sync[data-status="review"] i{background:#f59e0b;box-shadow:0 0 8px #f59e0b99}
+      .shell>.top .sync[data-status="error"]{background:rgba(239,68,68,.13);color:#fb8585}
+      .shell>.top .sync[data-status="error"] i{background:#ef4444;box-shadow:0 0 8px #ef444499}
+      .shell>.top .sync[data-status="signedout"]{background:var(--btn);color:var(--muted)}
+      .shell>.top .sq{display:grid;place-items:center;flex:none;width:35px;height:35px;padding:0;border-radius:9px;background:var(--btn,#241b45);border:1px solid var(--soft,#ffffff14);color:var(--text);transition:background .2s,transform .15s,border-color .2s}
+      .shell>.top .sq:hover,.shell>.top .sq[aria-expanded=true]{background:var(--hover,#32235f);border-color:var(--line)}
+      .shell>.top .sq:active{transform:scale(.93)}
+      .shell>.top .sq svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .shell>.top #dashboardThemeToggle{position:relative}
+      .shell>.top #dashboardThemeToggle .sun,.shell>.top #dashboardThemeToggle .moon{position:absolute;transition:transform .4s,opacity .3s}
+      .shell>.top #dashboardThemeToggle .sun{opacity:0;transform:rotate(-90deg) scale(.4)}
+      .shell[data-theme="light"]>.top #dashboardThemeToggle .sun{opacity:1;transform:none}
+      .shell[data-theme="light"]>.top #dashboardThemeToggle .moon{opacity:0;transform:rotate(-90deg) scale(.4)}
+      .shell>.top .me{display:flex;align-items:center;gap:6px;flex:none;padding:0;border:0;border-radius:20px;background:none;color:var(--text);cursor:pointer}
+      .shell>.top .av{display:grid;place-items:center;width:38px;height:38px;overflow:hidden;border-radius:50%;border:2px solid #a855f7;box-shadow:0 0 0 3px #a855f733,0 0 14px #a855f799;background:#2a1650;color:#fff}
+      .shell>.top .av img{width:100%;height:100%;object-fit:cover}
+      .shell>.top .me>svg{width:14px;height:14px;transition:transform .3s}
+      .shell>.top .me[aria-expanded=true]>svg{transform:rotate(180deg)}
+      .shell>.top .menu{position:absolute;z-index:320;top:70px;right:0;display:flex;flex-direction:column;width:686px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 110px);overflow:hidden;background:var(--panel,#160f2e);color:var(--text);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 50px #0007;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-8px) scale(.97);transform-origin:var(--ox,90%) 0;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1),visibility 0s .28s}
+      .shell>.top .menu.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .2s,transform .28s cubic-bezier(.2,.9,.3,1),visibility 0s}
+      .shell>.top .menu::before{content:"";position:absolute;top:-7px;left:var(--ax,90%);width:12px;height:12px;margin-left:-6px;background:var(--panel);border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
+      .shell>.top .menu-head{display:flex;align-items:center;gap:12px;flex:none;height:50px;margin:0 13px;padding:0 0 0 9px;border-bottom:1px solid var(--soft);font-size:14px;font-weight:600}
+      .shell>.top .menu-head>svg{width:23px;height:23px;color:var(--accent)}
+      .shell>.top .menu-close{display:grid;place-items:center;width:32px;height:32px;margin-left:auto;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:20px}
+      .shell>.top .menu-close:hover{background:var(--hover)}
+      .shell>.top .menu-body{display:grid;grid-template-columns:190fr 181fr 231fr;gap:25px;overflow:auto;overscroll-behavior:contain;padding:15px 12px 15px 21px;scrollbar-width:thin}
+      .shell>.top .menu h2{margin:0 0 7px 1px;color:var(--muted);font-size:9.5px;font-weight:600;letter-spacing:.13em}
+      .shell>.top .menu-group{margin-bottom:14px;overflow:hidden;border:1px solid var(--soft);border-radius:9px;background:var(--group)}
+      .shell>.top .menu-item{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:7px 11px;border:0;border-radius:0;background:transparent;color:var(--text);font-size:11px;font-weight:600;text-align:left;text-decoration:none;transition:background .18s,padding .18s}
+      .shell>.top .menu-item+.menu-item{border-top:1px solid var(--soft)}
+      .shell>.top .menu-item:hover{padding-left:15px;background:var(--hover)}
+      .shell>.top .menu-item .menu-icon{display:grid;place-items:center;flex:none;width:21px;height:21px;color:var(--accent)}
+      .shell>.top .menu-item .menu-icon svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .shell>.top .menu-item.danger{color:#ff7180}
+      .shell>.top .menu-item[hidden],.shell>.top .menu-section[hidden]{display:none!important}
+      .shell>.top .menu-section{min-width:0}
+      .shell>.top #acct{width:230px;right:0}
+      .shell>.top #acct .menu-body{display:block;padding:8px 12px 12px}
+      .shell>.top #acct .menu-head{gap:12px}
+      .shell>.top .menu-item.solo{margin-top:4px;border:0;border-radius:8px;min-height:38px}
+      .shell>.top .menu-item.cta{justify-content:center;background:linear-gradient(90deg,#7e22ce,#9333ea);color:#fff}
+      .shell>.top .menu-item.cta:hover{filter:brightness(1.15)}
+      .shell>.top .guest-only[hidden],.shell>.top .user-only[hidden]{display:none!important}
+      @keyframes ft-sync-pulse{50%{opacity:.45;transform:scale(.82)}}
+      @media(max-width:1199px){
+        .shell>.top{width:min(calc(100% - 32px),720px)}
+        .shell>.top .sync{width:32px;max-width:32px;padding:0;justify-content:center;background:transparent}
+        .shell>.top .sync span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+        .shell>.top .menu{width:300px}
+        .shell>.top .menu-body{display:block;padding:15px 12px}
+        .shell>.top .menu-section{margin-bottom:14px}
       }
-      @media(max-width:600px){
-        .shell .top{top:max(6px,env(safe-area-inset-top));gap:6px;margin-bottom:14px}
-        .shell .top .brand{min-height:56px;gap:8px;padding:0 9px;border-radius:13px}.shell .top .mark{width:34px;height:34px;flex-basis:34px;border-radius:10px}
-        .shell .top .brand-name{font-size:11px;letter-spacing:.08em}.shell .top .brand-sub{max-width:42vw;font-size:7px;letter-spacing:.07em}
-        .shell .top-right{min-height:56px;gap:5px;padding:0 6px;border-radius:13px}
-        .shell .top-right #storageIndicator{width:31px;min-width:31px;max-width:31px;min-height:34px}
-        .shell .top-right #storageIndicator i{width:8px;height:8px;flex-basis:8px}
-        .shell .top-right #dashboardThemeToggle,.shell .top-right #hamburger{width:35px;height:35px;min-width:35px;border-radius:10px}
-        .shell .top-right .avatar{width:35px;height:35px;flex-basis:35px}
-        .shell .top-right #moreMenu{top:calc(env(safe-area-inset-top) + 8px);right:8px;left:8px;width:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 16px);padding:13px;border-radius:16px}
-        .shell .top-right #moreMenu [role="menuitem"]{min-height:44px;font-size:12px}
+      @media(max-width:767px){
+        .shell>.top{width:calc(100% - 16px);top:max(8px,env(safe-area-inset-top));margin-bottom:14px}
+        .shell>.top .bar{gap:7px;padding:0 8px}
+        .shell>.top #hamburger{order:-1}
+        .shell>.top .logo{width:28px;height:28px}
+        .shell>.top .brand{margin-left:2px}
+        .shell>.top .brand-name{font-size:12px}
+        .shell>.top .brand-sub,.shell>.top .me>svg{display:none}
+        .shell>.top .av{width:34px;height:34px}
+        .shell>.top #moreMenu{right:auto;left:0;width:min(300px,100%)}
+        .shell>.top .menu-item{min-height:42px}
       }
-      @media(max-width:360px){
-        .shell .top .brand-sub{display:none}.shell .top .brand{gap:6px;padding:0 7px}.shell .top .brand-name{font-size:10px}
-        .shell .top-right{gap:4px;padding:0 5px}.shell .top-right #storageIndicator{width:27px;min-width:27px;max-width:27px}
-        .shell .top-right #dashboardThemeToggle,.shell .top-right #hamburger{width:32px;height:32px;min-width:32px}.shell .top-right .avatar{width:32px;height:32px;flex-basis:32px}
-      }
-      [data-theme="light"] .shell .top .brand,[data-theme="light"] .shell .top-right{background:rgba(250,248,255,.96);box-shadow:0 10px 28px rgba(52,35,92,.10),inset 0 1px rgba(255,255,255,.85)}
-      [data-theme="light"] .shell .top-right #storageIndicator[data-status="saved"]{background:#e4f8ed;color:#087a3d}
-      [data-theme="light"] .shell .top-right #storageIndicator[data-status="offline"],[data-theme="light"] .shell .top-right #storageIndicator[data-status="queued"],[data-theme="light"] .shell .top-right #storageIndicator[data-status="review"]{background:#fff4df;color:#a45c08}
-      [data-theme="light"] .shell .top-right #storageIndicator[data-status="error"]{background:#ffebeb;color:#b42332}
-      @media(prefers-reduced-motion:reduce){.shell .top *,.shell .top-right #moreMenu,.shell .top-right #moreMenu *{animation:none!important;transition:none!important}}
+      @media(max-width:359px){.shell>.top .bar{gap:4px;padding:0 5px}.shell>.top .logo,.shell>.top .sync{display:none}.shell>.top .brand-name{font-size:11px}.shell>.top .sq{width:32px;height:32px}.shell>.top .brand{margin-left:4px}}
+      @media(prefers-reduced-motion:reduce){.shell>.top *{transition-duration:0s!important;animation:none!important}}
+      [data-theme="light"] .shell>.top .bar{--bar:#eee8fc;--panel:#efeafb;--line:#a890dc66;--soft:#4c2a8a1c;--text:#160b33;--muted:#5d5080;--btn:#e7defb;--group:#f6f3fe;--hover:#e0d4fb;--active:#d5c2fa;--ok:#087a3d;--okbg:#cdefe0;--accent:#7c22e0}
     </style>
     <header class="top">
-      <div class="brand">
-        <div class="mark" id="brandMark"><img id="brandMarkImage" src="../../assets/images/app-icon.png" alt="Follow Track app icon"></div>
-        <div><div class="brand-name" id="brandName">FOLLOW TRACK</div><div class="brand-sub" id="brandSub">BACKEND, LLM AGENTS, EVALS AND A REAL PRODUCT</div></div>
-      </div>
-      <div class="top-right">
-        <button class="storage-indicator" id="storageIndicator" type="button" aria-live="polite" aria-label="Checking save status" title="Checking whether your latest changes are saved"><i aria-hidden="true"></i><span id="storageIndicatorText">Connecting…</span></button>
+      <nav class="bar" aria-label="Main">
+        <button class="logo" id="brandMark" type="button" aria-label="Follow Track home"><img id="brandMarkImage" src="../../assets/images/app-icon.png" alt=""></button>
+        <button class="brand" id="brandHomeButton" type="button" aria-label="Follow Track home"><span class="brand-name" id="brandName">FOLLOW TRACK</span><span class="brand-sub" id="brandSub">BACKEND, LLM AGENTS, EVALS AND A REAL PRODUCT</span></button>
+        <button class="sync" id="storageIndicator" type="button" aria-live="polite" aria-label="Checking save status" title="Checking whether your latest changes are saved"><i aria-hidden="true"></i><span id="storageIndicatorText">Connecting…</span></button>
         <input type="file" id="file" accept="application/json" hidden>
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
-        <div id="navbarLegacyActions" aria-hidden="true" style="display:none">
-          <button id="editTrack" type="button">Edit track</button>
-          <button id="export" type="button">Export</button>
-          <button id="import" type="button">Import</button>
-          <button id="reset" type="button">Reset progress</button>
-          <select id="trackSwitcher" title="Switch learning track" hidden></select>
-          <button id="duplicateTrack" type="button" hidden>Duplicate</button>
-          <button id="removeTrack" type="button" hidden>Remove Track</button>
-          <button id="signOut" type="button" hidden>Sign out</button>
-          <button id="authNavButton" type="button" hidden>Sign in</button>
+        <div id="navbarLegacyActions" aria-hidden="true" hidden>
+          <button id="editTrack" type="button">Edit track</button><button id="export" type="button">Export</button><button id="import" type="button">Import</button><button id="reset" type="button">Reset progress</button>
+          <select id="trackSwitcher" title="Switch learning track" hidden></select><button id="duplicateTrack" type="button" hidden>Duplicate</button><button id="removeTrack" type="button" hidden>Remove Track</button><button id="signOut" type="button" hidden>Sign out</button><button id="authNavButton" type="button" hidden>Sign in</button>
         </div>
-        <button class="theme-toggle" id="dashboardThemeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false" title="Switch colour theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Theme</span></button>
-        <div class="hamburger-wrap">
-          <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="moreMenu">☰</button>
-          <div class="more-menu" id="moreMenu" role="menu" aria-label="Application navigation" aria-hidden="true" hidden>
-            <div id="mobileMenuHeader"><span id="mobileMenuTitle">Navigation</span><button id="mobileMenuClose" type="button" aria-label="Close navigation menu">×</button></div>
-            <div class="more-menu-label" id="guestAccountLabel">Account</div>
-            <div class="more-menu-actions" id="guestAuthActions">
-              <button type="button" role="menuitem" data-more-action="signIn"><span class="more-icon">↪</span>Sign in</button>
-              <button type="button" role="menuitem" data-more-action="signUp"><span class="more-icon">＋</span>Create account</button>
-            </div>
-            <div class="more-menu-section" id="trackHomeMenuActions" hidden>
-              <div class="more-menu-label">Track library</div>
-              <div class="more-menu-actions">
-                <button type="button" role="menuitem" data-more-action="createQuest"><span class="more-icon">＋</span>Create a track</button>
-                <button type="button" role="menuitem" data-more-action="importQuest"><span class="more-icon">⇧</span>Add from file</button>
-                <button type="button" role="menuitem" data-more-action="returnToTrack" id="moreContinueTrack" hidden><span class="more-icon">▶</span>Continue current track</button>
-              </div>
-            </div>
-            <div class="more-menu-section" id="signedInQuestActions"><div class="more-menu-label">Your tracks</div><button type="button" role="menuitem" data-more-action="questLibrary"><span class="more-icon">▤</span>My tracks</button></div>
-            <div class="more-menu-section" id="signedInNavigation">
-              <div class="more-menu-label">Learning</div><div class="more-menu-nav">
-                <button type="button" role="menuitem" data-view="modules"><span class="more-icon">▦</span>Syllabus</button><button type="button" role="menuitem" data-view="coding"><span class="more-icon">⌘</span>Coding practice</button><button type="button" role="menuitem" data-view="machine"><span class="more-icon">◈</span>Practical builds</button><button type="button" role="menuitem" data-view="workspace"><span class="more-icon">□</span>Workspace</button><button type="button" role="menuitem" data-view="todo"><span class="more-icon">◷</span>In progress</button><button type="button" role="menuitem" data-view="completed"><span class="more-icon">✓</span>Completed</button><button type="button" role="menuitem" data-view="review"><span class="more-icon">↻</span>Revision queue</button>
-              </div>
-            </div>
-            <div class="more-menu-section" id="signedInAccountActions">
-              <div class="more-menu-label">Track tools and account</div><div class="more-menu-actions">
-                <button type="button" role="menuitem" data-more-action="editTrack" id="moreEditTrack"><span class="more-icon">✎</span>Edit track</button><button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Save track file</button><button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Add from file</button><button type="button" role="menuitem" data-more-action="reset" id="moreReset"><span class="more-icon">↺</span>Reset progress</button><button type="button" role="menuitem" data-more-action="profile" id="moreProfile"><span class="more-icon">●</span>Edit profile</button><button type="button" role="menuitem" data-more-action="duplicateTrack" id="moreDuplicateTrack" hidden><span class="more-icon">⧉</span>Duplicate track</button><button type="button" role="menuitem" data-more-action="removeTrack" id="moreRemoveTrack" hidden><span class="more-icon">×</span><span id="moreRemoveTrackLabel">Remove Track</span></button><button type="button" role="menuitem" data-more-action="signOut" id="moreSignOut" hidden><span class="more-icon">↪</span>Sign out</button>
-              </div>
-            </div>
+        <button class="sq" id="dashboardThemeToggle" type="button" aria-label="Switch theme" aria-pressed="false" title="Switch theme">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg>
+        </button>
+        <button class="sq" id="hamburger" type="button" aria-label="Navigation menu" aria-expanded="false" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <button class="me" id="profileAvatar" type="button" aria-label="Account menu" aria-expanded="false" aria-controls="acct" title="Account">
+          <span class="av" id="profileAvatarVisual">D</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="menu" id="moreMenu" role="dialog" aria-label="Navigation" aria-hidden="true">
+          <div class="menu-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span>Navigation</span><button class="menu-close" id="mobileMenuClose" type="button" aria-label="Close navigation">×</button></div>
+          <div class="menu-body">
+            <section class="menu-section" id="signedInQuestActions"><h2>YOUR TRACKS</h2><div class="menu-group"><button class="menu-item" type="button" data-more-action="questLibrary"><span class="menu-icon">▤</span>My tracks</button></div></section>
+            <section class="menu-section" id="signedInNavigation"><h2>LEARNING</h2><div class="menu-group">
+              <button class="menu-item" type="button" data-view="modules"><span class="menu-icon">▦</span>Syllabus</button>
+              <button class="menu-item" type="button" data-view="coding"><span class="menu-icon">⌘</span>Coding practice</button>
+              <button class="menu-item" type="button" data-view="machine"><span class="menu-icon">◈</span>Practical builds</button>
+              <button class="menu-item" type="button" data-view="workspace"><span class="menu-icon">□</span>Workspace</button>
+              <button class="menu-item" type="button" data-view="todo"><span class="menu-icon">◷</span>In progress</button>
+              <button class="menu-item" type="button" data-view="completed"><span class="menu-icon">✓</span>Completed</button>
+              <button class="menu-item" type="button" data-view="review"><span class="menu-icon">↻</span>Revision queue</button>
+            </div></section>
+            <section class="menu-section" id="signedInAccountActions"><h2>TRACK TOOLS AND ACCOUNT</h2><div class="menu-group">
+              <button class="menu-item" type="button" data-more-action="editTrack" id="moreEditTrack"><span class="menu-icon">✎</span>Edit track</button>
+              <button class="menu-item" type="button" data-more-action="export" id="moreExport"><span class="menu-icon">⇩</span>Save track file</button>
+              <button class="menu-item" type="button" data-more-action="import" id="moreImport"><span class="menu-icon">⇧</span>Add from file</button>
+              <button class="menu-item" type="button" data-more-action="reset" id="moreReset"><span class="menu-icon">↺</span>Reset progress</button>
+              <button class="menu-item" type="button" data-more-action="profile" id="moreProfile"><span class="menu-icon">●</span>Edit profile</button>
+              <button class="menu-item" type="button" data-more-action="removeTrack" id="moreRemoveTrack"><span class="menu-icon">×</span><span id="moreRemoveTrackLabel">Remove Track</span></button>
+              <button class="menu-item danger" type="button" data-more-action="signOut" id="moreSignOut"><span class="menu-icon">↪</span>Sign out</button>
+            </div></section>
+            <section class="menu-section" id="trackHomeMenuActions" hidden><h2>TRACK LIBRARY</h2><div class="menu-group">
+              <button class="menu-item" type="button" data-more-action="createQuest"><span class="menu-icon">＋</span>Create a track</button>
+              <button class="menu-item" type="button" data-more-action="importQuest"><span class="menu-icon">⇧</span>Add from file</button>
+              <button class="menu-item" type="button" data-more-action="returnToTrack" id="moreContinueTrack"><span class="menu-icon">▶</span>Continue current track</button>
+            </div></section>
+            <section class="menu-section" id="guestAuthActions" hidden><h2>ACCOUNT</h2><div class="menu-group">
+              <button class="menu-item" type="button" data-more-action="signIn"><span class="menu-icon">↪</span>Sign in</button>
+              <button class="menu-item" type="button" data-more-action="signUp"><span class="menu-icon">＋</span>Create account</button>
+            </div></section>
           </div>
         </div>
-        <div class="avatar avatar-editable" id="profileAvatar" role="button" aria-label="Edit profile" title="Edit profile" tabindex="0">D</div>
-      </div>
-    </header>
-    <section class="track-home-page" id="trackHomePage" aria-labelledby="trackHomeTitle" hidden>
+        <div class="menu" id="acct" role="dialog" aria-label="Account" aria-hidden="true">
+          <div class="menu-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg><span>Account</span><button class="menu-close" type="button" aria-label="Close account menu">×</button></div>
+          <div class="menu-body">
+            <div class="guest-only" id="guestAccountMenu"><button class="menu-item solo" type="button" data-more-action="signIn">Sign in</button><button class="menu-item solo cta" type="button" data-more-action="signUp">Create account</button></div>
+            <div class="user-only" id="signedInAccountMenu"><button class="menu-item solo" type="button" data-more-action="profile">Edit profile</button><button class="menu-item solo" type="button" data-more-action="questLibrary">My tracks</button><button class="menu-item solo danger" type="button" data-more-action="signOut">Sign out</button></div>
+          </div>
+        </div>
+      </nav>
+    </header>    <section class="track-home-page" id="trackHomePage" aria-labelledby="trackHomeTitle" hidden>
       <header class="track-home-hero">
         <div class="track-home-intro">
           <div class="kicker" id="trackHomeGreeting">YOUR LEARNING SPACE</div>
