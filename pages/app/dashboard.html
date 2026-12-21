@@ -10593,11 +10593,25 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       catch (error) { console.warn("Pending local workspace snapshot could not be read:", error); }
       if (!snapshot?.pack || !String(snapshot.trackId || "").startsWith("local-")) return null;
       if (!isCurrentAuthGeneration(userId, generation)) return null;
-      const { data: trackId, error: submitError } = await supabaseClient.rpc("submit_learningquest_v1", {
-        p_pack: snapshot.pack
-      });
-      if (submitError) throw submitError;
-      if (!trackId) throw new Error("The saved track was not returned by Supabase.");
+      let trackId = snapshot.cloudTrackId || null;
+      if (!trackId) {
+        const { data, error: submitError } = await supabaseClient.rpc("submit_learningquest_v1", {
+          p_pack: snapshot.pack
+        });
+        if (submitError) throw submitError;
+        trackId = data;
+        if (!trackId) throw new Error("The saved track was not returned by Supabase.");
+        snapshot.cloudTrackId = trackId;
+        snapshot.cloudSubmittedAt = new Date().toISOString();
+        // Persist the cloud ID before attempting progress sync so retries never resubmit blindly.
+        localStorage.setItem(key, JSON.stringify(snapshot));
+      }
+      if (!isCurrentAuthGeneration(userId, generation)) return null;
+      const { data: membership, error: membershipError } = await supabaseClient
+        .from("user_tracks").select("track_id").eq("user_id", userId).eq("track_id", trackId)
+        .is("archived_at", null).maybeSingle();
+      if (membershipError) throw membershipError;
+      if (!membership) return { trackId, awaitingTrackApproval: true };
       if (snapshot.progress && typeof snapshot.progress === "object") {
         const { error: progressError } = await supabaseClient.rpc("merge_guest_track_progress", {
           p_track: trackId,
@@ -10606,9 +10620,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         if (progressError) throw progressError;
       }
       if (!isCurrentAuthGeneration(userId, generation)) return null;
-      // Remove the local copy only after both track submission and progress merge succeed.
+      // Remove the local copy only after the approved track is assigned and progress is merged.
       localStorage.removeItem(key);
-      return trackId;
+      return { trackId, awaitingTrackApproval: false };
     }
     async function initializeAuthenticatedSession(session, { force = false } = {}) {
       const sessionUserId = session?.user?.id;
@@ -10719,9 +10733,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           let requestedTrackId = new URLSearchParams(window.location.search).get("track");
           try {
             const syncedTrackId = await syncPendingLocalWorkspace(sessionUserId, generation);
-            if (syncedTrackId) {
-              requestedTrackId = syncedTrackId;
+            if (syncedTrackId?.trackId && !syncedTrackId.awaitingTrackApproval) {
+              requestedTrackId = syncedTrackId.trackId;
               toast("Your saved track and progress have been synced.", 8000);
+            } else if (syncedTrackId?.awaitingTrackApproval) {
+              toast("Your account is active. Your saved track has been submitted for review; its local copy and progress are preserved until it is assigned.", 10000);
             }
           } catch (localSyncError) {
             console.error("Pending local workspace sync is not complete; the browser snapshot has been preserved:", localSyncError);
