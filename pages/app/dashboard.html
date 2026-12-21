@@ -6146,6 +6146,171 @@
         width: 100%
       }
     }
+
+    /* Responsive Track Details editor: consistent columns, fields and touch targets. */
+    .track-editor-modal,
+    .track-editor-modal * { box-sizing: border-box; }
+    .track-editor-modal { min-width: 0; max-width: min(1040px, calc(100vw - 32px)); }
+    .track-editor-head,
+    .track-editor-toolbar,
+    .track-editor-content,
+    .track-editor-footer { min-width: 0; }
+    .track-editor-content { scrollbar-gutter: stable; }
+    .editor-track-fields {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+      align-items: start;
+      gap: 16px;
+    }
+    .editor-track-fields label,
+    .editor-extra-card,
+    .editor-extra-section { min-width: 0; }
+    .editor-track-fields label {
+      display: grid;
+      gap: 7px;
+      line-height: 1.45;
+      font-size: 12px;
+    }
+    .editor-track-fields input,
+    .editor-module-title,
+    .editor-block-input {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .editor-module-head { min-width: 0; flex-wrap: wrap; }
+    .editor-module-title { flex: 1 1 220px; }
+    .editor-module-actions,
+    .editor-block-actions { gap: 6px; }
+    .editor-icon-btn {
+      width: 36px; height: 36px; min-width: 36px;
+      border-radius: 9px; font-size: 15px;
+    }
+    .editor-module-body { min-width: 0; padding: 16px; }
+    .editor-block-row { min-width: 0; gap: 9px; padding: 8px; }
+    .editor-block-input { flex: 1 1 auto; }
+    .editor-add-block { min-height: 40px; padding: 9px 12px; font-size: 12px; }
+    .editor-extra-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    .editor-extra-card input,
+    .editor-extra-card textarea,
+    .editor-extra-card select,
+    .editor-extra-section input,
+    .editor-extra-section textarea,
+    .editor-extra-section select {
+      max-width: 100%; min-width: 0; box-sizing: border-box;
+    }
+    .track-editor-footer { flex-wrap: wrap; }
+    .track-editor-footer>div:last-child { flex-wrap: wrap; }
+    .track-editor-footer button {
+      min-height: 44px; border-radius: 10px;
+      font-size: 13px; white-space: nowrap;
+    }
+    .track-editor-modal :is(input, textarea, select, button, summary):focus-visible {
+      outline: 2px solid #a99aff;
+      outline-offset: 2px;
+    }
+    @media (max-width: 900px) {
+      .track-editor-modal { width: min(100%, 760px); }
+      .track-editor-content { padding: 18px 20px; }
+      .track-editor-head { padding: 19px 20px 15px; }
+      .track-editor-toolbar { padding: 11px 20px; }
+      .track-editor-footer { padding: 13px 20px; }
+    }
+    @media (max-width: 650px) {
+      .track-editor-overlay {
+        padding: 0;
+        align-items: stretch;
+        overflow: hidden;
+      }
+      .track-editor-modal {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        min-height: 0;
+        border-radius: 0;
+        border-left: 0; border-right: 0;
+      }
+      .track-editor-head {
+        gap: 12px;
+        padding: max(14px, env(safe-area-inset-top)) 16px 13px;
+      }
+      .track-editor-head h2 { font-size: 19px; }
+      .track-editor-head p { font-size: 12px; }
+      .track-editor-toolbar {
+        align-items: flex-start;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 10px 16px;
+      }
+      .track-editor-toolbar>div { min-width: 0; flex-wrap: wrap; gap: 7px; }
+      .track-editor-content {
+        min-height: 0;
+        padding: 14px 14px 22px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .editor-track-fields,
+      .editor-extra-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .editor-track-fields { margin-bottom: 15px; }
+      .editor-track-fields input,
+      .editor-module-title,
+      .editor-block-input { min-height: 46px; font-size: 16px; }
+      .editor-module { border-radius: 12px; }
+      .editor-module-head { gap: 7px; padding: 10px; }
+      .editor-module-number { font-size: 10px; }
+      .editor-module-title { flex-basis: calc(100% - 100px); }
+      .editor-module-actions { margin-left: auto; }
+      .editor-icon-btn { width: 40px; height: 40px; min-width: 40px; }
+      .editor-module-body { padding: 12px; }
+      .editor-block-row { align-items: stretch; flex-wrap: wrap; }
+      .editor-block-row .editor-grip { align-self: center; }
+      .editor-block-input { flex: 1 1 calc(100% - 60px); }
+      .editor-block-actions { margin-left: auto; }
+      .editor-extra-card,
+      .editor-extra-section { padding: 13px; }
+      .track-editor-footer {
+        flex: 0 0 auto;
+        padding: 11px 14px max(12px, env(safe-area-inset-bottom));
+        gap: 10px;
+        background: #14141e;
+      }
+      .track-editor-footer>div:first-child { gap: 3px; }
+      .track-editor-footer span { max-width: none; }
+      .track-editor-footer>div:last-child {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+      }
+      .track-editor-footer>div:last-child button {
+        width: 100%; min-width: 0; min-height: 46px;
+        padding: 10px 8px; white-space: normal;
+      }
+    }
+    @media (max-width: 380px) {
+      .track-editor-content { padding-right: 10px; padding-left: 10px; }
+      .editor-module-head { gap: 5px; }
+      .editor-module-title { flex-basis: 100%; order: 3; }
+      .editor-module-actions { margin-left: auto; }
+      .track-editor-footer>div:last-child { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .track-editor-modal *, .track-editor-modal *::before, .track-editor-modal *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
   </style>
 
 
