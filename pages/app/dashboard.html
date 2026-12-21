@@ -8299,36 +8299,111 @@ input,select,textarea{min-width:0}
     }
   </style>
   <div class="shell no-active-track auth-required">
+    <style id="follow-track-integrated-navbar">
+      .shell .top{position:sticky;top:max(10px,env(safe-area-inset-top));z-index:300;display:flex;align-items:center;gap:12px;width:100%;min-width:0;margin:0 auto 22px;padding:0;border:0;background:transparent;box-shadow:none}
+      .shell .top .brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1 1 auto;margin:0;padding:0 18px;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--surface,rgba(15,18,31,.94));box-shadow:0 12px 34px rgba(0,0,0,.20),inset 0 0 22px rgba(124,58,237,.07)}
+      .shell .top .mark{width:42px;height:42px;flex:0 0 42px;border-radius:12px;overflow:hidden;box-shadow:0 0 14px rgba(168,85,247,.35)}
+      .shell .top .mark img{width:100%;height:100%;object-fit:cover}
+      .shell .top .brand-name{font-size:14px;font-weight:850;letter-spacing:.11em;line-height:1.2}
+      .shell .top .brand-sub{margin-top:4px;font-size:9px;letter-spacing:.11em;line-height:1.25;opacity:.72}
+      .shell .top-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex:0 0 auto;min-width:0;padding:0 10px;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--surface,rgba(15,18,31,.94));box-shadow:0 12px 34px rgba(0,0,0,.20)}
+      .shell .top-right #storageIndicator{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:42px;max-width:245px;min-height:38px;padding:0 13px;border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:11px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--text);font-size:11px;font-weight:750;white-space:nowrap;cursor:pointer}
+      .shell .top-right #storageIndicator i{position:relative;display:block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#35d98b;box-shadow:0 0 0 4px rgba(53,217,139,.12),0 0 12px rgba(53,217,139,.7)}
+      .shell .top-right #storageIndicator[data-status="saved"]{background:rgba(16,185,129,.13);color:#35d98b;border-color:rgba(53,217,139,.20)}
+      .shell .top-right #storageIndicator[data-status="saving"],.shell .top-right #storageIndicator[data-status="loading"],.shell .top-right #storageIndicator[data-status="connecting"]{background:rgba(99,102,241,.12);color:#b7a7ff;border-color:rgba(167,139,250,.22)}
+      .shell .top-right #storageIndicator[data-status="saving"] i,.shell .top-right #storageIndicator[data-status="loading"] i,.shell .top-right #storageIndicator[data-status="connecting"] i{background:#a78bfa;box-shadow:0 0 0 4px rgba(167,139,250,.12),0 0 12px rgba(167,139,250,.7);animation:ftNavPulse 1.3s ease-in-out infinite}
+      .shell .top-right #storageIndicator[data-status="queued"],.shell .top-right #storageIndicator[data-status="offline"],.shell .top-right #storageIndicator[data-status="review"]{background:rgba(245,158,11,.12);color:#fbbf65;border-color:rgba(245,158,11,.25)}
+      .shell .top-right #storageIndicator[data-status="queued"] i,.shell .top-right #storageIndicator[data-status="offline"] i,.shell .top-right #storageIndicator[data-status="review"] i{background:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.12),0 0 10px rgba(245,158,11,.55)}
+      .shell .top-right #storageIndicator[data-status="error"]{background:rgba(239,68,68,.12);color:#fb8585;border-color:rgba(239,68,68,.25)}
+      .shell .top-right #storageIndicator[data-status="error"] i{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.12),0 0 10px rgba(239,68,68,.55)}
+      .shell .top-right #storageIndicator[data-status="signedout"]{background:rgba(148,163,184,.10);color:var(--muted);border-color:var(--line)}
+      .shell .top-right #storageIndicator[data-status="signedout"] i{background:#94a3b8;box-shadow:0 0 0 4px rgba(148,163,184,.12)}
+      @keyframes ftNavPulse{50%{opacity:.45;transform:scale(.82)}}
+      .shell .top-right #dashboardThemeToggle,.shell .top-right #hamburger{display:grid;place-items:center;position:relative;width:42px;height:42px;min-width:42px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--text);font-size:0;box-shadow:inset 0 1px rgba(255,255,255,.04);transition:background .2s,border-color .2s,transform .2s}
+      .shell .top-right #dashboardThemeToggle:hover,.shell .top-right #hamburger:hover,.shell .top-right #hamburger[aria-expanded="true"]{border-color:#a78bfa;background:rgba(139,92,246,.15);box-shadow:0 0 0 3px rgba(139,92,246,.10)}
+      .shell .top-right #dashboardThemeToggle .theme-toggle-icon{font-size:20px;line-height:1}
+      .shell .top-right #dashboardThemeToggle .theme-toggle-label{display:none}
+      .shell .top-right #hamburger{font-size:0}
+      .shell .top-right #hamburger::before{content:"";width:18px;height:12px;border-top:2px solid currentColor;border-bottom:2px solid currentColor}
+      .shell .top-right #hamburger::after{content:"";position:absolute;width:18px;height:2px;background:currentColor}
+      .shell .top-right #hamburger[aria-expanded="true"]::before{height:2px;border:0;transform:rotate(45deg)}
+      .shell .top-right #hamburger[aria-expanded="true"]::after{transform:rotate(-45deg)}
+      .shell .top-right .avatar{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0 1px;border:2px solid #a855f7;border-radius:50%;box-shadow:0 0 0 3px rgba(168,85,247,.12),0 0 16px rgba(168,85,247,.55);overflow:hidden;cursor:pointer}
+      .shell .top-right .avatar img{width:100%;height:100%;object-fit:cover}
+      .shell .top-right .hamburger-wrap{position:static;z-index:320}
+      .shell .top-right #moreMenu{position:fixed;z-index:500;top:calc(env(safe-area-inset-top) + var(--nav-menu-top,92px));right:max(18px,env(safe-area-inset-right));left:auto;width:min(780px,calc(100vw - 36px));max-height:calc(100dvh - env(safe-area-inset-top) - var(--nav-menu-top,92px) - 18px);overflow:auto;padding:14px 16px 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface,rgba(16,20,34,.985));color:var(--text);box-shadow:0 24px 70px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.04);backdrop-filter:blur(22px);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-9px) scale(.985);transform-origin:top right;transition:opacity .2s,transform .24s,visibility .2s}
+      .shell .top-right #moreMenu.is-open{opacity:1;visibility:visible;pointer-events:auto;transform:none}
+      .shell .top-right #moreMenu[hidden]{display:none!important}
+      .shell .top-right #mobileMenuHeader{display:flex;align-items:center;gap:10px;min-height:42px;padding:0 4px 10px;border-bottom:1px solid var(--line);font-size:13px;font-weight:800;letter-spacing:.03em}
+      .shell .top-right #mobileMenuHeader::before{content:"";width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#c084fc,#6d28d9);box-shadow:0 0 12px rgba(168,85,247,.35)}
+      .shell .top-right #mobileMenuClose{display:grid;place-items:center;width:32px;height:32px;margin-left:auto;border:1px solid var(--line);border-radius:9px;background:var(--surface-2,rgba(255,255,255,.05));color:var(--text);font-size:20px}
+      .shell .top-right #moreMenu .more-menu-section{min-width:0;margin:12px 0 0;padding:11px 0 0;border-top:1px solid var(--line)}
+      .shell .top-right #moreMenu .more-menu-label{display:block;margin:0 0 7px;padding:0 4px;color:var(--muted);font-size:9px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+      .shell .top-right #moreMenu #guestAuthActions,.shell .top-right #moreMenu .more-menu-actions,.shell .top-right #moreMenu .more-menu-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+      .shell .top-right #moreMenu #trackHomeMenuActions .more-menu-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+      .shell .top-right #moreMenu #signedInQuestActions{grid-column:1}
+      .shell .top-right #moreMenu #signedInNavigation{grid-column:2}
+      .shell .top-right #moreMenu #signedInAccountActions{grid-column:3}
+      .shell .top-right #moreMenu #trackHomeMenuActions{grid-column:1/-1}
+      .shell .top-right #moreMenu #signedInAccountActions .more-menu-actions{grid-template-columns:1fr}
+      .shell .top-right #moreMenu [role="menuitem"]{display:flex;align-items:center;gap:10px;min-width:0;min-height:40px;padding:8px 10px;border:1px solid transparent;border-radius:9px;background:var(--surface-2,rgba(255,255,255,.035));color:var(--text);font-size:11px;font-weight:700;text-align:left}
+      .shell .top-right #moreMenu [role="menuitem"]:hover{border-color:var(--line);background:rgba(139,92,246,.13)}
+      .shell .top-right #moreMenu .more-icon{display:inline-grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:8px;background:rgba(139,92,246,.13);color:#bda9ff;font-size:14px}
+      .shell .top-right #moreMenu #signedInAccountActions [data-more-action="removeTrack"],.shell .top-right #moreMenu #signedInAccountActions [data-more-action="reset"]{color:#f1a4a4}
+      .shell .top-right #moreMenu #moreSignOut{border-top:1px solid var(--line);margin-top:5px;padding-top:8px;color:#f18c98}
+      .shell .top-right #moreMenu.no-active-track #signedInNavigation{display:none}
+      .shell.track-home-active .top-right #moreMenu #trackHomeMenuActions{display:block}
+      .shell.track-home-active .top-right #moreMenu #signedInNavigation,.shell.track-home-active .top-right #moreMenu #signedInQuestActions{display:none!important}
+      .shell.track-home-active .top-right #moreMenu #signedInAccountActions .more-menu-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .shell.guest-mode .top-right #moreMenu #signedInAccountActions,.shell.guest-mode .top-right #moreMenu #signedInQuestActions{display:none}
+      .shell.guest-mode .top-right #moreMenu #guestAuthActions{display:grid}
+      .shell.guest-mode .top-right #moreMenu #signedInNavigation{display:grid}
+      @media(max-width:1100px){
+        .shell .top{gap:8px}.shell .top .brand{padding:0 12px;min-height:62px}.shell .top-right{gap:7px;min-height:62px;padding:0 8px}
+        .shell .top-right #storageIndicator{width:38px;min-width:38px;max-width:38px;padding:0;gap:0}
+        .shell .top-right #storageIndicator span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+        .shell .top-right #moreMenu{width:min(430px,calc(100vw - 28px))}
+        .shell .top-right #moreMenu #trackHomeMenuActions .more-menu-actions{grid-template-columns:1fr}
+        .shell .top-right #moreMenu #signedInQuestActions,.shell .top-right #moreMenu #signedInNavigation,.shell .top-right #moreMenu #signedInAccountActions{grid-column:1}
+        .shell .top-right #moreMenu #signedInAccountActions .more-menu-actions,.shell .top-right #moreMenu #signedInNavigation .more-menu-nav{grid-template-columns:1fr}
+      }
+      @media(max-width:600px){
+        .shell .top{top:max(6px,env(safe-area-inset-top));gap:6px;margin-bottom:14px}
+        .shell .top .brand{min-height:56px;gap:8px;padding:0 9px;border-radius:13px}.shell .top .mark{width:34px;height:34px;flex-basis:34px;border-radius:10px}
+        .shell .top .brand-name{font-size:11px;letter-spacing:.08em}.shell .top .brand-sub{max-width:42vw;font-size:7px;letter-spacing:.07em}
+        .shell .top-right{min-height:56px;gap:5px;padding:0 6px;border-radius:13px}
+        .shell .top-right #storageIndicator{width:31px;min-width:31px;max-width:31px;min-height:34px}
+        .shell .top-right #storageIndicator i{width:8px;height:8px;flex-basis:8px}
+        .shell .top-right #dashboardThemeToggle,.shell .top-right #hamburger{width:35px;height:35px;min-width:35px;border-radius:10px}
+        .shell .top-right .avatar{width:35px;height:35px;flex-basis:35px}
+        .shell .top-right #moreMenu{top:calc(env(safe-area-inset-top) + 8px);right:8px;left:8px;width:auto;max-height:calc(100dvh - env(safe-area-inset-top) - 16px);padding:13px;border-radius:16px}
+        .shell .top-right #moreMenu [role="menuitem"]{min-height:44px;font-size:12px}
+      }
+      @media(max-width:360px){
+        .shell .top .brand-sub{display:none}.shell .top .brand{gap:6px;padding:0 7px}.shell .top .brand-name{font-size:10px}
+        .shell .top-right{gap:4px;padding:0 5px}.shell .top-right #storageIndicator{width:27px;min-width:27px;max-width:27px}
+        .shell .top-right #dashboardThemeToggle,.shell .top-right #hamburger{width:32px;height:32px;min-width:32px}.shell .top-right .avatar{width:32px;height:32px;flex-basis:32px}
+      }
+      [data-theme="light"] .shell .top .brand,[data-theme="light"] .shell .top-right{background:rgba(250,248,255,.96);box-shadow:0 10px 28px rgba(52,35,92,.10),inset 0 1px rgba(255,255,255,.85)}
+      [data-theme="light"] .shell .top-right #storageIndicator[data-status="saved"]{background:#e4f8ed;color:#087a3d}
+      [data-theme="light"] .shell .top-right #storageIndicator[data-status="offline"],[data-theme="light"] .shell .top-right #storageIndicator[data-status="queued"],[data-theme="light"] .shell .top-right #storageIndicator[data-status="review"]{background:#fff4df;color:#a45c08}
+      [data-theme="light"] .shell .top-right #storageIndicator[data-status="error"]{background:#ffebeb;color:#b42332}
+      @media(prefers-reduced-motion:reduce){.shell .top *,.shell .top-right #moreMenu,.shell .top-right #moreMenu *{animation:none!important;transition:none!important}}
+    </style>
     <header class="top">
       <div class="brand">
         <div class="mark" id="brandMark"><img id="brandMarkImage" src="../../assets/images/app-icon.png" alt="Follow Track app icon"></div>
-        <div>
-          <div class="brand-name" id="brandName">FOLLOW TRACK</div>
-          <div class="brand-sub" id="brandSub">YOUR PERSONAL LEARNING SPACE</div>
-        </div>
+        <div><div class="brand-name" id="brandName">FOLLOW TRACK</div><div class="brand-sub" id="brandSub">BACKEND, LLM AGENTS, EVALS AND A REAL PRODUCT</div></div>
       </div>
-      <div class="top-right"><button class="storage-indicator" id="storageIndicator" type="button" aria-live="polite" aria-label="Checking save status" title="Checking whether your latest changes are saved"><i aria-hidden="true"></i><span id="storageIndicatorText">Connecting…</span></button><button class="btn subtle" id="editTrack"
-          title="Edit modules, topics and learning tasks">Edit track</button><button class="btn subtle" id="export"
-          title="Export a reusable track content file or a personal progress backup">Export</button><button
-          class="btn subtle" id="import"
-          title="Import a reusable track content file or a personal progress backup">Import</button><input type="file"
-          id="file" accept="application/json" hidden><button class="btn subtle" id="reset"
-          title="Clear learning progress without deleting your active track">Reset progress</button>
-        <select class="btn subtle" id="trackSwitcher" title="Switch learning track" hidden></select>
-        <button class="btn subtle" id="duplicateTrack" type="button" title="Duplicate active track" hidden>Duplicate</button>
-        <button class="btn subtle" id="removeTrack" type="button" title="Remove active track from your library" hidden>Remove Track</button>
+      <div class="top-right">
+        <button class="storage-indicator" id="storageIndicator" type="button" aria-live="polite" aria-label="Checking save status" title="Checking whether your latest changes are saved"><i aria-hidden="true"></i><span id="storageIndicatorText">Connecting…</span></button>
+        <input type="file" id="file" accept="application/json" hidden>
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
-        <button class="btn subtle" id="signOut" type="button" hidden>Sign out</button>
-        <button class="btn primary auth-nav-button" id="authNavButton" type="button" hidden>Sign in</button>
-                <button class="theme-toggle" id="dashboardThemeToggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Switch colour theme"><span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">Light mode</span></button>
-        <div class="avatar avatar-editable" id="profileAvatar" role="button" aria-label="Edit profile" title="Edit profile" tabindex="0">D</div>
+        <button class="theme-toggle" id="dashboardThemeToggle" type="button" aria-label="Switch colour theme" aria-pressed="false" title="Switch colour theme"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Theme</span></button>
         <div class="hamburger-wrap">
           <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="moreMenu">☰</button>
-          <div class="more-menu" id="moreMenu" role="menu" aria-label="Application navigation" hidden>
-            <div id="mobileMenuHeader">
-              <span id="mobileMenuTitle">Navigation</span>
-              <button id="mobileMenuClose" type="button" aria-label="Close navigation menu">×</button>
-            </div>
+          <div class="more-menu" id="moreMenu" role="menu" aria-label="Application navigation" aria-hidden="true" hidden>
+            <div id="mobileMenuHeader"><span id="mobileMenuTitle">Navigation</span><button id="mobileMenuClose" type="button" aria-label="Close navigation menu">×</button></div>
             <div class="more-menu-label" id="guestAccountLabel">Account</div>
             <div class="more-menu-actions" id="guestAuthActions">
               <button type="button" role="menuitem" data-more-action="signIn"><span class="more-icon">↪</span>Sign in</button>
@@ -8342,37 +8417,20 @@ input,select,textarea{min-width:0}
                 <button type="button" role="menuitem" data-more-action="returnToTrack" id="moreContinueTrack" hidden><span class="more-icon">▶</span>Continue current track</button>
               </div>
             </div>
-            <div class="more-menu-section" id="signedInQuestActions">
-              <div class="more-menu-label">Your tracks</div>
-              <button type="button" role="menuitem" data-more-action="questLibrary"><span class="more-icon">▤</span>My tracks</button>
-            </div>
+            <div class="more-menu-section" id="signedInQuestActions"><div class="more-menu-label">Your tracks</div><button type="button" role="menuitem" data-more-action="questLibrary"><span class="more-icon">▤</span>My tracks</button></div>
             <div class="more-menu-section" id="signedInNavigation">
-              <div class="more-menu-label">Learning</div>
-              <div class="more-menu-nav">
-              <button type="button" role="menuitem" data-view="modules"><span class="more-icon">▦</span>Syllabus</button>
-              <button type="button" role="menuitem" data-view="coding"><span class="more-icon">⌘</span>Coding practice</button>
-              <button type="button" role="menuitem" data-view="machine"><span class="more-icon">◈</span>Practical builds</button>
-              <button type="button" role="menuitem" data-view="workspace"><span class="more-icon">□</span>Workspace</button>
-              <button type="button" role="menuitem" data-view="todo"><span class="more-icon">◷</span>In progress</button>
-              <button type="button" role="menuitem" data-view="completed"><span class="more-icon">✓</span>Completed</button>
-              <button type="button" role="menuitem" data-view="review"><span class="more-icon">↻</span>Revision queue</button>
+              <div class="more-menu-label">Learning</div><div class="more-menu-nav">
+                <button type="button" role="menuitem" data-view="modules"><span class="more-icon">▦</span>Syllabus</button><button type="button" role="menuitem" data-view="coding"><span class="more-icon">⌘</span>Coding practice</button><button type="button" role="menuitem" data-view="machine"><span class="more-icon">◈</span>Practical builds</button><button type="button" role="menuitem" data-view="workspace"><span class="more-icon">□</span>Workspace</button><button type="button" role="menuitem" data-view="todo"><span class="more-icon">◷</span>In progress</button><button type="button" role="menuitem" data-view="completed"><span class="more-icon">✓</span>Completed</button><button type="button" role="menuitem" data-view="review"><span class="more-icon">↻</span>Revision queue</button>
               </div>
             </div>
             <div class="more-menu-section" id="signedInAccountActions">
-              <div class="more-menu-label">Track tools and account</div>
-              <div class="more-menu-actions">
-              <button type="button" role="menuitem" data-more-action="editTrack" id="moreEditTrack"><span class="more-icon">✎</span>Edit track</button>
-              <button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Save track file</button>
-              <button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Add from file</button>
-              <button type="button" role="menuitem" data-more-action="reset" id="moreReset"><span class="more-icon">↺</span>Reset progress</button>
-              <button type="button" role="menuitem" data-more-action="profile" id="moreProfile"><span class="more-icon">●</span>Edit profile</button>
-              <button type="button" role="menuitem" data-more-action="duplicateTrack" id="moreDuplicateTrack" hidden><span class="more-icon">⧉</span>Duplicate track</button>
-              <button type="button" role="menuitem" data-more-action="removeTrack" id="moreRemoveTrack" hidden><span class="more-icon">×</span><span id="moreRemoveTrackLabel">Remove Track</span></button>
-              <button type="button" role="menuitem" data-more-action="signOut" id="moreSignOut" hidden><span class="more-icon">↪</span>Sign out</button>
+              <div class="more-menu-label">Track tools and account</div><div class="more-menu-actions">
+                <button type="button" role="menuitem" data-more-action="editTrack" id="moreEditTrack"><span class="more-icon">✎</span>Edit track</button><button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Save track file</button><button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Add from file</button><button type="button" role="menuitem" data-more-action="reset" id="moreReset"><span class="more-icon">↺</span>Reset progress</button><button type="button" role="menuitem" data-more-action="profile" id="moreProfile"><span class="more-icon">●</span>Edit profile</button><button type="button" role="menuitem" data-more-action="duplicateTrack" id="moreDuplicateTrack" hidden><span class="more-icon">⧉</span>Duplicate track</button><button type="button" role="menuitem" data-more-action="removeTrack" id="moreRemoveTrack" hidden><span class="more-icon">×</span><span id="moreRemoveTrackLabel">Remove Track</span></button><button type="button" role="menuitem" data-more-action="signOut" id="moreSignOut" hidden><span class="more-icon">↪</span>Sign out</button>
               </div>
             </div>
           </div>
         </div>
+        <div class="avatar avatar-editable" id="profileAvatar" role="button" aria-label="Edit profile" title="Edit profile" tabindex="0">D</div>
       </div>
     </header>
     <section class="track-home-page" id="trackHomePage" aria-labelledby="trackHomeTitle" hidden>
