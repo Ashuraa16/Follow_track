@@ -61,3 +61,11 @@
 @media(prefers-reduced-motion:reduce) {
   #ft-track-journey li {transition:none}
 }
+.ft-track-added-note {
+  position:fixed;left:50%;bottom:24px;z-index:500;transform:translateX(-50%);
+  width:min(560px,calc(100vw - 28px));padding:13px 16px;
+  border:1px solid rgba(115,216,178,.32);border-radius:12px;
+  background:#14251f;color:#dff8ec;box-shadow:0 12px 36px rgba(0,0,0,.35);
+  font-size:13px;line-height:1.5;text-align:center
+}
+#builderOverlay .track-flow-steps[hidden] {display:none!important}
