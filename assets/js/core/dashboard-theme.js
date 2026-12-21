@@ -5,6 +5,7 @@
   const button = () => document.getElementById("dashboardThemeToggle");
   const valid = value => value === "light" || value === "dark";
   let preference = null;
+  let transitionTimer = 0;
 
   try {
     const saved = localStorage.getItem(KEY);
@@ -15,7 +16,7 @@
     root.dataset.ftTheme = theme;
     root.style.colorScheme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = theme === "light" ? "#f4f6fb" : "#080b13";
+    if (meta) meta.content = theme === "light" ? "#f5f7fc" : "#080b13";
     const control = button();
     if (!control) return;
     control.dataset.theme = theme;
@@ -23,20 +24,30 @@
     control.setAttribute("aria-pressed", String(theme === "light"));
     control.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
     control.innerHTML = theme === "dark"
-      ? '<span class="theme-toggle-icon" aria-hidden="true">☀</span><span class="theme-toggle-label">Light mode</span>'
-      : '<span class="theme-toggle-icon" aria-hidden="true">☾</span><span class="theme-toggle-label">Dark mode</span>';
+      ? '<span class="theme-toggle-icon" aria-hidden="true">☀</span>'
+      : '<span class="theme-toggle-icon" aria-hidden="true">☾</span>';
   }
 
-  // Preserve Follow Track's established dark appearance unless the user has already chosen a theme.
+  // Keep the established dark default; persist explicit user choices across the library and workspace.
   render(preference || "dark");
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function bindToggle() {
     const control = button();
-    if (!control) return;
+    if (!control || control.dataset.themeBound === "true") return;
+    control.dataset.themeBound = "true";
     control.addEventListener("click", () => {
       preference = root.dataset.ftTheme === "dark" ? "light" : "dark";
+      root.dataset.ftThemeSwitching = "true";
       try { localStorage.setItem(KEY, preference); } catch (_) {}
       render(preference);
+      window.clearTimeout(transitionTimer);
+      transitionTimer = window.setTimeout(() => { delete root.dataset.ftThemeSwitching; }, 260);
     });
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindToggle, { once:true });
+  } else {
+    bindToggle();
+  }
 })();
