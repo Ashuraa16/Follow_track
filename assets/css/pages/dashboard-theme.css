@@ -468,3 +468,31 @@
   :root[data-ft-theme-switching="true"] *::before,
   :root[data-ft-theme-switching="true"] *::after { transition:none !important; animation:none !important; }
 }
+
+
+/* Menu is a real popover surface, not a dark-mode accent card. */
+:root[data-ft-theme="light"] .shell .more-menu {
+  color:#26334a !important;
+  background:rgba(255,255,255,.985) !important;
+  border:1px solid #dce3ee !important;
+  box-shadow:0 18px 48px rgba(24,36,59,.16) !important;
+  backdrop-filter:blur(18px);
+}
+:root[data-ft-theme="light"] .shell .more-menu .more-menu-section + .more-menu-section,
+:root[data-ft-theme="light"] .shell .more-menu .more-menu-actions {
+  border-color:#e4e8f0 !important;
+}
+:root[data-ft-theme="light"] .shell .more-menu .more-menu-label {
+  color:#788398 !important; font-size:10px; letter-spacing:.08em;
+}
+:root[data-ft-theme="light"] .shell .more-menu button {
+  color:#344158 !important; background:transparent !important;
+}
+:root[data-ft-theme="light"] .shell .more-menu button:hover,
+:root[data-ft-theme="light"] .shell .more-menu button:focus-visible {
+  color:#4e3ca8 !important; background:#f1efff !important;
+}
+:root[data-ft-theme="light"] .shell .more-menu button[aria-current="page"],
+:root[data-ft-theme="light"] .shell .more-menu button.active {
+  color:#4e3ca8 !important; background:#efecff !important;
+}
