@@ -4,7 +4,7 @@
   const root = document.documentElement;
   const button = () => document.getElementById("dashboardThemeToggle");
   const valid = value => value === "light" || value === "dark";
-  let preference = null;
+  let preference = null;\n  let transitionTimer = 0;
 
   try {
     const saved = localStorage.getItem(KEY);
