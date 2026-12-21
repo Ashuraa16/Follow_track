@@ -339,3 +339,251 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Product UX pass: calm hierarchy, fewer decisions, stronger action clarity. */
+#builderOverlay {
+  background:
+    radial-gradient(ellipse at 50% -12%, rgba(119,103,220,.15), transparent 48%),
+    #090d17 !important;
+}
+#builderOverlay .builder-head {
+  padding: 18px clamp(20px,5vw,72px) 15px !important;
+  background: rgba(10,15,26,.94) !important;
+}
+#builderOverlay .builder-head > div { max-width: 900px; }
+#builderOverlay .builder-eyebrow { font-size: 10px; letter-spacing: 1.35px; }
+#builderOverlay .builder-head h2 {
+  margin: 4px 0 2px;
+  font-size: clamp(22px,2.2vw,28px);
+  letter-spacing: -.75px;
+}
+#builderOverlay .builder-head p { font-size: 13px; line-height: 1.5; }
+#builderOverlay .builder-close {
+  width: 40px; height: 40px; border-radius: 12px;
+}
+#builderOverlay .builder-tabs {
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px !important;
+  background: rgba(10,15,26,.82);
+}
+#builderOverlay .builder-tab {
+  flex: 0 1 190px;
+  min-height: 42px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+}
+#builderOverlay .builder-tab.active {
+  background: rgba(132,115,238,.18);
+  border-color: rgba(169,154,255,.55);
+}
+#builderOverlay .builder-body {
+  padding: clamp(26px,4vh,44px) 22px 56px !important;
+}
+#builderOverlay .track-create-panel,
+#builderOverlay #builderImport {
+  width: min(100%, 760px);
+}
+#builderOverlay .track-create-panel { gap: 19px; }
+#builderOverlay .track-create-heading { max-width: 650px; }
+#builderOverlay .track-create-kicker {
+  font-size: 10px; letter-spacing: 1.25px;
+}
+#builderOverlay .track-create-heading h3 {
+  margin: 8px 0 7px;
+  font-size: clamp(27px,3.1vw,38px);
+  letter-spacing: -1.2px;
+}
+#builderOverlay .track-create-heading p {
+  max-width: 570px; font-size: 14px; line-height: 1.6;
+}
+#builderOverlay .track-flow-steps {
+  display: flex;
+  gap: 9px;
+  max-width: 590px;
+}
+#builderOverlay .track-flow-steps li {
+  flex: 1 1 0;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  opacity: .58;
+}
+#builderOverlay .track-flow-steps li>span {
+  width: 27px; height: 27px; flex-basis: 27px; font-size: 11px;
+}
+#builderOverlay .track-flow-steps li b { font-size: 12px; }
+#builderOverlay .track-flow-steps li small { font-size: 10px; }
+#builderOverlay .track-flow-card {
+  gap: 17px;
+  padding: clamp(20px,2.6vw,28px);
+  border-radius: 17px;
+  background: linear-gradient(145deg,rgba(22,32,49,.88),rgba(14,22,36,.86));
+  box-shadow: 0 16px 44px rgba(0,0,0,.13);
+}
+#builderOverlay .track-field { gap: 8px; }
+#builderOverlay .track-field>span { font-size: 13px; font-weight: 750; }
+#builderOverlay .track-field>span i {
+  margin-left: 4px; font-size: 10px; font-weight: 650;
+}
+#builderOverlay .track-field textarea,
+#builderOverlay .track-field select {
+  font-size: 14px;
+}
+#builderOverlay .track-field textarea {
+  min-height: 116px; line-height: 1.55;
+}
+#builderOverlay .track-field small {
+  color: #9ba9bf; font-size: 12px; line-height: 1.5;
+}
+#builderOverlay .track-optional-settings {
+  border-top: 1px solid var(--ft-workspace-line);
+  padding-top: 14px;
+}
+#builderOverlay .track-optional-settings summary {
+  display: flex; align-items: center; gap: 9px;
+  cursor: pointer; color: #c6cfe0;
+  font-size: 12px; font-weight: 700;
+  list-style-position: inside;
+}
+#builderOverlay .track-optional-settings summary span {
+  color: #8f9db2; font-size: 10px; font-weight: 600;
+}
+#builderOverlay .track-optional-settings[open] .track-create-grid { padding-top: 15px; }
+#builderOverlay .track-create-grid { gap: 14px; }
+#builderOverlay .track-create-footer {
+  padding-top: 5px; gap: 18px;
+}
+#builderOverlay .track-create-footer p {
+  max-width: 330px; font-size: 12px; line-height: 1.5;
+}
+#builderOverlay .track-create-submit,
+#builderOverlay .track-flow-actions .builder-primary,
+#builderOverlay .builder-actions .builder-primary {
+  min-height: 49px; padding: 0 22px; border-radius: 11px;
+  font-size: 13px; font-weight: 800;
+  box-shadow: 0 7px 20px rgba(107,91,214,.18);
+}
+#builderOverlay .track-flow-card-head>b { font-size: 17px; }
+#builderOverlay .track-flow-help { font-size: 14px; line-height: 1.7; }
+#builderOverlay .track-flow-actions { gap: 10px; }
+#builderOverlay .track-flow-actions button { min-height: 46px; }
+#builderOverlay .track-flow-confirm-panel {
+  gap: 11px; padding: 18px;
+  border: 1px solid rgba(115,216,178,.17);
+  border-radius: 13px;
+  background: rgba(65,157,126,.045);
+}
+#builderOverlay .track-flow-question { font-size: 13px; }
+#builderOverlay .builder-text-action {
+  justify-self: start; padding: 3px 0;
+  border: 0; background: transparent;
+  color: #b8afff; font-size: 12px; font-weight: 700;
+  cursor: pointer; text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#builderOverlay .track-flow-status { font-size: 12px; color: #a7b5c9; }
+#builderOverlay .track-flow-status.is-copied { color: #8ce0b8; }
+#builderOverlay .simple-utilities {
+  width: min(100%,760px); margin: 20px auto 0;
+}
+#builderOverlay .simple-utilities>summary {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 12px;
+}
+#builderOverlay .simple-utilities>summary span {
+  color: #8f9db2; font-size: 11px; font-weight: 500;
+}
+#builderOverlay #builderImport { gap: 17px; }
+#builderOverlay .import-safety-note {
+  display: flex; align-items: flex-start; gap: 9px;
+  margin: 0; padding: 12px 14px;
+  border: 1px solid rgba(115,216,178,.17);
+  border-radius: 11px;
+  background: rgba(65,157,126,.045);
+  color: #aab9c8; font-size: 12px; line-height: 1.5;
+}
+#builderOverlay .import-safety-note span { color: #8ce0b8; font-weight: 900; }
+#builderOverlay #builderImport .import-intro { display: block; }
+#builderOverlay #builderImport .import-intro b {
+  font-size: 19px; letter-spacing: -.35px;
+}
+#builderOverlay #builderImport .import-intro p {
+  margin-top: 5px; font-size: 13px; line-height: 1.55;
+}
+#builderOverlay #builderImport .import-drop {
+  min-height: 218px; padding: 30px 22px;
+  border: 1px dashed rgba(169,154,255,.42);
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 0%,rgba(137,119,240,.1),transparent 65%),#0e1726;
+}
+#builderOverlay #builderImport .import-drop b { font-size: 15px; }
+#builderOverlay #builderImport .import-drop span { font-size: 12px; }
+#builderOverlay #builderImport .import-drop .builder-secondary {
+  min-height: 44px; padding: 0 22px; border-radius: 10px;
+  font-size: 12px;
+}
+#builderOverlay #builderImport .builder-validation[hidden] { display:none !important; }
+#builderOverlay #builderImport .builder-validation {
+  padding: 15px 16px; border: 1px solid var(--ft-workspace-line);
+  border-radius: 13px; background: rgba(255,255,255,.025);
+}
+#builderOverlay #builderImport .builder-validation .validation-top b { font-size: 13px; }
+#builderOverlay #builderImport .builder-validation .validation-top span { font-size: 12px; }
+#builderOverlay #builderImport .import-preview {
+  padding: 16px; border: 1px solid rgba(115,216,178,.2);
+  border-radius: 13px; background: rgba(65,157,126,.05);
+  color: #dce9e5; font-size: 13px; line-height: 1.75;
+}
+#builderOverlay #builderImport .import-track-options {
+  padding: 18px; border-radius: 14px;
+}
+#builderOverlay #builderImport .import-options-heading h3 { font-size: 19px; }
+#builderOverlay #builderImport .import-options-heading p { font-size: 12px; line-height: 1.6; }
+#builderOverlay #builderImport .track-field>span { font-size: 12px; }
+#builderOverlay #builderImport .track-field input,
+#builderOverlay #builderImport .track-field textarea { min-height: 44px; font-size: 13px; }
+#builderOverlay #builderImport .builder-bottom {
+  bottom: 0; padding: 14px 0 6px;
+  background: linear-gradient(180deg,rgba(9,13,23,.88),#090d17 36%);
+}
+#builderOverlay #builderImport .builder-note { font-size: 12px; line-height: 1.5; }
+#builderOverlay #builderImport .builder-actions .builder-primary { min-width: 190px; }
+#builderOverlay button:disabled { cursor: not-allowed; opacity: .48; box-shadow: none !important; }
+#builderOverlay button:focus-visible,
+#builderOverlay input:focus-visible,
+#builderOverlay textarea:focus-visible,
+#builderOverlay select:focus-visible,
+#builderOverlay summary:focus-visible {
+  outline: 2px solid #b9adff; outline-offset: 3px;
+}
+@media (max-width:680px) {
+  #builderOverlay .builder-head { padding: 15px 16px 12px !important; }
+  #builderOverlay .builder-head h2 { font-size: 22px; }
+  #builderOverlay .builder-head p { max-width: calc(100% - 38px); font-size: 12px; }
+  #builderOverlay .builder-close { top: 14px; right: 14px; width: 36px; height: 36px; }
+  #builderOverlay .builder-tabs { padding: 8px 13px !important; }
+  #builderOverlay .builder-tab { flex: 1 1 0; min-height: 42px; font-size: 12px; }
+  #builderOverlay .builder-body { padding: 22px 14px calc(28px + env(safe-area-inset-bottom)) !important; }
+  #builderOverlay .track-create-heading h3 { font-size: 28px; }
+  #builderOverlay .track-create-heading p { font-size: 13px; }
+  #builderOverlay .track-flow-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  #builderOverlay .track-flow-steps li { min-height: 54px; padding: 9px; gap: 7px; }
+  #builderOverlay .track-flow-steps li small { font-size: 9px; }
+  #builderOverlay .track-flow-card { padding: 17px 15px; }
+  #builderOverlay .track-field textarea { min-height: 108px; }
+  #builderOverlay .track-create-grid { grid-template-columns: 1fr; }
+  #builderOverlay .track-create-footer { align-items: stretch; flex-direction: column; }
+  #builderOverlay .track-create-footer p { max-width: none; }
+  #builderOverlay .track-create-submit { width: 100%; }
+  #builderOverlay .track-flow-actions { align-items: stretch; }
+  #builderOverlay .track-flow-actions button { flex: 1 1 auto; }
+  #builderOverlay .track-flow-confirm-panel { padding: 15px; }
+  #builderOverlay #builderImport .import-drop { min-height: 205px; padding: 24px 15px; }
+  #builderOverlay #builderImport .builder-bottom { align-items: stretch; flex-direction: column; gap: 8px; }
+  #builderOverlay #builderImport .builder-actions,
+  #builderOverlay #builderImport .builder-actions button { width: 100%; }
+  #builderOverlay #builderImport .import-options-grid { grid-template-columns: 1fr; }
+}
