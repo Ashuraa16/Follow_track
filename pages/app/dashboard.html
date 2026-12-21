@@ -8818,6 +8818,7 @@ input,select,textarea{min-width:0}
       }
     }
     let progressSavePromise = null, progressSaveResolve = null, progressSaveTimer = 0, progressSaveInFlight = false;
+    let progressRetryDelay = 1500;
     const pendingProgressSnapshots = new Map();
     const persistedProgressByTrack = new Map();
     const finishedProgressSessions = new Set();
@@ -9402,6 +9403,7 @@ input,select,textarea{min-width:0}
         }
         if (pendingProgressSnapshots.size) return;
         for (const [, snapshot] of batch) clearPendingProgressSnapshot(snapshot);
+        progressRetryDelay = 1500;
         setSyncStatus("saved", "Progress saved");
         settleProgressSave(true);
       } catch (error) {
@@ -9413,13 +9415,20 @@ input,select,textarea{min-width:0}
         if (failedSnapshot && activeTrackId === failedSnapshot.trackId) await reconcileProgressAfterSaveFailure({ ...failedSnapshot, authGeneration: authLifecycle.generation });
         console.error("Follow Track could not save progress:", error);
         setSyncStatus(navigator.onLine ? "error" : "offline", "Your changes are kept on this device and will retry when possible.");
+        progressRetryDelay = Math.min(progressRetryDelay * 2, 60000);
         toast(error?.code === "TASK_REVIEW_UNAVAILABLE"
-          ? error.message
-          : "Could not save progress to Supabase. Check your connection and retry the change.");
-        if (!pendingProgressSnapshots.size) settleProgressSave(false);
+          ? "Your task is saved on this device, but its review status is still waiting to sync."
+          : "We couldn’t sync your progress. Your changes are kept on this device and we’ll try again.");
+        settleProgressSave(false);
       } finally {
         progressSaveInFlight = false;
-        if (pendingProgressSnapshots.size) scheduleProgressSaveFlush();
+        if (pendingProgressSnapshots.size && navigator.onLine) {
+          window.clearTimeout(progressSaveTimer);
+          progressSaveTimer = window.setTimeout(() => {
+            progressSaveTimer = 0;
+            void flushProgressSave();
+          }, progressRetryDelay);
+        }
       }
     }
     async function save() {
