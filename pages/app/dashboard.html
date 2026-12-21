@@ -8787,6 +8787,7 @@ input,select,textarea{min-width:0}
     let activeSessionId = null;
     let globalStats = { lifetime_xp: 0, current_streak: 0, longest_streak: 0, active_days: 0, rank_name: "Rookie" };
     let supabaseClient = window.FollowTrackSupabase.client, authUser = null, authProfile = null, authMode = "signin", saveQueue = Promise.resolve();
+    let isSpecialUser = false;
     let localOnlyMode = false;
     let guestMode = false;
     let guestTrackCode = null;
@@ -9814,7 +9815,9 @@ input,select,textarea{min-width:0}
             return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
           }).join("");
       $("questLibraryNote").textContent = authUser
-        ? "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment."
+        ? (isSpecialUser
+          ? "Your assigned tracks and progress are saved to your account. Your new tracks are approved automatically."
+          : "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment.")
         : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
@@ -10043,7 +10046,9 @@ input,select,textarea{min-width:0}
       if (error) throw error;
       closeBuilder();
       await refreshAvailableTracks();
-      toast("Your track has been submitted successfully and is now waiting for Super Admin approval. You will see it in My Tracks once access is assigned.", 9000);
+      toast(isSpecialUser
+        ? "Your track has been approved automatically and is ready in My Tracks."
+        : "Your track has been submitted successfully and is now waiting for Super Admin approval. You will see it in My Tracks once access is assigned.", 9000);
       openTrackHome();
       return trackId;
     }
@@ -10589,6 +10594,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
 
           const { data: accessState, error: accessError } = await supabaseClient.rpc("get_my_access");
           if (accessError) throw accessError;
+          isSpecialUser = accessState?.is_special_user === true;
           if (accessState?.account_status === "pending_approval") {
             localOnlyMode = true;
             authProfile = { id: sessionUserId, display_name: profileDisplayName, username: authUser.user_metadata?.username || "", avatar_url: "", active_track_id: null };
