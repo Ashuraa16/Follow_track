@@ -370,7 +370,7 @@ body {
 .admin-notification-panel>header small{color:var(--admin-muted);font-size:10px}
 .admin-notification-panel>header button{border:0;background:transparent;color:#bcb0ff;font:inherit;font-size:10px;cursor:pointer}
 .admin-notification-list{max-height:450px;overflow:auto}
-.admin-notification-item{display:grid;gap:5px;padding:13px 16px;border-bottom:1px solid #222d40;color:var(--admin-text);text-decoration:none}
+.admin-notification-item{position:relative;display:grid;gap:5px;padding:13px 16px;border-bottom:1px solid #222d40;color:var(--admin-text);text-decoration:none}
 .admin-notification-item:hover{background:#1a2333}
 .admin-notification-item.is-unread{background:#171d30}
 .admin-notification-item.is-unread:before{content:"";position:absolute;left:5px;width:6px;height:6px;border-radius:50%;background:#9d8aff}
