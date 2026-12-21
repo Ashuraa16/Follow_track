@@ -210,10 +210,26 @@
         await window.FollowTrackAuth.signOut();
         throw new Error(currentAccess.reason || "This account is currently unable to sign in.");
       }
-      showError("Importing the shared track…", true);
-      await importPendingShareTrack();
+      let shareImportFailed = false;
+      if (pendingShareCode()) {
+        showError("Checking your shared track…", true);
+        try {
+          await importPendingShareTrack();
+        } catch (importError) {
+          // A pending shared-track import is optional. It must never prevent a valid
+          // account sign-in or block the learner from reaching their dashboard.
+          shareImportFailed = true;
+          console.warn("Shared track import deferred; continuing to the dashboard:", importError);
+        }
+      }
       const destination = window.FollowTrackAccess.destinationFor(currentAccess, window.FollowTrackConfig);
-      showError("Track imported. Opening your workspace.", true);
+      if (shareImportFailed) {
+        const target = new URL(destination, window.location.origin);
+        target.searchParams.set("shareImport", "pending");
+        window.location.replace(target.toString());
+        return;
+      }
+      showError(pendingShareCode() ? "Track imported. Opening your workspace." : "Sign-in successful. Opening your workspace.", true);
       window.location.replace(destination);
     } catch (importError) {
       console.error("Could not resume the shared-track import:", importError);
@@ -321,7 +337,17 @@
           throw new Error(currentAccess.reason || "This account is currently unable to sign in.");
         }
         try { localStorage.removeItem(approvalReceiptKey); } catch (_) {}
-        await importPendingShareTrack();
+        let shareImportFailed = false;
+        if (pendingShareCode()) {
+          try {
+            await importPendingShareTrack();
+          } catch (importError) {
+            // Preserve the share code for a later retry, but do not turn an
+            // otherwise successful sign-in into an authentication failure.
+            shareImportFailed = true;
+            console.warn("Shared track import deferred; continuing sign-in:", importError);
+          }
+        }
         const params = new URLSearchParams(window.location.search);
         let destination = window.FollowTrackAccess.destinationFor(currentAccess, window.FollowTrackConfig);
         if (params.has("return")) {
@@ -333,6 +359,12 @@
               destination = `${url.pathname}${url.search}${url.hash}`;
             }
           } catch (_) {}
+        }
+        if (shareImportFailed) {
+          const target = new URL(destination, window.location.origin);
+          target.searchParams.set("shareImport", "pending");
+          window.location.replace(target.toString());
+          return;
         }
         window.location.replace(destination);
       } else if (mode === "signup") {
