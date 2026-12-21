@@ -8973,6 +8973,7 @@ input,select,textarea{min-width:0}
       else setBootStatus("Your track is ready");
       const el = document.getElementById("storageIndicator"), label = document.getElementById("storageIndicatorText");
       if (!el || !label) return;
+      el.dataset.status = status;
       const hasPending = [...pendingProgressSnapshots.values()].some(snapshot => snapshot.userId === authUser?.id && snapshot.trackId === activeTrackId);
       const copy = {
         connecting: ["Connecting…", "Checking your connection and account status."],
@@ -12457,11 +12458,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const menu = $("moreMenu"), button = $("hamburger");
       if (!menu || menu.hidden) return;
       window.clearTimeout(moreMenuCloseTimer);
-      menu.classList.remove("is-open");
+      menu.classList.remove("open");
       menu.setAttribute("aria-hidden", "true");
       button.setAttribute("aria-expanded", "false");
       button.setAttribute("aria-label", "Open navigation menu");
-      button.textContent = "☰";
+      
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
       moreMenuCloseTimer = window.setTimeout(() => { menu.hidden = true; }, 230);
@@ -12475,7 +12476,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       menu.setAttribute("aria-hidden", "false");
       button.setAttribute("aria-expanded", "true");
       button.setAttribute("aria-label", "Close navigation menu");
-      button.textContent = "×";
+      const rect = button.getBoundingClientRect(); menu.style.setProperty("--ax", Math.max(18, Math.min(menu.offsetWidth - 18, rect.left + rect.width / 2 - menu.getBoundingClientRect().left)) + "px"); menu.style.setProperty("--ox", menu.style.getPropertyValue("--ax"));
       /* Desktop uses a fixed popover: keep document scrolling enabled so the
          sticky header remains anchored at the viewport while the menu is open.
          Only the full-screen mobile menu locks background scrolling. */
@@ -12483,11 +12484,16 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       document.body.style.overflow = isMobileMenu ? "hidden" : "";
       document.documentElement.style.overflow = isMobileMenu ? "hidden" : "";
       requestAnimationFrame(() => {
-        menu.classList.add("is-open");
+        menu.classList.add("open");
         menu.querySelector("button:not([hidden])")?.focus();
       });
     }
-    $("hamburger").addEventListener("click", () => $("hamburger").getAttribute("aria-expanded") === "true" ? closeMoreMenu() : openMoreMenu());
+    $("hamburger").addEventListener("click", () => { if ($("acct").classList.contains("open")) closeAccountMenu(); $("hamburger").getAttribute("aria-expanded") === "true" ? closeMoreMenu() : openMoreMenu(); });
+    function closeAccountMenu(focus = false) { const m=$("acct"), b=$("profileAvatar"); m.classList.remove("open"); m.setAttribute("aria-hidden","true"); b.setAttribute("aria-expanded","false"); if(focus)b.focus(); }
+    $("profileAvatar").addEventListener("click", () => { const m=$("acct"),b=$("profileAvatar"); if(m.classList.contains("open"))return closeAccountMenu(); closeMoreMenu(); m.classList.add("open");m.setAttribute("aria-hidden","false");b.setAttribute("aria-expanded","true");m.querySelector(".menu-close")?.focus(); });
+    $("acct").addEventListener("click", e => { if(e.target.closest(".menu-close"))return closeAccountMenu(true);const a=e.target.closest("[data-more-action]");if(!a)return;closeAccountMenu(true);const v=a.dataset.moreAction;if(v==="profile")openProfileEditor();else if(v==="questLibrary")openTrackHome();else if(v==="signIn"||v==="signUp")location.assign(v==="signUp"?"/pages/auth/signup.html":"/pages/auth/login.html");else if(v==="signOut")$("signOut").click(); });
+    $("brandMark").addEventListener("click",()=>authUser?openTrackHome():location.assign("/pages/auth/login.html"));
+    $("brandHomeButton").addEventListener("click",()=>authUser?openTrackHome():location.assign("/pages/auth/login.html"));
     $("moreMenu").addEventListener("click", e => {
       if (e.target.closest("#mobileMenuClose")) {
         closeMoreMenu(true);
@@ -12525,9 +12531,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       }
     });
     document.addEventListener("click", e => {
-      if (!$("moreMenu").hidden && !e.target.closest(".hamburger-wrap")) closeMoreMenu();
+      if (!$("moreMenu").hidden && !e.target.closest("#moreMenu,#hamburger")) closeMoreMenu();
+      if ($("acct").classList.contains("open") && !e.target.closest("#acct,#profileAvatar")) closeAccountMenu();
     });
     document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && $("acct").classList.contains("open")) { e.preventDefault(); closeAccountMenu(true); return; }
       if (e.key === "Escape" && !$("moreMenu").hidden) {
         e.preventDefault();
         closeMoreMenu(true);
