@@ -9337,7 +9337,7 @@ input,select,textarea{min-width:0}
           if (legacyResult.error) throw legacyResult.error;
           data = legacyResult.data;
           if (snapshot.taskReviewed[index]) {
-            const reviewError = new Error("Task completion was saved, but its review status needs the task-review Supabase migration.");
+            const reviewError = new Error("Task completion was saved on this device, but its review status is still waiting to sync.");
             reviewError.code = "TASK_REVIEW_UNAVAILABLE";
             throw reviewError;
           }
@@ -10010,7 +10010,7 @@ input,select,textarea{min-width:0}
         toast("Track opened");
       } catch (error) {
         console.error("Could not open the selected track:", error);
-        toast(`Could not open this track: ${error.message || "check your Supabase connection"}`);
+        toast(`Could not open this track: ${error.message || "check your internet connection and try again"}`);
       }
     }
     async function createBlankQuest() {
@@ -10680,7 +10680,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         });
         if (submitError) throw submitError;
         trackId = data;
-        if (!trackId) throw new Error("The saved track was not returned by Supabase.");
+        if (!trackId) throw new Error("The saved track could not be created.");
         snapshot.cloudTrackId = trackId;
         snapshot.cloudSubmittedAt = new Date().toISOString();
         // Persist the cloud ID before attempting progress sync so retries never resubmit blindly.
@@ -10927,7 +10927,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       showAuthStatusPanel({
         status: "initializing",
         title: "Retrying account setup",
-        message: "Checking your current Supabase session."
+        message: "Checking your sign-in."
       });
       try {
         const { data, error } = await supabaseClient.auth.getSession();
@@ -10994,7 +10994,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         return;
       }
       console.error("Supabase authentication could not initialize:", error);
-      setSyncStatus("error", "Supabase connection failed");
+      setSyncStatus("error", "Account connection failed");
       showAuthStatusPanel({
         status: "recoverable-error",
         title: "Follow Track couldn’t connect",
@@ -11125,11 +11125,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         setAuthLifecycleState("initializing");
         setBootStatus("Connecting to your account");
         if (!supabaseClient) {
-          setSyncStatus("error", "Supabase configuration needed");
+          setSyncStatus("error", "Account connection unavailable");
           showAuthStatusPanel({
             status: "recoverable-error",
-            title: "Supabase configuration is required",
-            message: "Add the existing project URL and publishable/anon key to this app, then reload. No Auth session was changed."
+            title: "Follow Track is temporarily unavailable",
+            message: "We couldn’t connect your account. Please try again later or contact support if the problem continues."
           });
           return;
         }
@@ -11393,7 +11393,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         return;
       }
       if (!supabaseClient) {
-        toast("Supabase is not configured. The track was not changed.");
+        toast("This action is temporarily unavailable. Your track has not been changed.");
         return;
       }
       if (!trackId) {
@@ -11513,9 +11513,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           closeTrackRemovalConfirmation(false);
           toast("The track action completed, but your library could not refresh. Reopen My tracks or reload the app.");
         } else {
-          $("trackRemovalError").textContent = `Could not remove this track: ${error.message || "check your Supabase connection"}`;
+          $("trackRemovalError").textContent = `Could not remove this track: ${error.message || "check your internet connection and try again"}`;
           $("trackRemovalError").hidden = false;
-          toast(`Could not remove this track: ${error.message || "check your Supabase connection"}`);
+          toast(`Could not remove this track: ${error.message || "check your internet connection and try again"}`);
         }
       } finally {
         trackRemovalBusy = false;
