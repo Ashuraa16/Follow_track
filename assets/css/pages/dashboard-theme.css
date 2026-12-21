@@ -244,3 +244,123 @@
   .shell .theme-toggle-label { display:none; }
 }
 @media(prefers-reduced-motion:reduce) { .theme-toggle { transition:none; } }
+
+
+/* Header contract: status dot, theme icon, menu, avatar. Keep legacy controls in the DOM
+   because dashboard.js still binds their IDs, but do not expose duplicate actions in the header. */
+.shell .top-right { display:flex; align-items:center; gap:10px; }
+.shell .top-right > #editTrack,
+.shell .top-right > #export,
+.shell .top-right > #import,
+.shell .top-right > #reset,
+.shell .top-right > #trackSwitcher,
+.shell .top-right > #duplicateTrack,
+.shell .top-right > #removeTrack,
+.shell .top-right > #signOut,
+.shell .top-right > #authNavButton { display:none !important; }
+.shell .top-right > #storageIndicator { order:1; display:inline-flex; align-items:center; gap:0; min-width:12px; padding:0; border:0; background:transparent; }
+.shell .top-right > #storageIndicator #storageIndicatorText { display:none !important; }
+.shell .top-right > #dashboardThemeToggle { order:2; width:40px; min-width:40px; height:40px; min-height:40px; padding:0; gap:0; }
+.shell .top-right > .hamburger-wrap { order:3; }
+.shell .top-right > #profileAvatar { order:4; }
+.shell .top-right > #dashboardThemeToggle .theme-toggle-label { display:none !important; }
+.shell .top-right > #storageIndicator i { width:9px; height:9px; border-radius:50%; display:block; background:#20b978; box-shadow:0 0 0 4px rgba(32,185,120,.13); }
+.shell .top-right > #storageIndicator[aria-label*="error"] i,
+.shell .top-right > #storageIndicator[data-state="error"] i { background:#dc5364; box-shadow:0 0 0 4px rgba(220,83,100,.13); }
+.shell .top-right > #dashboardThemeToggle .theme-toggle-icon { display:grid; place-items:center; font-size:18px; line-height:1; }
+@media(max-width:600px) {
+  .shell .top-right { gap:8px; }
+  .shell .top-right > #dashboardThemeToggle { width:38px; min-width:38px; height:38px; min-height:38px; }
+}
+
+/* Light theme: shared semantic surfaces and readable text across library, syllabus,
+   topic/task states, focus sessions, menus, forms, and every modal family. */
+:root[data-ft-theme="light"] .shell {
+  --bg:#f5f7fc; --panel:#ffffff; --panel2:#f8faff; --panel3:#eef2f8;
+  --line:#dfe5ef; --line2:#cbd5e3; --text:#172033; --muted:#657187;
+  --soft:#43516a; --violet:#6752cf; --cyan:#087f91; --mint:#147c5b;
+  --gold:#94620c; --red:#b83d52; --shadow:0 14px 36px rgba(26,39,64,.08);
+  color:#172033 !important;
+}
+:root[data-ft-theme="light"] body {
+  background:#f5f7fc !important; color:#172033 !important;
+}
+:root[data-ft-theme="light"] .shell :is(.top,.topbar,.sidebar,.main,.content,.view,.panel,.surface,.card,.stats-card,.progress-card,.activity-panel,.focus-overview,.track-home-panel,.track-home-card,.track-card,.quest-library-item,.builder-card,.module,.module-top,.module-body,.module-tabs,.topic-row,.question,.task-item,.task-panel,.session-strip,.session-card,.session-history,.session-history>div,.session-dock,.focus-syllabus-panel,.focus-syllabus-module,.focus-syllabus-topic,.workspace-panel,.coding-panel,.review-panel,.empty,.empty-state,.stat,.rank,.phase,.path-hint,.local-data-note,.simple-fields,.simple-idea,.track-home-search) {
+  color:#26334a;
+  border-color:#dfe5ef;
+}
+:root[data-ft-theme="light"] .shell :is(.progress-card,.stats-card,.surface,.activity-panel,.focus-overview,.track-home-panel,.track-home-card,.track-card,.quest-library-item,.builder-card,.module,.task-panel,.session-card,.session-history,.workspace-panel,.coding-panel,.review-panel,.content-card) {
+  background:#fff !important;
+  box-shadow:0 8px 24px rgba(26,39,64,.055);
+}
+:root[data-ft-theme="light"] .shell :is(.module-top,.module-body,.module-tabs,.topic-row,.question,.task-item,.stat,.rank,.phase,.session-history>div,.focus-syllabus-module,.focus-syllabus-topic,.empty,.empty-state,.path-hint,.local-data-note) {
+  background:#f8faff !important;
+  color:#26334a !important;
+}
+:root[data-ft-theme="light"] .shell :is(h1,h2,h3,h4,h5,.brand-name,.module-title,.track-home-title,.task-panel h3,.session-main b,.progress-copy h2,.topic-toolbar b,.modal-card h2,.session-config-card h2,.builder-modal h2) {
+  color:#172033 !important;
+}
+:root[data-ft-theme="light"] .shell :is(p,small,.brand-sub,.muted,.muted-copy,.footer,.module-title small,.progress-copy p,.session-main small,.session-history summary,.task-panel p,.module-bottom small,.topic-toolbar span,.track-home-intro p,.track-home-panel-head p,.track-home-note,.quest-library-item-copy small,.more-menu-label,.side-heading,.focus-session-type) {
+  color:#657187 !important;
+}
+:root[data-ft-theme="light"] .shell :is(label,.topic-row label,.task-item label,.focus-syllabus-topic label,.session-config-card label) {
+  color:#344158 !important;
+}
+:root[data-ft-theme="light"] .shell :is(.track-home-hero,.simple-create,.reward-tease) {
+  background:linear-gradient(128deg,#efedff 0%,#f8faff 56%,#edf8fa 100%) !important;
+  color:#26334a !important; border-color:#ded8f6 !important;
+}
+:root[data-ft-theme="light"] .shell :is(.track-home-hero h1,.simple-create h3,.track-home-panel h2,.track-home-panel h3) { color:#172033 !important; }
+:root[data-ft-theme="light"] .shell :is(.track-home-hero p,.simple-create>p,.reward-tease p) { color:#526078 !important; }
+:root[data-ft-theme="light"] .shell :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.search,.track-home-search,.simple-idea,.session-config-card input,.session-config-card select,.builder-modal input,.builder-modal textarea,.builder-modal select) {
+  background:#fff !important; color:#172033 !important; border-color:#cbd5e3 !important;
+}
+:root[data-ft-theme="light"] .shell :is(input,textarea,select)::placeholder { color:#7b879b !important; opacity:1; }
+:root[data-ft-theme="light"] .shell :is(input[type=checkbox],input[type=radio]) { accent-color:#6752cf; }
+:root[data-ft-theme="light"] .shell :is(.btn:not(.primary),.hamburger,.theme-toggle,.builder-secondary,.session-btn,.task-reward-btn,.mtab) {
+  background:#fff !important; color:#344158 !important; border-color:#d5ddea !important;
+}
+:root[data-ft-theme="light"] .shell :is(.btn:not(.primary),.hamburger,.theme-toggle,.builder-secondary,.session-btn,.task-reward-btn,.mtab):hover {
+  background:#f1efff !important; color:#4e3ca8 !important; border-color:#bdb1ef !important;
+}
+:root[data-ft-theme="light"] .shell :is(.btn.primary,.builder-primary,.session-btn.finish) {
+  color:#fff !important; background:linear-gradient(115deg,#7059d7,#387fae) !important; border-color:transparent !important;
+}
+:root[data-ft-theme="light"] .shell .topic-row.done { background:#edf8f2 !important; border-color:#b9e2cc !important; }
+:root[data-ft-theme="light"] .shell .topic-row.done label { color:#557263 !important; }
+:root[data-ft-theme="light"] .shell :is(.topic-status,.module-completion-count,.practical-task-status) { color:#4f5e75; }
+:root[data-ft-theme="light"] .shell .topic-status.mastered { color:#147c5b; background:#e9f7ef; border-color:#b9e2cc; }
+:root[data-ft-theme="light"] .shell :is(.bar,.progress-track,.focus-progress-track) { background:#e5eaf2 !important; }
+:root[data-ft-theme="light"] .shell .ring { background:conic-gradient(var(--violet) calc(var(--pct)*1%),#e5e9f1 0) !important; }
+:root[data-ft-theme="light"] .shell .ring:before { background:#fff !important; border-color:#dce3ee !important; }
+:root[data-ft-theme="light"] .shell :is(.more-menu,.modal-card,.session-modal,.session-config-card,.profile-modal-card,.crop-card,.builder-modal,.track-editor-modal,.import-options-modal,.focus-fullscreen,.focus-syllabus-panel) {
+  background:#fff !important; color:#172033 !important; border-color:#d9e0eb !important;
+  box-shadow:0 20px 55px rgba(26,39,64,.2) !important;
+}
+:root[data-ft-theme="light"] .shell :is(.modal,.session-modal,.focus-fullscreen) {
+  background:rgba(23,32,51,.48) !important;
+}
+:root[data-ft-theme="light"] .shell :is(.more-menu button,.nav button,.more-menu-nav button,.more-menu-actions button) { color:#344158 !important; }
+:root[data-ft-theme="light"] .shell :is(.more-menu button:hover,.nav button:hover,.more-menu-nav button:hover,.more-menu-actions button:hover,.nav button.active) {
+  background:#f1efff !important; color:#4e3ca8 !important;
+}
+:root[data-ft-theme="light"] .shell :is(.more-menu .more-icon,.module-num,.local-data-note-icon) { background:#efecff !important; color:#5a47b5 !important; }
+:root[data-ft-theme="light"] .shell :is(.toast,.notice,.alert-success) {
+  color:#173b2d !important; background:#eff9f3 !important; border-color:#bce5ce !important;
+}
+:root[data-ft-theme="light"] .shell :is(.alert-error,.toast.error) { color:#7f2939 !important; background:#fff0f2 !important; border-color:#f1c2cb !important; }
+:root[data-ft-theme="light"] .shell :is(.session-pulse,.session-pulse.live) { color:#147c5b; }
+:root[data-ft-theme="light"] .shell :is(.session-dock,.session-strip) { background:#fff !important; border-color:#dfe5ef !important; }
+:root[data-ft-theme="light"] .shell :is(.focus-progress-track,.task-progress) { background:#e5eaf2 !important; }
+:root[data-ft-theme="light"] .shell :is(.module:hover,.topic-row:hover,.task-item:hover,.quest-library-item:hover) { border-color:#c8bdf7 !important; }
+:root[data-ft-theme="light"] .shell :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+  outline:2px solid #6752cf !important; outline-offset:3px;
+}
+:root[data-ft-theme="light"] .shell :is(button:disabled,input:disabled,select:disabled,textarea:disabled) {
+  opacity:.55; cursor:not-allowed;
+}
+@media(prefers-reduced-motion:reduce) {
+  :root[data-ft-theme="light"] .shell *, :root[data-ft-theme="light"] .shell *::before, :root[data-ft-theme="light"] .shell *::after {
+    scroll-behavior:auto !important; animation-duration:.01ms !important; transition-duration:.01ms !important;
+  }
+}
