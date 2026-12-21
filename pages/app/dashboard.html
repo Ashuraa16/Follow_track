@@ -4,6 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem("followTrack_dashboard_theme_v1");
+        const theme = saved === "light" || saved === "dark" ? saved
+          : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.ftTheme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch (_) {}
+    })();
+  </script>
+  <script src="../../assets/js/core/dashboard-theme.js" defer></script>
+
   <meta name="theme-color" content="#080b13">
   <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
   <link rel="apple-touch-icon" href="../../assets/images/app-icon.png">
@@ -7637,6 +7650,7 @@ input,select,textarea{min-width:0}
     }
 </style>
 
+  <link rel="stylesheet" href="../../assets/css/pages/dashboard-theme.css?v=20261221-1">
 </head>
 
 <body>
@@ -8318,6 +8332,7 @@ input,select,textarea{min-width:0}
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
         <button class="btn subtle" id="signOut" type="button" hidden>Sign out</button>
         <button class="btn primary auth-nav-button" id="authNavButton" type="button" hidden>Sign in</button>
+        <button class="theme-toggle" id="dashboardThemeToggle" type="button" hidden><span aria-hidden="true">☾</span><span class="theme-toggle-label">Dark</span></button>
         <div class="avatar avatar-editable" id="profileAvatar" role="button" aria-label="Edit profile" title="Edit profile" tabindex="0">D</div>
         <div class="hamburger-wrap">
           <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="moreMenu">☰</button>
