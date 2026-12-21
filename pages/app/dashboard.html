@@ -8907,7 +8907,7 @@ input,select,textarea{min-width:0}
       else setBootStatus("Your track is ready");
       const el = document.getElementById("storageIndicator"), label = document.getElementById("storageIndicatorText");
       if (!el || !label) return;
-      const hasPending = pendingProgressSnapshots.size > 0;
+      const hasPending = [...pendingProgressSnapshots.values()].some(snapshot => snapshot.userId === authUser?.id && snapshot.trackId === activeTrackId);
       const copy = {
         connecting: ["Connecting…", "Checking your connection and account status."],
         loading: ["Loading…", "Loading your learning progress."],
@@ -9382,6 +9382,16 @@ input,select,textarea{min-width:0}
     async function flushProgressSave() {
       if (progressSaveInFlight || !pendingProgressSnapshots.size) return;
       if (!navigator.onLine) { setSyncStatus("offline", "Pending changes are waiting for a connection."); return; }
+      // Never replay one account's queued work into another account's session.
+      for (const [key, snapshot] of pendingProgressSnapshots) {
+        if (!authUser || snapshot.userId !== authUser.id || !isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) {
+          pendingProgressSnapshots.delete(key);
+        }
+      }
+      if (!pendingProgressSnapshots.size) {
+        if (progressSavePromise) settleProgressSave(false);
+        return;
+      }
       progressSaveInFlight = true;
       const batch = [...pendingProgressSnapshots.entries()];
       pendingProgressSnapshots.clear();
@@ -11330,6 +11340,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (!skipSave) {
         try {
           await saveQueue;
+          if (pendingProgressSnapshots.size) {
+            toast("Some progress is still waiting to sync. It is saved on this device and will sync when you next sign in to this account.", 9000);
+          }
         } catch (error) {
           console.error("Could not finish saving before sign-out:", error);
           toast("Your latest change may not have saved. Check the save status before signing out.");
