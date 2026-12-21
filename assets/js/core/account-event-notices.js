@@ -80,5 +80,6 @@
       console.warn("Account event notifications could not be initialized:", error);
     }
   }
-  void start();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, { once: true });
+  else void start();
 })();
