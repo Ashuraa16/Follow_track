@@ -1327,6 +1327,27 @@
       }
       return;
     }
+    const special = event.target.closest("[data-special-user-action]");
+    if (special) {
+      const id = special.dataset.targetUser;
+      const enabled = special.dataset.specialUserAction === "true";
+      const user = users.find(item => item.user_id === id);
+      const name = user?.display_name || user?.email || "this account";
+      if (!window.confirm(enabled
+        ? `Make ${name} a Special User? Their future track submissions will be approved automatically.`
+        : `Remove Special User access from ${name}? Future submissions will require approval again.`)) return;
+      setButtonBusy(special, true, "Updating…");
+      try {
+        await rpc("admin_set_special_user", { p_user: id, p_enabled: enabled });
+        showMessage(enabled ? "Special User access granted." : "Special User access removed.", "success");
+        await Promise.all([loadUsers(), loadActivity()]);
+      } catch (error) {
+        showRpcError("Could not update Special User access", error);
+      } finally {
+        setButtonBusy(special, false);
+      }
+      return;
+    }
     const revoke = event.target.closest("[data-revoke-user-sessions]");
     if (revoke) {
       if (!window.confirm("Revoke all active sessions for this account? The user will need to sign in again.")) return;
