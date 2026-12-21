@@ -130,7 +130,8 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font: inherit;
+  font: 700 11px/1.2 'DM Sans', sans-serif !important;
+  font-size: 11px !important;
 }
 .shell .top .theme-toggle,
 .shell .top .hamburger {
@@ -181,7 +182,7 @@
   object-fit: cover;
 }
 .shell .top .hamburger-wrap { position: relative; z-index: 301; }
-.shell .top .hamburger { display: none; font-size: 19px; }
+.shell .top .hamburger { display: inline-flex; font-size: 19px; }
 .shell .top .more-menu {
   position: fixed;
   top: 88px;
@@ -285,6 +286,7 @@
     padding: 0 10px;
     font-size: 10px;
   }
+  .shell .top .top-right > #storageIndicator span { font-size: 10px !important; }
   .shell .top .top-right { padding-bottom: 35px; }
   .shell .top .theme-toggle,
   .shell .top .hamburger { width: 37px; min-width: 37px; height: 37px; min-height: 37px; border-radius: 11px; }
