@@ -7572,7 +7572,69 @@ input,select,textarea{min-width:0}
     @media(prefers-reduced-motion:reduce) {
       #hamburger,#hamburger::before,#hamburger::after,#moreMenu,#moreMenu [role="menuitem"] { transition:none !important; animation:none !important; }
     }
-  </style>
+  
+    #moreMenu #mobileMenuHeader { display:none; }
+    @media(max-width:760px) {
+      #moreMenu {
+        position:fixed; inset:0; z-index:9999; display:block;
+        width:100%; height:100vh; height:100dvh; max-height:none;
+        margin:0; padding:calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+        overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain;
+        -webkit-overflow-scrolling:touch; border:0; border-radius:0;
+        background:#080b13; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none;
+        transform:translate3d(100%,0,0); transform-origin:center;
+        transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s ease;
+      }
+      #moreMenu.is-open { transform:translate3d(0,0,0); }
+      #moreMenu #mobileMenuHeader {
+        position:sticky; top:calc(-14px - env(safe-area-inset-top)); z-index:3;
+        display:flex; align-items:center; justify-content:space-between; gap:16px;
+        margin:calc(-14px - env(safe-area-inset-top)) -18px 18px;
+        padding:calc(16px + env(safe-area-inset-top)) 18px 14px;
+        background:rgba(8,11,19,.98); border-bottom:1px solid rgba(148,163,184,.18);
+      }
+      #mobileMenuTitle { color:#f3f5ff; font:800 17px/1.2 Manrope,system-ui,sans-serif; }
+      #moreMenu #mobileMenuClose {
+        display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px;
+        min-width:48px; min-height:48px; padding:0; border:1px solid rgba(169,154,255,.38);
+        border-radius:14px; background:#17172a; color:#fff; font:400 30px/1 system-ui,sans-serif;
+        cursor:pointer; touch-action:manipulation;
+      }
+      #moreMenu #mobileMenuClose:focus-visible { outline:2px solid #c1b6ff; outline-offset:3px; }
+      #moreMenu #guestAccountLabel,
+      #moreMenu #trackHomeMenuActions > .more-menu-label,
+      #moreMenu #signedInQuestActions > .more-menu-label,
+      #moreMenu #signedInNavigation > .more-menu-label,
+      #moreMenu #signedInAccountActions > .more-menu-label {
+        padding:10px 2px 9px; color:#91a0ba; font-size:11px; letter-spacing:1.6px;
+      }
+      #moreMenu #guestAuthActions,
+      #moreMenu #trackHomeMenuActions .more-menu-actions,
+      #moreMenu #signedInNavigation .more-menu-nav,
+      #moreMenu #signedInAccountActions .more-menu-actions {
+        display:grid; grid-template-columns:minmax(0,1fr); gap:8px;
+      }
+      #moreMenu #signedInQuestActions,
+      #moreMenu #signedInNavigation,
+      #moreMenu #signedInAccountActions,
+      #moreMenu #trackHomeMenuActions {
+        display:block; margin:0 0 14px; padding:13px 14px 14px;
+        border:1px solid rgba(148,163,184,.18); border-radius:16px; background:#111925;
+      }
+      #moreMenu [role="menuitem"] {
+        min-height:58px; padding:10px 12px; gap:13px;
+        border:1px solid rgba(148,163,184,.10); border-radius:13px;
+        background:#151f2d; color:#f0f3fb; font:650 15px/1.35 Manrope,system-ui,sans-serif;
+      }
+      #moreMenu .more-icon { width:38px; height:38px; flex:0 0 38px; border-radius:11px; font-size:16px; }
+      #moreMenu #trackHomeMenuActions [data-more-action="returnToTrack"] { grid-column:auto; }
+    }
+    @media(max-width:360px) {
+      #moreMenu { padding-left:14px; padding-right:14px; }
+      #moreMenu #mobileMenuHeader { margin-left:-14px; margin-right:-14px; padding-left:14px; padding-right:14px; }
+      #moreMenu [role="menuitem"] { font-size:14px; }
+    }
+</style>
 
 </head>
 
@@ -8259,6 +8321,10 @@ input,select,textarea{min-width:0}
         <div class="hamburger-wrap">
           <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="moreMenu">☰</button>
           <div class="more-menu" id="moreMenu" role="menu" aria-label="Application navigation" hidden>
+            <div id="mobileMenuHeader">
+              <span id="mobileMenuTitle">Navigation</span>
+              <button id="mobileMenuClose" type="button" aria-label="Close navigation menu">×</button>
+            </div>
             <div class="more-menu-label" id="guestAccountLabel">Account</div>
             <div class="more-menu-actions" id="guestAuthActions">
               <button type="button" role="menuitem" data-more-action="signIn"><span class="more-icon">↪</span>Sign in</button>
@@ -12105,6 +12171,10 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     }
     $("hamburger").addEventListener("click", () => $("hamburger").getAttribute("aria-expanded") === "true" ? closeMoreMenu() : openMoreMenu());
     $("moreMenu").addEventListener("click", e => {
+      if (e.target.closest("#mobileMenuClose")) {
+        closeMoreMenu(true);
+        return;
+      }
       const viewButton = e.target.closest("#moreMenu [data-view]");
       if (viewButton) {
         closeTrackHome();
