@@ -9479,7 +9479,8 @@ input,select,textarea{min-width:0}
         return false;
       }
       const snapshot = captureProgressSnapshot();
-      snapshot.queuedAt = Date.now();
+      const snapshotKey = progressSnapshotKey(snapshot);
+      snapshot.queuedAt = Math.max(Date.now(), Number(pendingProgressSnapshots.get(snapshotKey)?.queuedAt || 0) + 1);
       if (!persistPendingProgressSnapshot(snapshot)) {
         setSyncStatus("error", "This browser could not preserve a recovery copy of your latest changes.");
         toast("We couldn't safely save a local recovery copy. Check browser storage before continuing.");
