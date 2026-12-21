@@ -86,6 +86,7 @@
             <label>Username<input name="username" maxlength="30" required placeholder="unique_username"></label>
             <label>Email<input name="email" type="email" autocomplete="off" required placeholder="name@example.com"></label>
             <label>Temporary password<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
+            <label>Account type<select name="account_type"><option value="user">Regular User</option><option value="special_user">Special User</option></select></label>
             <label>Assign a learning track <span class="admin-optional">Optional</span><select name="track_id"><option value="">Do not assign now</option></select></label>
             <div class="admin-create-actions"><button type="submit" class="admin-button primary">Create account</button><small>Creates a confirmed account. The temporary password should be shared securely.</small></div>
           </form>
