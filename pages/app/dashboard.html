@@ -8318,6 +8318,7 @@ input,select,textarea{min-width:0}
         <input type="file" id="avatarFile" accept="image/jpeg,image/png,image/webp" hidden>
         <button class="btn subtle" id="signOut" type="button" hidden>Sign out</button>
         <button class="btn primary auth-nav-button" id="authNavButton" type="button" hidden>Sign in</button>
+        <div id="superAdminNoticeWrap" style="display:none;position:relative"><button id="superAdminNoticeBell" type="button" aria-label="Notifications" title="Notifications" style="position:relative;width:40px;height:40px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="superAdminNoticeCount" hidden style="position:absolute;right:-5px;top:-5px;background:#eab84c;color:#201600;border-radius:20px;padding:2px 5px;font-size:10px">0</span></button><div id="superAdminNoticePanel" hidden style="position:absolute;right:0;top:48px;z-index:1500;width:min(350px,calc(100vw - 30px));max-height:65vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:14px;padding:12px;box-shadow:0 18px 50px #0008"><strong>Notifications</strong><button id="superAdminNoticeClose" type="button" aria-label="Close" style="float:right">×</button><div id="superAdminNoticeList"></div></div></div>
         <div class="avatar avatar-editable" id="profileAvatar" role="button" aria-label="Edit profile" title="Edit profile" tabindex="0">D</div>
         <div class="hamburger-wrap">
           <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="moreMenu">☰</button>
@@ -9973,20 +9974,22 @@ input,select,textarea{min-width:0}
       });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
-    function startSuperAdminLearningAlerts() {
-      if (!isSuperAdmin || !supabaseClient || adminLearningNotificationsChannel) return;
-      adminLearningNotificationsChannel = supabaseClient.channel("follow-track-super-admin-learning-alerts")
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_notifications" }, payload => {
-          const item = payload.new || {};
-          const title = String(item.title || "New admin notification").trim();
-          const message = String(item.message || "").trim();
-          toast(message ? `${title}: ${message}` : title, 7000);
-        })
-        .subscribe(state => {
-          if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
-            console.warn("Super Admin live notifications are reconnecting:", state);
-          }
-        });
+    let superAdminNoticeItems = [];
+    function renderSuperAdminNoticeItems() {
+      const list = $("superAdminNoticeList"), count = $("superAdminNoticeCount"); if (!list || !count) return;
+      const unread = superAdminNoticeItems.filter(x => !x.read_at).length; count.textContent = unread > 99 ? "99+" : String(unread); count.hidden = unread === 0; list.replaceChildren();
+      if (!superAdminNoticeItems.length) { const p = document.createElement("p"); p.textContent = "You are all caught up."; list.append(p); return; }
+      superAdminNoticeItems.forEach(item => { const b = document.createElement("button"); b.type = "button"; b.style.cssText = "display:block;width:100%;text-align:left;padding:10px;border:0;border-radius:9px;background:transparent;color:inherit;cursor:pointer"; const t = document.createElement("strong"); t.textContent = item.title || "Admin update"; const m = document.createElement("span"); m.textContent = item.message || ""; m.style.cssText = "display:block;font-size:12px;opacity:.75;margin-top:4px"; b.append(t,m); b.addEventListener("click", async () => { if (!item.read_at) { const r = await supabaseClient.from("admin_notifications").update({read_at:new Date().toISOString()}).eq("id",item.id).is("read_at",null); if (r.error) return; item.read_at = new Date().toISOString(); renderSuperAdminNoticeItems(); } $("superAdminNoticePanel").hidden = true; if (item.target_path) window.location.assign(item.target_path); }); list.append(b); });
+    }
+    async function startSuperAdminLearningAlerts() {
+      if (!isSuperAdmin || !supabaseClient) return; $("superAdminNoticeWrap").style.display = "flex";
+      const r = await supabaseClient.from("admin_notifications").select("id,event_type,title,message,target_path,created_at,read_at").order("created_at",{ascending:false}).limit(40);
+      if (!r.error) { superAdminNoticeItems = r.data || []; renderSuperAdminNoticeItems(); }
+      if (adminLearningNotificationsChannel) return;
+      adminLearningNotificationsChannel = supabaseClient.channel("follow-track-super-admin-learning-alerts").on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_notifications"},payload => { const item = payload.new || {}; superAdminNoticeItems = [item,...superAdminNoticeItems.filter(x=>x.id!==item.id)].slice(0,40); renderSuperAdminNoticeItems(); toast(item.title || "New admin update",6500); }).subscribe(state => { if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") console.warn("Super Admin live notifications reconnecting:",state); });
+      $("superAdminNoticeBell").addEventListener("click",() => { $("superAdminNoticePanel").hidden = !$("superAdminNoticePanel").hidden; });
+      $("superAdminNoticeClose").addEventListener("click",() => { $("superAdminNoticePanel").hidden = true; });
+      document.addEventListener("click",e => { const w=$("superAdminNoticeWrap"); if (w && !w.contains(e.target)) $("superAdminNoticePanel").hidden=true; });
     }
     async function showPendingTrackAssignmentNotifications(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (!expectedUserId || !supabaseClient || !window.FollowTrackNotifications?.showAssignmentNotice
