@@ -73,6 +73,17 @@
           return;
         }
         markAuthenticated();
+        if (page === "dashboard" && session.user?.id && window.FollowTrackSupabase?.client) {
+          const noticeClient = window.FollowTrackSupabase.client;
+          noticeClient.channel("follow-track-account-decision-" + session.user.id)
+            .on("postgres_changes", { event: "INSERT", schema: "public", table: "account_event_notices", filter: "user_id=eq." + session.user.id }, async payload => {
+              if (payload.new?.event_type !== "account_disapproved") return;
+              const message = payload.new.message || "Your account was not approved. Please contact the administrator. You can continue with your offline learning data.";
+              try { localStorage.removeItem("ft_signup_approval_receipt_v1"); sessionStorage.removeItem("ft_signup_approval_receipt_v1"); } catch (_) {}
+              await auth.signOut();
+              window.location.replace(config.loginUrl + "?message=" + encodeURIComponent(message));
+            }).subscribe();
+        }
       }
     } else if (page === "landing" || page === "login" || page === "signup" || page === "forgot") {
       const recoveryMarker = `${window.location.search}${window.location.hash}`;
