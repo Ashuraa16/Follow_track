@@ -134,8 +134,11 @@
   window.addEventListener("followtrack:auth", event => {
     const { event: authEvent, session } = event.detail;
     if (!session && ["SIGNED_OUT", "USER_DELETED"].includes(authEvent)) {
-      if (page === "dashboard" && new URLSearchParams(window.location.search).get("offline") === "1") return;
-      if (page === "dashboard" || page === "admin") redirect(config.loginUrl);
+      if (page === "dashboard") {
+        if (new URLSearchParams(window.location.search).get("offline") !== "1") redirect(config.dashboardUrl + "?offline=1");
+        return;
+      }
+      if (page === "admin") redirect(config.loginUrl);
     }
   });
 
