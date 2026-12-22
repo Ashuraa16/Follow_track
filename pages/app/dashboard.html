@@ -1474,6 +1474,12 @@
       opacity: 1;
       transform: translate(-50%, 0)
     }
+    .toast[data-kind="error"] { background:#2b1720; border-color:#f08b9a88; color:#ffe9ed; }
+    .toast[data-kind="success"] { background:#14291f; border-color:#72d9b188; color:#e6fff1; }
+    .toast[data-kind="loading"] { background:#171f35; border-color:#a99aff88; color:#f0edff; }
+    .toast[data-kind="loading"]::before { content:""; display:inline-block; width:12px; height:12px; margin-right:10px; vertical-align:-2px; border:2px solid #a99aff55; border-top-color:#c5b8ff; border-radius:50%; animation:ftToastSpin .7s linear infinite; }
+    @keyframes ftToastSpin { to { transform:rotate(360deg); } }
+    @media(max-width:520px){.toast{bottom:calc(16px + env(safe-area-inset-bottom));width:calc(100vw - 24px);padding:13px 15px;font-size:12px}}
 
     .footer {
       text-align: center;
@@ -7410,6 +7416,7 @@ input,select,textarea{min-width:0}
     #moreMenu #signedInAccountActions .more-menu-actions {
       display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;
     }
+    #moreMenu [role="menuitem"][hidden] { display:none !important; }
     #moreMenu [role="menuitem"] {
       box-sizing:border-box; width:100%; min-width:0; min-height:46px;
       display:flex; align-items:center; gap:10px;
@@ -8761,7 +8768,7 @@ input,select,textarea{min-width:0}
       <button class="share-retry" id="shareRetry" type="button" hidden>Retry sharing status</button>
     </section>
   </div>
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../assets/js/core/config.js"></script>
   <script src="../../assets/js/core/supabase-client.js"></script>
@@ -12399,14 +12406,19 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (active && !focusTimerInterval) focusTimerInterval = setInterval(updateFocusTimer, 1000);
       if (!active && focusTimerInterval) { clearInterval(focusTimerInterval); focusTimerInterval = null; }
     }
-    function toast(s, duration = 5000) {
+    function toast(s, duration = 5000, kind = "info") {
       const t = $("toast");
       if (!t || !s) return;
       t.textContent = s;
+      t.dataset.kind = kind;
       t.classList.add("show");
       clearTimeout(toast.timer);
-      toast.timer = setTimeout(() => t.classList.remove("show"), Math.max(1000, duration));
+      if (kind !== "loading") toast.timer = setTimeout(() => t.classList.remove("show"), Math.max(1800, duration));
     }
+    toast.loading = message => toast(message || "Working…", 0, "loading");
+    toast.success = message => toast(message, 4200, "success");
+    toast.error = message => toast(message, 7000, "error");
+    toast.dismiss = () => { const t = $("toast"); if (t) t.classList.remove("show"); clearTimeout(toast.timer); };
     function stats(moduleProgress = moduleProgressData()) {
       const progress = progressTotals(moduleProgress);
       const n = progress.completedTopics, p = progress.totalTopics ? Math.round(n / progress.totalTopics * 100) : 0;
@@ -12558,6 +12570,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const actionButton = e.target.closest("#moreMenu [data-more-action]");
       if (!actionButton) return;
       const action = actionButton.dataset.moreAction;
+      if (action === "signOut" && (offlineMode || guestMode || !authUser)) { actionButton.hidden = true; syncMoreMenuActions(); return; }
       closeMoreMenu(true);
       if (action === "adminDashboard") {
         if (isSuperAdmin) window.location.assign("/pages/admin/index.html");
@@ -12610,6 +12623,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         if (createMenuAction) createMenuAction.hidden = hasTrack;
         if (importMenuAction) importMenuAction.hidden = hasTrack;
         $("signedInAccountActions").hidden = true; $("adminDashboardMenuAction").hidden = true;
+        $("moreSignOut").hidden = true; $("moreSignOut").setAttribute("aria-hidden","true");
         $("moreContinueTrack").hidden = !hasTrack;
         $("authNavButton").hidden = true; $("profileAvatar").hidden = true; $("signOut").hidden = true;
         $("editTrack").hidden = !hasTrack; $("import").hidden = hasTrack; $("export").hidden = !hasTrack;
@@ -12624,6 +12638,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("adminDashboardMenuAction").hidden = true;
         $("guestAccountLabel").hidden = false;
         $("guestAuthActions").hidden = false;
+        $("moreSignOut").hidden = true; $("moreSignOut").setAttribute("aria-hidden","true");
         $("signedInNavigation").hidden = !Boolean(activeTrackId);
         $("moreMenu").classList.toggle("no-active-track", !activeTrackId);
         return;
