@@ -12621,7 +12621,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (offlineMode) {
         const hasTrack = Boolean(activeTrackId);
         const onTrackLibrary = document.querySelector(".shell")?.classList.contains("track-home-active");
-        $("guestAccountLabel").textContent = "OFFLINE LEARNING · THIS DEVICE"; $("guestAccountLabel").hidden = false;
+        $("guestAccountLabel").textContent = offlineAccessState === "rejected" ? "ACCOUNT REVIEW · REJECTED" : "OFFLINE LEARNING · THIS DEVICE"; $("guestAccountLabel").hidden = false;
         $("guestAuthActions").hidden = false; $("trackHomeMenuActions").hidden = !onTrackLibrary;
         $("signedInQuestActions").hidden = !hasTrack || onTrackLibrary; $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
         const createMenuAction = $("moreMenu").querySelector('[data-more-action="createQuest"]');
