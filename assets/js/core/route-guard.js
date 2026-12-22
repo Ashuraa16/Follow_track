@@ -37,9 +37,18 @@
     if (currentAccess.account_status === "pending_approval") return config.dashboardUrl;
     if (currentAccess.is_active !== true) {
       const reason = currentAccess.reason || "This account is currently unable to sign in.";
-      await auth.signOut();
-      if (page === "login") markUnauthenticated(reason);
-      else redirect(`${config.loginUrl}?message=${encodeURIComponent(reason)}`);
+      if (page === "dashboard") {
+        try {
+          const userId = (await auth.getUser()).data?.user?.id;
+          const saved = userId ? localStorage.getItem("followTrack_localOnly_v1:" + userId) : null;
+          if (saved) localStorage.setItem("followTrack_guest_v1:offline-local-track", saved);
+        } catch (_) {}
+        await auth.signOut();
+        redirect("/pages/app/dashboard.html?offline=1&message=" + encodeURIComponent(reason + " Your offline learning is still available on this device."));
+      } else {
+        await auth.signOut();
+        markUnauthenticated(reason);
+      }
       return null;
     }
     return access.destinationFor(currentAccess, config);
@@ -55,12 +64,12 @@
       if (!session) {
         const params = new URLSearchParams(window.location.search);
         const guestCode = params.get("import") || "";
-        const validGuestRoute = page === "dashboard"
-          && params.get("guest") === "1"
-          && /^[0-9A-Za-z]{8}$/.test(guestCode);
-        if (validGuestRoute) {
+        const validOfflineRoute = page === "dashboard" && params.get("offline") === "1";
+        const validGuestRoute = page === "dashboard" && params.get("guest") === "1" && /^[0-9A-Za-z]{8}$/.test(guestCode);
+        const validLocalRoute = validOfflineRoute || validGuestRoute;
+        if (validLocalRoute) {
           markAuthenticated();
-          document.documentElement.dataset.authState = "guest";
+          document.documentElement.dataset.authState = validOfflineRoute ? "offline" : "guest";
           return;
         }
         const intended = page === "dashboard"
