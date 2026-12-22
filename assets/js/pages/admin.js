@@ -497,6 +497,7 @@
         specialBadge.textContent = "Special User";
         badges.append(specialBadge);
       }
+      if (profileMissing) { const quick=document.createElement("div"); quick.className="admin-pending-quick-actions"; const ok=createAdminButton("✓","admin-button primary admin-icon-action"); ok.title="Approve account"; ok.setAttribute("aria-label","Approve account"); ok.dataset.approveUser=user.user_id; const no=createAdminButton("×","admin-button admin-danger admin-icon-action"); no.title="Disapprove and permanently delete account"; no.setAttribute("aria-label","Disapprove account"); no.dataset.disapproveUser=user.user_id; no.dataset.deleteEmail=user.email||""; quick.append(ok,no); badges.append(quick); }
       header.append(identity, badges);
 
       const meta = document.createElement("div");
@@ -757,6 +758,7 @@
       approval.dataset.status = track.approval_status || "approved";
       approval.textContent = String(track.approval_status || "approved").replaceAll("_", " ");
       badges.append(visibility, state, approval);
+      if (track.approval_status && !["approved","published"].includes(String(track.approval_status).toLowerCase())) { const quick=document.createElement("div"); quick.className="admin-pending-quick-actions"; const ok=createAdminButton("✓","admin-button primary admin-icon-action"); ok.title="Approve track"; ok.setAttribute("aria-label","Approve track"); ok.dataset.quickReviewTrack=track.id; ok.dataset.quickReviewAction="approve"; const no=createAdminButton("×","admin-button admin-danger admin-icon-action"); no.title="Disapprove track"; no.setAttribute("aria-label","Disapprove track"); no.dataset.quickReviewTrack=track.id; no.dataset.quickReviewAction="reject"; quick.append(ok,no); badges.append(quick); }
       header.append(identity, badges);
 
       const meta = document.createElement("div");
@@ -1309,6 +1311,7 @@
     }
   });
 
+  document.querySelector("[data-tracks-table]").addEventListener("click", async event => { const b=event.target.closest("[data-quick-review-track]"); if(!b)return; const id=b.dataset.quickReviewTrack,action=b.dataset.quickReviewAction,title=tracks.find(x=>x.id===id)?.name||"this track"; if(!window.confirm(action==="approve"?"Approve "+title+" and assign it to its creator?":"Disapprove "+title+"? The creator will be notified."))return; setButtonBusy(b,true,action==="approve"?"Approving…":"Rejecting…"); try { await rpc("admin_review_track",{p_track:id,p_action:action,p_reason:action==="reject"?"Disapproved by Super Admin":null}); showMessage(action==="approve"?"Track approved and assigned.":"Track disapproved. The creator will be notified.","success"); await Promise.all([loadPendingTracks(),loadTracks(),loadOverview(),loadActivity()]); } catch(error){showRpcError("Could not review track",error);} finally{setButtonBusy(b,false);} });
   document.querySelector("[data-pending-tracks-table]").addEventListener("click", async event => {
     const actionButton = event.target.closest("[data-review-track]");
     if (!actionButton) return;
@@ -1428,6 +1431,8 @@
       }
       return;
     }
+    const disapproveUser = event.target.closest("[data-disapprove-user]");
+    if (disapproveUser) { const email=disapproveUser.dataset.deleteEmail||"this pending signup"; if(!window.confirm("Disapprove and permanently delete "+email+"? The Auth account and linked application data will be removed.")) return; setButtonBusy(disapproveUser,true,"Removing…"); try { await authAction("delete_user",{target_user:disapproveUser.dataset.disapproveUser}); showMessage("Signup disapproved and account permanently deleted.","success"); await Promise.all([loadUsers(),loadOverview(),loadActivity()]); } catch(error) { showRpcError("Could not disapprove signup",error); } finally { setButtonBusy(disapproveUser,false); } return; }
     const approveUser = event.target.closest("[data-approve-user]");
     if (approveUser) {
       if (!window.confirm("Approve this signup? This creates the user's Follow Track profile and enables application access.")) return;
