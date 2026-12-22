@@ -10852,6 +10852,18 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           if (accessState?.account_status === "pending_approval") {
             localOnlyMode = true;
             authProfile = { id: sessionUserId, display_name: profileDisplayName, username: authUser.user_metadata?.username || "", avatar_url: "", active_track_id: null };
+            const userLocalKey = "followTrack_localOnly_v1:" + sessionUserId;
+            try {
+              if (!localStorage.getItem(userLocalKey)) {
+                const offlineSnapshot = JSON.parse(localStorage.getItem("followTrack_guest_v1:offline-local-track") || "null");
+                if (offlineSnapshot?.pack) {
+                  offlineSnapshot.trackId = "local-" + sessionUserId;
+                  offlineSnapshot.guest = false;
+                  offlineSnapshot.shareCode = null;
+                  localStorage.setItem(userLocalKey, JSON.stringify(offlineSnapshot));
+                }
+              }
+            } catch (transferError) { console.warn("Offline workspace transfer to pending account was deferred:", transferError); }
             const storageKey = localOnlyStorageKey(sessionUserId);
             let localSaved = null;
             try {
