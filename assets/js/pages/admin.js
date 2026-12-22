@@ -480,7 +480,8 @@
       const email = document.createElement("small");
       email.textContent = user.email || user.user_id;
       identityText.append(name, email);
-      identity.append(selectorLabel, identityText);
+      if (!profileMissing) identity.append(selectorLabel);
+      identity.append(identityText);
 
       const badges = document.createElement("div");
       badges.className = "admin-record-badges";
@@ -491,7 +492,7 @@
       const roleBadge = document.createElement("span");
       roleBadge.className = "admin-role-pill";
       roleBadge.textContent = user.role === "super_admin" ? "Super Admin" : "User";
-      badges.append(statusBadge, roleBadge);
+      if (profileMissing) { badges.append(statusBadge); } else { badges.append(statusBadge, roleBadge); }
       if (user.is_special_user) {
         const specialBadge = document.createElement("span");
         specialBadge.className = "admin-role-pill";
@@ -513,6 +514,22 @@
         item.append(caption, content);
         meta.append(item);
       });
+
+      if (profileMissing) {
+        meta.hidden = true;
+        const more = createAdminButton("View more information", "admin-button secondary admin-pending-more");
+        more.setAttribute("aria-expanded", "false");
+        more.addEventListener("click", () => {
+          meta.hidden = !meta.hidden;
+          more.textContent = meta.hidden ? "View more information" : "Hide information";
+          more.setAttribute("aria-expanded", String(!meta.hidden));
+        });
+        const pendingActions = card.querySelector(".admin-pending-quick-actions");
+        if (pendingActions) pendingActions.append(more);
+        card.append(header, meta);
+        list.append(card);
+        return;
+      }
 
       const toggle = createAdminButton("Manage account", "admin-button secondary admin-record-toggle");
       toggle.dataset.toggleUserDetails = user.user_id;
@@ -774,6 +791,25 @@
         item.append(caption, content);
         meta.append(item);
       });
+
+      const pendingTrack = track.approval_status && !["approved", "published"].includes(String(track.approval_status).toLowerCase());
+      if (pendingTrack) {
+        identity.replaceChildren(identityText);
+        badges.replaceChildren(approval);
+        meta.hidden = true;
+        const more = createAdminButton("View more information", "admin-button secondary admin-pending-more");
+        more.setAttribute("aria-expanded", "false");
+        more.addEventListener("click", () => {
+          meta.hidden = !meta.hidden;
+          more.textContent = meta.hidden ? "View more information" : "Hide information";
+          more.setAttribute("aria-expanded", String(!meta.hidden));
+        });
+        const pendingActions = card.querySelector(".admin-pending-quick-actions");
+        if (pendingActions) pendingActions.append(more);
+        card.append(header, meta);
+        list.append(card);
+        return;
+      }
 
       const toggle = createAdminButton("Manage track", "admin-button secondary admin-record-toggle");
       toggle.dataset.toggleTrackDetails = track.id;
