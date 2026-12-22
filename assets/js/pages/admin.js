@@ -449,7 +449,7 @@
     }
 
     items.forEach(user => {
-      const profileMissing = Boolean(user.profile_missing || user.account_status === "needs_setup");
+      const profileMissing = Boolean(user.profile_missing || ["needs_setup", "pending_approval", "pending"].includes(String(user.account_status || "").toLowerCase()));
       const card = document.createElement("article");
       card.className = "admin-record-card" + (profileMissing ? " is-pending-approval" : "");
 
@@ -870,7 +870,7 @@
     }
     items.forEach(track => {
       const card = document.createElement("article");
-      card.className = "admin-record-card admin-track-card";
+      card.className = "admin-record-card admin-track-card is-pending-review";
       const header = document.createElement("div");
       header.className = "admin-record-header";
       const identity = document.createElement("div");
@@ -1416,9 +1416,15 @@
     if (toggle) {
       const panel = toggle.closest(".admin-record-card")?.querySelector(".admin-record-details");
       if (panel) {
-        panel.hidden = !panel.hidden;
-        toggle.setAttribute("aria-expanded", String(!panel.hidden));
-        toggle.textContent = panel.hidden ? "Manage account" : "Close management";
+        const opening = panel.hidden;
+        document.querySelectorAll("[data-users-table] .admin-record-details").forEach(other => { other.hidden = true; });
+        document.querySelectorAll("[data-users-table] [data-toggle-user-details]").forEach(button => {
+          button.setAttribute("aria-expanded", "false");
+          button.textContent = "Manage account";
+        });
+        panel.hidden = !opening;
+        toggle.setAttribute("aria-expanded", String(opening));
+        toggle.textContent = opening ? "Close management" : "Manage account";
       }
       return;
     }
@@ -1546,9 +1552,15 @@
     if (toggle) {
       const panel = toggle.closest(".admin-record-card")?.querySelector(".admin-record-details");
       if (panel) {
-        panel.hidden = !panel.hidden;
-        toggle.setAttribute("aria-expanded", String(!panel.hidden));
-        toggle.textContent = panel.hidden ? "Manage track" : "Close management";
+        const opening = panel.hidden;
+        document.querySelectorAll("[data-tracks-table] .admin-record-details").forEach(other => { other.hidden = true; });
+        document.querySelectorAll("[data-tracks-table] [data-toggle-track-details]").forEach(button => {
+          button.setAttribute("aria-expanded", "false");
+          button.textContent = "Manage track";
+        });
+        panel.hidden = !opening;
+        toggle.setAttribute("aria-expanded", String(opening));
+        toggle.textContent = opening ? "Close management" : "Manage track";
       }
       return;
     }
