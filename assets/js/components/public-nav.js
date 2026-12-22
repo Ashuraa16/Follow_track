@@ -19,6 +19,17 @@
     root.querySelector(".ft-approval-dismiss,.ft-approval-x")?.addEventListener("click", () => root.remove());
   }
 
+  function renderRejectedNotice() {
+    document.querySelector("[data-account-rejected-notice]")?.remove();
+    const notice = document.createElement("aside");
+    notice.dataset.accountRejectedNotice = "true";
+    notice.setAttribute("role", "status");
+    notice.innerHTML = '<strong>Account access is unavailable</strong><span>This signup is no longer awaiting approval. Contact the administrator if you believe this is a mistake. You can continue learning offline or create a new account.</span><div><a href="/pages/app/dashboard.html?offline=1&state=rejected">Continue offline</a><a href="/pages/auth/signup.html">Create account</a></div>';
+    const style = document.createElement("style");
+    style.textContent = '[data-account-rejected-notice]{position:fixed;z-index:99998;right:20px;bottom:20px;width:min(420px,calc(100vw - 32px));padding:18px;border:1px solid rgba(239,181,93,.4);border-radius:16px;background:#211c16;color:#fff1d6;box-shadow:0 18px 55px #0008;display:grid;gap:10px;font:13px/1.55 system-ui}[data-account-rejected-notice] span{color:#d5c5aa}[data-account-rejected-notice] div{display:flex;flex-wrap:wrap;gap:10px}[data-account-rejected-notice] a{color:#ffe0a3;font-weight:700;text-decoration:none}@media(max-width:520px){[data-account-rejected-notice]{right:12px;bottom:12px;width:calc(100vw - 24px)}}';
+    notice.append(style); document.body.append(notice);
+  }
+
   async function checkApprovalReceipt() {
     let receipt;
     try { receipt = JSON.parse(localStorage.getItem(receiptKey) || "null"); } catch (_) { return; }
@@ -34,6 +45,8 @@
         renderApprovalNotice(status);
       } else if (status === "invalid") {
         localStorage.removeItem(receiptKey);
+        localStorage.setItem("ft_account_access_state_v1", "rejected");
+        renderRejectedNotice();
       }
     } catch (error) {
       console.warn("Could not check signup approval status:", error);
@@ -44,19 +57,26 @@
     const nav = document.querySelector("[data-public-nav]");
     if (!nav) return;
     try {
-      if (localStorage.getItem(receiptKey)) {
-        const current = await auth.getSession();
-        if (current.data?.session) await auth.signOut();
-      }
       const { data } = await auth.getSession();
       if (data.session) {
-        nav.innerHTML = '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><a class="ft-button" href="/pages/app/dashboard.html?offline=1">Continue offline</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
-        nav.querySelector("[data-public-signout]").addEventListener("click", async () => {
-          await auth.signOut();
+        let pending = false;
+        try {
+          const accessState = await window.FollowTrackAccess?.getCurrentAccess();
+          pending = accessState?.account_status === "pending_approval";
+        } catch (_) {}
+        nav.innerHTML = pending
+          ? '<a class="ft-button primary" href="/pages/app/dashboard.html">Continue learning</a><span class="ft-button" aria-label="Account status">Approval pending</span><button class="ft-button" type="button" data-public-signout>Sign out</button>'
+          : '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><a class="ft-button" href="/pages/app/dashboard.html?offline=1">Continue offline</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
+        nav.querySelector("[data-public-signout]")?.addEventListener("click", async () => {
+          const button = nav.querySelector("[data-public-signout]");
+          if (button) button.disabled = true;
+          const result = await auth.signOut();
+          if (result?.error) { if (button) button.disabled = false; return; }
           window.location.replace("/index.html");
         });
       } else {
         nav.innerHTML = '<a class="ft-button" href="/pages/auth/login.html">Sign in</a><a class="ft-button primary" href="/pages/auth/signup.html">Sign up</a><a class="ft-button" href="/pages/app/dashboard.html?offline=1">Continue offline</a>';
+        if (localStorage.getItem(receiptKey)) void checkApprovalReceipt();
       }
     } catch (_) {
     } finally {
@@ -66,6 +86,7 @@
   }
   renderNav();
   window.addEventListener("followtrack:auth", event => { if (["SIGNED_OUT","SIGNED_IN"].includes(event.detail?.event)) void renderNav(); });
+  if (localStorage.getItem("ft_account_access_state_v1") === "rejected") renderRejectedNotice();
   void checkApprovalReceipt();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void checkApprovalReceipt();
