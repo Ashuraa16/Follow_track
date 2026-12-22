@@ -149,7 +149,7 @@
     status.textContent = message;
     status.dataset.kind = kind;
     status.hidden = !message;
-    if (message) showAdminToast(message);
+    if (message) showAdminToast(message, kind);
   }
 
   function clearMessage() {
