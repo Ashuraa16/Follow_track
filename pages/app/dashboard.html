@@ -12590,7 +12590,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         const onTrackLibrary = document.querySelector(".shell")?.classList.contains("track-home-active");
         $("guestAccountLabel").textContent = "OFFLINE LEARNING · THIS DEVICE"; $("guestAccountLabel").hidden = false;
         $("guestAuthActions").hidden = false; $("trackHomeMenuActions").hidden = !onTrackLibrary;
-        $("signedInQuestActions").hidden = true; $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
+        $("signedInQuestActions").hidden = !hasTrack || onTrackLibrary; $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
+        const createMenuAction = $("moreMenu").querySelector('[data-more-action="createQuest"]');
+        const importMenuAction = $("moreMenu").querySelector('[data-more-action="importQuest"]');
+        if (createMenuAction) createMenuAction.hidden = hasTrack;
+        if (importMenuAction) importMenuAction.hidden = hasTrack;
         $("signedInAccountActions").hidden = true; $("adminDashboardMenuAction").hidden = true;
         $("moreContinueTrack").hidden = !hasTrack;
         $("authNavButton").hidden = true; $("profileAvatar").hidden = true; $("signOut").hidden = true;
