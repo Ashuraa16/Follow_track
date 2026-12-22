@@ -378,8 +378,15 @@ body {
 .admin-notification-item span{color:#aab7ca;font-size:10px;line-height:1.5}
 .admin-notification-item time{color:#7889a2;font-size:9px}
 .admin-notification-empty{padding:24px 16px;color:var(--admin-muted);font-size:11px;text-align:center}
-.admin-toast-region{position:fixed;z-index:1000;top:18px;right:18px;max-width:min(360px,calc(100vw - 36px));padding:13px 16px;border:1px solid #62558f;border-radius:12px;background:#1b1930;color:#f1edff;box-shadow:0 16px 50px #0008;font-size:12px;line-height:1.5;opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}
-.admin-toast-region.is-visible{opacity:1;transform:translateY(0)}
+.admin-toast-region{position:fixed;z-index:1000;top:18px;right:18px;display:flex;align-items:center;gap:10px;max-width:min(390px,calc(100vw - 36px));padding:14px 16px;border:1px solid #62558f;border-radius:14px;background:rgba(27,25,48,.96);backdrop-filter:blur(14px);color:#f1edff;box-shadow:0 18px 55px #0009;font-size:12px;line-height:1.55;opacity:0;transform:translateY(-10px) scale(.985);pointer-events:none;transition:opacity .22s ease,transform .28s cubic-bezier(.2,.8,.2,1)}
+.admin-toast-region.is-visible{opacity:1;transform:translateY(0) scale(1)}
+.admin-toast-region[data-kind="success"]{border-color:#39765d;background:rgba(18,43,33,.96);color:#d9ffeb}
+.admin-toast-region[data-kind="error"]{border-color:#874554;background:rgba(49,23,31,.97);color:#ffe4e9}
+.admin-toast-region[data-kind="loading"]{border-color:#7468b6;background:rgba(29,27,54,.97);color:#f1edff}
+.admin-toast-spinner{width:14px;height:14px;flex:0 0 14px;border:2px solid #a99aff55;border-top-color:#c5b8ff;border-radius:50%;animation:adminToastSpin .72s linear infinite}
+@keyframes adminToastSpin{to{transform:rotate(360deg)}}
+@media(max-width:680px){.admin-toast-region{top:auto;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));left:12px;max-width:none;width:auto;box-sizing:border-box}}
+@media(prefers-reduced-motion:reduce){.admin-toast-region,.admin-toast-spinner{transition:none;animation:none}}
 @media(max-width:680px){.admin-topbar-actions{gap:10px}.admin-notification-toggle{min-height:38px;padding:0 9px}.admin-notification-toggle>span:nth-child(2){display:none}.admin-live{font-size:0}.admin-live span{font-size:10px}}
 
 
