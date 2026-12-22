@@ -9971,7 +9971,7 @@ input,select,textarea{min-width:0}
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
       syncMoreMenuActions();
-      void refreshAvailableTracks().catch(error => {
+      if (!offlineMode) void refreshAvailableTracks().catch(error => {
         console.error("Could not refresh the assigned track list:", error);
         $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
       });
@@ -10031,9 +10031,10 @@ input,select,textarea{min-width:0}
       if (offlineMode) {
         const hasTrack = Boolean(activeTrackId);
         ["editTrack","export","trackHomeExport"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
-        ["import","trackHomeImport"].forEach(id => { if ($(id)) $(id).hidden = hasTrack; });
+        ["import"].forEach(id => { if ($(id)) $(id).hidden = hasTrack; });
         ["duplicateTrack","removeTrack","trackSwitcher","shareActiveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
-        $("trackHomeCreate").hidden = hasTrack; $("trackHomeImport").hidden = hasTrack;
+        if ($("createQuest")) $("createQuest").hidden = hasTrack;
+        if ($("importQuest")) $("importQuest").hidden = hasTrack;
         syncMoreMenuActions(); syncShareHeader(); return;
       }
       if (guestMode) {
@@ -10190,6 +10191,17 @@ input,select,textarea{min-width:0}
         rewards: defaultRewardsForTrack(modules, [], [])
       };
 
+      if (offlineMode) {
+        if (activeTrackId) throw new Error("Offline mode supports one learning track. Sign in to create additional tracks.");
+        restoreTrackContent(pack);
+        setOfflineTrackIdentity("offline-local-track");
+        state = normalizeProgressState(null, DATA);
+        saveLocalOnlySnapshot(pack);
+        closeBuilder();
+        render(); renderSession(); syncTrackActions();
+        toast("Your track is ready. Progress is saved on this device.");
+        return activeTrackId;
+      }
       const { data: trackId, error } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: pack });
       if (error) throw error;
       closeBuilder();
@@ -11145,7 +11157,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         catch (error) { console.warn("Saved offline track could not be restored:", error); saved = null; }
       }
       if (!saved?.pack) { clearActiveTrack(); availableTracks = []; }
-      document.querySelector(".shell")?.classList.add("guest-mode", "offline-mode");
+      document.querySelector(".shell")?.classList.add("offline-mode");
       document.querySelector(".shell")?.classList.remove("auth-required", "no-active-track");
       $("authOverlay").hidden = true; $("authStatusActions").hidden = true;
       if (activeTrackId) { $("trackHomePage").hidden = true; document.querySelector(".shell")?.classList.remove("track-home-active"); }
