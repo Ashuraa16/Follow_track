@@ -36,8 +36,10 @@
     if (currentAccess.available === false) return config.dashboardUrl;
     if (currentAccess.account_status === "pending_approval") return config.dashboardUrl;
     if (currentAccess.is_active !== true) {
+      const reason = currentAccess.reason || "This account is currently unable to sign in.";
       await auth.signOut();
-      markUnauthenticated(currentAccess.reason || "This account is currently unable to sign in.");
+      if (page === "login") markUnauthenticated(reason);
+      else redirect(`${config.loginUrl}?message=${encodeURIComponent(reason)}`);
       return null;
     }
     return access.destinationFor(currentAccess, config);
