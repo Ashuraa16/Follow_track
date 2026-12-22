@@ -110,8 +110,17 @@
         }
       })
       .subscribe(state => {
-        const indicator = document.querySelector("[data-admin-live-label]");
-        if (indicator) indicator.textContent = state === "SUBSCRIBED" ? "Live updates on" : "Reconnecting…";
+        const indicator = document.querySelector("[data-admin-live-state]");
+        const label = document.querySelector("[data-admin-live-label]");
+        const connected = state === "SUBSCRIBED";
+        const liveState = connected ? "connected" : (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(state) ? "offline" : "reconnecting");
+        const message = connected ? "Live updates connected" : (liveState === "offline" ? "Live updates unavailable" : "Reconnecting to live updates");
+        if (indicator) {
+          indicator.dataset.adminLiveState = liveState;
+          indicator.setAttribute("aria-label", message);
+          indicator.title = message;
+        }
+        if (label) label.textContent = message;
       });
   }
 
@@ -442,7 +451,7 @@
     items.forEach(user => {
       const profileMissing = Boolean(user.profile_missing || user.account_status === "needs_setup");
       const card = document.createElement("article");
-      card.className = "admin-record-card";
+      card.className = "admin-record-card" + (profileMissing ? " is-pending-approval" : "");
 
       const header = document.createElement("div");
       header.className = "admin-record-header";
@@ -708,7 +717,7 @@
 
     items.forEach(track => {
       const card = document.createElement("article");
-      card.className = "admin-record-card admin-track-card";
+      card.className = "admin-record-card admin-track-card" + (track.approval_status && !["approved", "published"].includes(String(track.approval_status).toLowerCase()) ? " is-pending-review" : "");
 
       const header = document.createElement("div");
       header.className = "admin-record-header";
@@ -990,8 +999,12 @@
     setButtonBusy(event.currentTarget, true, "Refreshing…");
     clearMessage();
     try {
-      await loadOverview();
-      showMessage("Overview refreshed.", "success");
+      await Promise.all([loadOverview(), loadAdminNotifications()]);
+      const activeSection = document.querySelector("[data-panel].is-active")?.dataset.panel;
+      if (activeSection === "users") await loadUsers();
+      if (activeSection === "tracks") await Promise.all([loadTracks(), loadPendingTracks()]);
+      if (activeSection === "activity") await loadActivity();
+      showMessage("Data synced.", "success");
     } catch (error) {
       showRpcError("Could not refresh overview", error);
     } finally {
