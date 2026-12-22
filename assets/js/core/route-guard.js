@@ -90,9 +90,15 @@
             .on("postgres_changes", { event: "INSERT", schema: "public", table: "account_event_notices", filter: "user_id=eq." + session.user.id }, async payload => {
               if (payload.new?.event_type !== "account_disapproved") return;
               const message = payload.new.message || "Your account was not approved. Please contact the administrator. You can continue with your offline learning data.";
-              try { localStorage.removeItem("ft_signup_approval_receipt_v1"); sessionStorage.removeItem("ft_signup_approval_receipt_v1"); } catch (_) {}
+              try {
+                localStorage.removeItem("ft_signup_approval_receipt_v1");
+                sessionStorage.removeItem("ft_signup_approval_receipt_v1");
+                const localKey = "followTrack_localOnly_v1:" + session.user.id;
+                const localSnapshot = localStorage.getItem(localKey);
+                if (localSnapshot) localStorage.setItem("followTrack_guest_v1:offline-local-track", localSnapshot);
+              } catch (_) {}
               await auth.signOut();
-              window.location.replace(config.loginUrl + "?message=" + encodeURIComponent(message));
+              window.location.replace("/pages/app/dashboard.html?offline=1&message=" + encodeURIComponent(message + " Your offline learning is still available on this device."));
             }).subscribe();
         }
       }
