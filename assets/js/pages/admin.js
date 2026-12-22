@@ -21,8 +21,11 @@
   let adminNotificationChannel = null;
   let adminNotificationItems = [];
   let adminNotificationToastTimer = null;
+  let adminApiActivityCount = 0;
+  let adminApiActivityTimer = null;
+  let adminApiActivityLabel = "Working…";
 
-  function showAdminToast(message) {
+  function showAdminToast(message, kind = "info", persistent = false) {
     let region = document.querySelector("[data-admin-toast-region]");
     if (!region) {
       region = document.createElement("div");
@@ -32,10 +35,28 @@
       region.setAttribute("aria-live", "polite");
       document.body.append(region);
     }
-    region.textContent = message;
+    region.replaceChildren();
+    region.dataset.kind = kind;
+    if (kind === "loading") { const spinner = document.createElement("span"); spinner.className = "admin-toast-spinner"; spinner.setAttribute("aria-hidden", "true"); region.append(spinner); }
+    const text = document.createElement("span"); text.textContent = message; region.append(text);
     region.classList.add("is-visible");
     window.clearTimeout(adminNotificationToastTimer);
-    adminNotificationToastTimer = window.setTimeout(() => region.classList.remove("is-visible"), 4800);
+    if (!persistent) adminNotificationToastTimer = window.setTimeout(() => region.classList.remove("is-visible"), kind === "error" ? 7200 : 4200);
+  }
+
+  function beginAdminApiActivity(label = "Saving changes…") {
+    adminApiActivityCount += 1; adminApiActivityLabel = label;
+    window.clearTimeout(adminApiActivityTimer);
+    adminApiActivityTimer = window.setTimeout(() => { if (adminApiActivityCount > 0) showAdminToast(adminApiActivityLabel, "loading", true); }, 220);
+  }
+
+  function endAdminApiActivity() {
+    adminApiActivityCount = Math.max(0, adminApiActivityCount - 1);
+    if (adminApiActivityCount === 0) {
+      window.clearTimeout(adminApiActivityTimer);
+      const region = document.querySelector("[data-admin-toast-region]");
+      if (region?.dataset.kind === "loading") region.classList.remove("is-visible");
+    }
   }
 
   function renderAdminNotifications() {
@@ -230,12 +251,17 @@
   }
 
   async function rpc(name, args) {
-    const { data, error } = await client.rpc(name, args);
-    if (error) throw error;
-    return data;
+    beginAdminApiActivity("Updating the dashboard…");
+    try {
+      const { data, error } = await client.rpc(name, args);
+      if (error) throw error;
+      return data;
+    } finally { endAdminApiActivity(); }
   }
  
   async function authAction(action, payload = {}) {
+    beginAdminApiActivity("Applying account changes…");
+    try {
     const { data, error } = await client.functions.invoke("admin-auth", { body: { action, ...payload } });
     if (error) {
       let serverMessage = data?.error;
@@ -251,6 +277,7 @@
     }
     if (data?.error) throw new Error(data.error);
     return data;
+    } finally { endAdminApiActivity(); }
   }
 
   async function submitEdgeForm(form, action, payload, label) {
@@ -262,9 +289,19 @@
     finally { setButtonBusy(button, false); }
   }
 
+  function explainAdminError(error) {
+    const raw = String(error?.message || error || "").toLowerCase();
+    if (/permission denied|row-level security|\\brls\\b|not authorized|forbidden/.test(raw)) return "You do not have permission to complete this action. Refresh the page and try again. If it continues, contact the system administrator.";
+    if (/network|fetch failed|failed to fetch|timeout|timed out|load failed/.test(raw)) return "The connection was interrupted. Check your internet connection and try again.";
+    if (/foreign key|violates.*constraint|duplicate key|unique constraint/.test(raw)) return "This change conflicts with existing account or track data. Refresh the list and try again. If it continues, contact the system administrator.";
+    if (/jwt|token|session|unauthorized|invalid.*token/.test(raw)) return "Your session may have expired. Sign in again, then repeat this action.";
+    if (/rate limit|too many requests|429/.test(raw)) return "Too many requests were made in a short time. Wait a moment, then try again.";
+    return "We couldn’t complete that request. Please try again. If the problem continues, contact the system administrator.";
+  }
+
   function showRpcError(context, error) {
     console.error(`${context}:`, error);
-    showMessage(`${context}: ${error?.message || "The database request failed."}`, "error");
+    showMessage(`${context}. ${explainAdminError(error)}`, "error");
   }
 
   function openSection(name) {
