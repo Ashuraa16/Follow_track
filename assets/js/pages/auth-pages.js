@@ -222,6 +222,7 @@
           console.warn("Shared track import deferred; continuing to the dashboard:", importError);
         }
       }
+      try { localStorage.removeItem("ft_account_access_state_v1"); } catch (_) {}
       const destination = window.FollowTrackAccess.destinationFor(currentAccess, window.FollowTrackConfig);
       if (shareImportFailed) {
         const target = new URL(destination, window.location.origin);
@@ -395,6 +396,7 @@
         signupCompleted = true;
         let approvalReminderSaved = true;
         try {
+          localStorage.removeItem("ft_account_access_state_v1");
           localStorage.setItem(approvalReceiptKey, JSON.stringify({ token: approvalReceipt.token, createdAt: new Date().toISOString() }));
         } catch (_) { approvalReminderSaved = false; }
         form.reset();
