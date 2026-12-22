@@ -7636,6 +7636,8 @@ input,select,textarea{min-width:0}
       #moreMenu [role="menuitem"] { font-size:14px; }
     }
 </style>
+
+<style id="offline-learning-navigation">.shell.offline-mode #trackHomePage{display:block}.shell.offline-mode #authOverlay,.shell.offline-mode #authStatusActions{display:none!important}.shell.offline-mode .top{position:sticky;top:0;z-index:50}.shell.offline-mode #guestAccountLabel{color:#b7c3d7}.shell.offline-mode #guestAuthActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.shell.offline-mode #guestAuthActions [role="menuitem"]{min-height:44px}.shell.offline-mode .track-home-hero-actions button[hidden]{display:none!important}@media(max-width:520px){.shell.offline-mode #guestAuthActions{grid-template-columns:1fr}.shell.offline-mode .track-home-hero-actions{display:grid;grid-template-columns:1fr;width:100%}.shell.offline-mode .track-home-hero-actions button{width:100%;min-height:46px}}</style>
 </head>
 
 <body>
@@ -10199,6 +10201,7 @@ input,select,textarea{min-width:0}
         saveLocalOnlySnapshot(pack);
         closeBuilder();
         render(); renderSession(); syncTrackActions();
+        if (!$("trackHomePage").hidden) closeTrackHome();
         toast("Your track is ready. Progress is saved on this device.");
         return activeTrackId;
       }
