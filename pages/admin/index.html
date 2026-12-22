@@ -54,7 +54,7 @@
               <div class="admin-notification-list" data-admin-notification-list><p class="admin-notification-empty">Loading notifications…</p></div>
             </section>
           </div>
-          <div class="admin-live"><span></span><span data-admin-live-label>Connecting…</span></div>
+          <div class="admin-live" data-admin-live-state="connecting" role="status" aria-label="Connecting to live updates" title="Connecting to live updates"><span aria-hidden="true"></span><span class="admin-sr-only" data-admin-live-label>Connecting to live updates</span></div>
         </div>
       </header>
 
@@ -63,7 +63,7 @@
       <section class="admin-section is-active" data-panel="overview">
         <div class="admin-section-heading">
           <div><h2>System overview</h2><p>Current account, track, and administrative activity totals.</p></div>
-          <button type="button" class="admin-button secondary" data-refresh>Refresh data</button>
+          <button type="button" class="admin-button secondary" data-refresh>Sync now</button>
         </div>
         <div class="admin-metrics" data-overview-metrics>
           <article class="admin-metric"><span>Total users</span><strong>—</strong><small>Registered accounts</small></article>
