@@ -10205,6 +10205,18 @@ input,select,textarea{min-width:0}
         toast("Your track is ready. Progress is saved on this device.");
         return activeTrackId;
       }
+      if (offlineMode) {
+        if (activeTrackId) throw new Error("Offline mode supports one learning track. Sign in to create additional tracks.");
+        restoreTrackContent(pack);
+        setOfflineTrackIdentity("offline-local-track");
+        state = normalizeProgressState(null, DATA);
+        saveLocalOnlySnapshot(pack);
+        closeBuilder();
+        render(); renderSession(); syncTrackActions();
+        if (!$("trackHomePage").hidden) closeTrackHome();
+        toast("Your track is ready. Progress is saved on this device.");
+        return activeTrackId;
+      }
       const { data: trackId, error } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: pack });
       if (error) throw error;
       closeBuilder();
