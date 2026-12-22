@@ -73,8 +73,8 @@
           return;
         }
         markAuthenticated();
-        if (page === "dashboard" && session.user?.id && window.FollowTrackSupabase?.client) {
-          const noticeClient = window.FollowTrackSupabase.client;
+        if (page === "dashboard" && session.user?.id && auth?.client) {
+          const noticeClient = auth.client;
           noticeClient.channel("follow-track-account-decision-" + session.user.id)
             .on("postgres_changes", { event: "INSERT", schema: "public", table: "account_event_notices", filter: "user_id=eq." + session.user.id }, async payload => {
               if (payload.new?.event_type !== "account_disapproved") return;
