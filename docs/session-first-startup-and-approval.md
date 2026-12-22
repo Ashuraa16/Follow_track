@@ -47,3 +47,39 @@ This release changes browser startup and the transition from pending approval to
 ## Release note
 
 This is a frontend-only startup/authentication change. Existing database functions are reused; the migration history was checked and no new migration was applied.
+
+
+## Access-state navigation model (December 2026)
+
+The application treats access mode as an explicit state, not as a single signed-in boolean.
+
+| State | Authority / persistence | Navigation contract |
+|---|---|---|
+| Offline learner | Browser local storage; no authenticated account | Learning workspace, local track library, sign in, create account. No sign-out action. |
+| Shared-track guest | Shared-track guest snapshot in browser storage | Shared learning experience and account creation/sign-in entry points. No account-only actions. |
+| Pending account | Supabase-authenticated identity, but learning content and progress remain local until approval | Learning and local track actions, visible pending status, sign out. No cloud track management or admin controls. |
+| Approved learner | Supabase Auth + profile, membership and cloud progress | Full learner navigation and cloud sync. |
+| Approved Super Admin | Approved account with `super_admin` role | Learner workspace plus admin dashboard return action and admin-only live notification bell. |
+| Rejected / removed account | No active account session; browser rejection marker and preserved local snapshot | Offline learning, sign in with another account, create account. Explain that administrator contact is required for review. |
+
+### State-transition rules
+
+- A pending account must not be signed out merely because an approval receipt exists in local storage. The receipt is a status-check capability, not proof that the current session is pending.
+- A rejected account transition preserves the user-scoped local snapshot, stores a browser-side rejected-state marker, signs out the revoked session, and opens the offline workspace with an explicit rejected-state label.
+- Signing out from the learner dashboard returns to the offline workspace, not to a dead-end login screen.
+- A fresh signup or successful active-account login clears a stale rejected-state marker.
+- A transient network/API failure is not a rejection. Keep the current workspace and retry access validation.
+- Offline and shared-track guest sessions never expose account sign-out or cloud-only track-management actions.
+- Pending accounts retain their local workspace and can sign out to continue in offline mode.
+- The one-track offline limit remains enforced locally; additional cloud tracks require an approved account.
+
+### Additional regression checks
+
+- [ ] Offline learner has no Sign out option in any menu or navbar.
+- [ ] Offline learner can navigate from learning to sign in/sign up and return without losing local progress.
+- [ ] Pending account keeps its session and workspace on reload; the pending status is visible in navigation.
+- [ ] Pending account can sign out and continue offline with the same local track and progress.
+- [ ] Rejected account receives a clear explanation and can continue offline after session revocation.
+- [ ] Rejected marker is cleared after a fresh signup or a successful approved login.
+- [ ] Approved user gets cloud library actions; Super Admin additionally gets admin return navigation and the admin notification bell while learning.
+- [ ] A network failure during access validation does not sign the user out or erase local data.
