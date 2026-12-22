@@ -8791,6 +8791,7 @@ input,select,textarea{min-width:0}
     let supabaseClient = window.FollowTrackSupabase.client, authUser = null, authProfile = null, authMode = "signin", saveQueue = Promise.resolve();
     let isSpecialUser = false;
     let isSuperAdmin = false;
+    let adminLearningNotificationsChannel = null;
     let localOnlyMode = false;
     let guestMode = false;
     let guestTrackCode = null;
@@ -9972,6 +9973,21 @@ input,select,textarea{min-width:0}
       });
       requestAnimationFrame(() => $("trackHomeTitle").focus({ preventScroll: true }));
     }
+    function startSuperAdminLearningAlerts() {
+      if (!isSuperAdmin || !supabaseClient || adminLearningNotificationsChannel) return;
+      adminLearningNotificationsChannel = supabaseClient.channel("follow-track-super-admin-learning-alerts")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_notifications" }, payload => {
+          const item = payload.new || {};
+          const title = String(item.title || "New admin notification").trim();
+          const message = String(item.message || "").trim();
+          toast(message ? `${title}: ${message}` : title, 7000);
+        })
+        .subscribe(state => {
+          if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") {
+            console.warn("Super Admin live notifications are reconnecting:", state);
+          }
+        });
+    }
     async function showPendingTrackAssignmentNotifications(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (!expectedUserId || !supabaseClient || !window.FollowTrackNotifications?.showAssignmentNotice
         || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return;
@@ -10788,6 +10804,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           if (accessError) throw accessError;
           isSpecialUser = accessState?.is_special_user === true;
           isSuperAdmin = accessState?.role === "super_admin";
+          if (isSuperAdmin) startSuperAdminLearningAlerts();
           if (accessState?.account_status === "pending_approval") {
             localOnlyMode = true;
             authProfile = { id: sessionUserId, display_name: profileDisplayName, username: authUser.user_metadata?.username || "", avatar_url: "", active_track_id: null };
