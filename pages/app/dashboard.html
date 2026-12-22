@@ -9926,9 +9926,9 @@ input,select,textarea{min-width:0}
             const name = String(track.name || "Learning track");
             const detail = String(track.subtitle || track.description || "A personal learning track");
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
-            const canShare = Boolean(trackId);
+            const canShare = Boolean(trackId) && !offlineMode;
             const removeAriaLabel = `Remove ${name} from your library`;
-            const removeButton = trackId
+            const removeButton = trackId && !offlineMode
               ? `<button class="track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}" title="Remove from My Tracks"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="sr-only">Remove</span></button>`
               : "";
             const shareLink = shareLinksByTrack.get(trackId);
@@ -9938,7 +9938,9 @@ input,select,textarea{min-width:0}
               : "";
             return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
           }).join("");
-      $("questLibraryNote").textContent = authUser
+      $("questLibraryNote").textContent = offlineMode
+        ? "This track and its progress are stored on this device. Sign in to create more tracks and sync across devices."
+        : authUser
         ? (isSpecialUser
           ? "Your assigned tracks and progress are saved to your account. Your new tracks are approved automatically."
           : "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment.")
