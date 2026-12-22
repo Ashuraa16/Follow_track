@@ -524,6 +524,7 @@
           more.textContent = meta.hidden ? "View more information" : "Hide information";
           more.setAttribute("aria-expanded", String(!meta.hidden));
         });
+        const pendingActions = card.querySelector(".admin-pending-quick-actions");
         if (pendingActions) pendingActions.append(more);
         card.append(header, meta);
         list.append(card);
@@ -805,7 +806,6 @@
           more.textContent = meta.hidden ? "View more information" : "Hide information";
           more.setAttribute("aria-expanded", String(!meta.hidden));
         });
-        const pendingActions = card.querySelector(".admin-pending-quick-actions");
         if (pendingActions) pendingActions.append(more);
         card.append(header, meta);
         list.append(card);
