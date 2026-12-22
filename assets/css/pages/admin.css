@@ -520,3 +520,75 @@ body {
 @keyframes admin-toast-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:680px){.admin-record-card.is-pending-approval{padding:14px}.admin-record-card.is-pending-approval .admin-pending-quick-actions{margin:2px 0 0 auto}.admin-record-card.is-pending-approval .admin-icon-action{width:44px;height:44px;min-width:44px}.admin-toast-region{right:12px;bottom:12px;width:calc(100vw - 24px);max-width:calc(100vw - 24px)}}
 @media(max-width:390px){.admin-record-card.is-pending-approval .admin-record-identity{flex-basis:100%}.admin-record-card.is-pending-approval .admin-pending-quick-actions{margin-left:0}.admin-record-card.is-pending-approval .admin-record-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Pending review cards are intentionally a separate, minimal workflow. */
+.admin-record-card.is-pending-approval,
+.admin-record-card.is-pending-review{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px;
+  padding:18px 20px;border:1px solid #8d713d;
+  border-left:4px solid #e3b65c;
+  border-radius:16px;
+  background:linear-gradient(120deg,rgba(104,77,29,.19),rgba(17,22,34,.98) 42%);
+  box-shadow:0 8px 24px rgba(0,0,0,.14);
+}
+.admin-record-card.is-pending-approval:before{content:none!important;display:none!important}
+.admin-record-card.is-pending-approval .admin-record-header,
+.admin-record-card.is-pending-review .admin-record-header{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.admin-record-card.is-pending-approval .admin-record-identity,
+.admin-record-card.is-pending-review .admin-record-identity{
+  display:flex;align-items:center;gap:12px;flex:1 1 240px;min-width:0;
+}
+.admin-record-card.is-pending-approval .admin-record-identity-text,
+.admin-record-card.is-pending-review .admin-record-identity-text{min-width:0;display:grid;gap:5px}
+.admin-record-card.is-pending-approval .admin-record-identity-text strong,
+.admin-record-card.is-pending-review .admin-record-identity-text strong{font-size:16px;overflow-wrap:anywhere}
+.admin-record-card.is-pending-approval .admin-record-identity-text small,
+.admin-record-card.is-pending-review .admin-record-identity-text small{overflow-wrap:anywhere}
+.admin-record-card.is-pending-approval .admin-record-badges,
+.admin-record-card.is-pending-review .admin-record-badges{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}
+.admin-record-card.is-pending-approval .admin-status-pill,
+.admin-record-card.is-pending-review .admin-status-pill{
+  white-space:nowrap;max-width:100%;width:auto;display:inline-flex;align-items:center;
+  padding:7px 12px;border-radius:999px;font-size:12px;line-height:1.2;
+}
+.admin-record-card.is-pending-approval .admin-pending-quick-actions,
+.admin-record-card.is-pending-review .admin-pending-quick-actions{
+  display:flex;align-items:center;justify-content:flex-end;gap:9px;
+  margin:0;padding:0;border:0;background:transparent;flex-wrap:wrap;
+}
+.admin-record-card.is-pending-approval .admin-icon-action,
+.admin-record-card.is-pending-review .admin-icon-action{
+  width:42px;height:42px;min-width:42px;border-radius:50%;
+  display:inline-grid;place-items:center;font-size:18px;font-weight:800;
+}
+.admin-record-card.is-pending-approval .admin-icon-action.primary,
+.admin-record-card.is-pending-review .admin-icon-action.primary{background:#176343;border:1px solid #32966c;color:#effff6}
+.admin-record-card.is-pending-approval .admin-icon-action.admin-danger,
+.admin-record-card.is-pending-review .admin-icon-action.admin-danger{background:#652f36;border:1px solid #a85b65;color:#fff1f2}
+.admin-record-card .admin-pending-more{min-height:38px;padding:0 13px;border-radius:10px;font-size:12px;white-space:nowrap}
+.admin-record-card.is-pending-approval .admin-record-meta,
+.admin-record-card.is-pending-review .admin-record-meta{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+  padding:14px;border:1px solid var(--admin-line,rgba(148,163,184,.18));border-radius:12px;
+  background:rgba(5,10,18,.28);
+}
+.admin-record-card.is-pending-approval .admin-record-meta[hidden],
+.admin-record-card.is-pending-review .admin-record-meta[hidden]{display:none}
+.admin-record-card.is-pending-approval .admin-record-meta>span,
+.admin-record-card.is-pending-review .admin-record-meta>span{min-width:0;display:grid;gap:5px}
+.admin-record-card.is-pending-approval .admin-record-meta strong,
+.admin-record-card.is-pending-review .admin-record-meta strong{overflow-wrap:anywhere;font-size:12px}
+@media(max-width:760px){
+ .admin-record-card.is-pending-approval,.admin-record-card.is-pending-review{padding:15px}
+ .admin-record-card.is-pending-approval .admin-record-header,.admin-record-card.is-pending-review .admin-record-header{align-items:flex-start}
+ .admin-record-card.is-pending-approval .admin-record-badges,.admin-record-card.is-pending-review .admin-record-badges{width:100%;justify-content:space-between}
+ .admin-record-card.is-pending-approval .admin-pending-quick-actions,.admin-record-card.is-pending-review .admin-pending-quick-actions{margin-left:auto}
+ .admin-record-card.is-pending-approval .admin-record-meta,.admin-record-card.is-pending-review .admin-record-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:420px){
+ .admin-record-card.is-pending-approval .admin-record-badges,.admin-record-card.is-pending-review .admin-record-badges{align-items:flex-start;flex-direction:column}
+ .admin-record-card.is-pending-approval .admin-pending-quick-actions,.admin-record-card.is-pending-review .admin-pending-quick-actions{width:100%;justify-content:flex-start}
+ .admin-record-card .admin-pending-more{flex:1}
+}
