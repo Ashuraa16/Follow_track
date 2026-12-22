@@ -10108,7 +10108,7 @@ input,select,textarea{min-width:0}
     }
 
     async function createCustomDraftFromBrief(brief = {}) {
-      if (!authUser || !supabaseClient) {
+      if (!authUser || (!supabaseClient && !offlineMode)) {
         showAuthOverlay();
         throw new Error("Sign in to create and save a custom track.");
       }
