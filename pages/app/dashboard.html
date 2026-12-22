@@ -8327,6 +8327,7 @@ input,select,textarea{min-width:0}
               <button id="mobileMenuClose" type="button" aria-label="Close navigation menu">×</button>
             </div>
             <div class="more-menu-label" id="guestAccountLabel">Account</div>
+            <div class="more-menu-actions" id="adminDashboardMenuAction" hidden><button type="button" role="menuitem" data-more-action="adminDashboard"><span class="more-icon">▦</span>Super Admin dashboard</button></div>
             <div class="more-menu-actions" id="guestAuthActions">
               <button type="button" role="menuitem" data-more-action="signIn"><span class="more-icon">↪</span>Sign in</button>
               <button type="button" role="menuitem" data-more-action="signUp"><span class="more-icon">＋</span>Create account</button>
@@ -8789,6 +8790,7 @@ input,select,textarea{min-width:0}
     let globalStats = { lifetime_xp: 0, current_streak: 0, longest_streak: 0, active_days: 0, rank_name: "Rookie" };
     let supabaseClient = window.FollowTrackSupabase.client, authUser = null, authProfile = null, authMode = "signin", saveQueue = Promise.resolve();
     let isSpecialUser = false;
+    let isSuperAdmin = false;
     let localOnlyMode = false;
     let guestMode = false;
     let guestTrackCode = null;
@@ -10785,6 +10787,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           const { data: accessState, error: accessError } = await supabaseClient.rpc("get_my_access");
           if (accessError) throw accessError;
           isSpecialUser = accessState?.is_special_user === true;
+          isSuperAdmin = accessState?.role === "super_admin";
           if (accessState?.account_status === "pending_approval") {
             localOnlyMode = true;
             authProfile = { id: sessionUserId, display_name: profileDisplayName, username: authUser.user_metadata?.username || "", avatar_url: "", active_track_id: null };
@@ -12437,7 +12440,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (!actionButton) return;
       const action = actionButton.dataset.moreAction;
       closeMoreMenu(true);
-      if (action === "signIn" || action === "signUp") {
+      if (action === "adminDashboard") {
+        if (isSuperAdmin) window.location.assign("/pages/admin/index.html");
+      } else if (action === "signIn" || action === "signUp") {
         window.location.assign(action === "signUp" ? "/pages/auth/signup.html" : "/pages/auth/login.html");
       } else if (action === "questLibrary") {
         openTrackHome();
@@ -12478,6 +12483,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         // A guest is still signed out: retain sign-in/up actions and only expose learning
         // navigation for the locally available track. Never show account-only controls.
         ["authNavButton","profileAvatar","signOut","editTrack","export","import","reset","trackSwitcher","duplicateTrack","removeTrack","moreEditTrack","moreExport","moreReset","signedInQuestActions","signedInAccountActions"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        $("adminDashboardMenuAction").hidden = true;
         $("guestAccountLabel").hidden = false;
         $("guestAuthActions").hidden = false;
         $("signedInNavigation").hidden = !Boolean(activeTrackId);
@@ -12485,6 +12491,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         return;
       }
       const signedIn = Boolean(authUser);
+      $("adminDashboardMenuAction").hidden = !signedIn || !isSuperAdmin;
       const hasTrack = signedIn && Boolean(activeTrackId);
       const onTrackLibrary = signedIn && document.querySelector(".shell")?.classList.contains("track-home-active");
       $("trackHomeMenuActions").hidden = !onTrackLibrary;
