@@ -795,7 +795,9 @@
       const pendingTrack = track.approval_status && !["approved", "published"].includes(String(track.approval_status).toLowerCase());
       if (pendingTrack) {
         identity.replaceChildren(identityText);
+        const pendingActions = card.querySelector(".admin-pending-quick-actions");
         badges.replaceChildren(approval);
+        if (pendingActions) badges.append(pendingActions);
         meta.hidden = true;
         const more = createAdminButton("View more information", "admin-button secondary admin-pending-more");
         more.setAttribute("aria-expanded", "false");
