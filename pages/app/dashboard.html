@@ -8805,6 +8805,8 @@ input,select,textarea{min-width:0}
     let localOnlyMode = false;
     let guestMode = false;
     let offlineMode = false;
+    let accountSessionState = "initializing";
+    let offlineAccessState = "offline";
     let offlineStorageKey = null;
     let guestTrackCode = null;
     function localOnlyStorageKey(userId = authUser?.id) {
@@ -10612,6 +10614,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       closeShareControls(false, true);
       authUser = null;
       authProfile = null;
+      accountSessionState = "unauthenticated";
       localOnlyMode = false;
       trackRemovalTarget = null;
       trackRemovalTrigger = null;
@@ -10855,6 +10858,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           if (accessError) throw accessError;
           isSpecialUser = accessState?.is_special_user === true;
           isSuperAdmin = accessState?.role === "super_admin";
+          accountSessionState = accessState?.account_status === "pending_approval" ? "pending" : accessState?.is_active === true ? "approved" : "rejected";
           if (isSuperAdmin) startSuperAdminLearningAlerts();
           if (accessState?.account_status === "pending_approval") {
             localOnlyMode = true;
@@ -11172,6 +11176,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     }
     function startOfflineSession() {
       offlineMode = true; guestMode = true; localOnlyMode = true;
+      accountSessionState = "offline";
+      offlineAccessState = new URLSearchParams(location.search).get("state") === "rejected" ? "rejected" : "offline";
       offlineStorageKey = "followTrack_guest_v1:offline-local-track";
       authUser = { id: "guest-offline", user_metadata: { display_name: "Offline learner", username: "offline" } };
       authProfile = { id: authUser.id, display_name: "Offline learner", username: "offline", avatar_url: "", active_track_id: null };
@@ -12630,6 +12636,29 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("moreEditTrack").hidden = !hasTrack; $("moreExport").hidden = !hasTrack; $("moreReset").hidden = !hasTrack;
         $("moreProfile").hidden = true; $("moreImport").hidden = hasTrack; $("moreSignOut").hidden = true;
         $("moreMenu").classList.toggle("no-active-track", !hasTrack); return;
+      }
+      if (accountSessionState === "pending" && authUser) {
+        const hasTrack = Boolean(activeTrackId);
+        const onTrackLibrary = document.querySelector(".shell")?.classList.contains("track-home-active");
+        $("guestAccountLabel").textContent = "ACCOUNT REVIEW · PENDING";
+        $("guestAccountLabel").hidden = false;
+        $("guestAuthActions").hidden = true;
+        $("signedInAccountActions").hidden = false;
+        $("adminDashboardMenuAction").hidden = true;
+        $("profileAvatar").hidden = true;
+        $("authNavButton").hidden = true;
+        $("signOut").hidden = false;
+        $("moreSignOut").hidden = false;
+        $("moreProfile").hidden = true;
+        $("moreImport").hidden = true;
+        $("moreContinueTrack").hidden = !hasTrack;
+        $("trackHomeMenuActions").hidden = !onTrackLibrary;
+        $("signedInQuestActions").hidden = !hasTrack || onTrackLibrary;
+        $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
+        ["editTrack","export","reset","moreEditTrack","moreExport","moreReset"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
+        ["import","moreImport","duplicateTrack","removeTrack","trackSwitcher","moreDuplicateTrack","moreRemoveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        $("moreMenu").classList.toggle("no-active-track", !hasTrack);
+        return;
       }
       if (guestMode) {
         // A guest is still signed out: retain sign-in/up actions and only expose learning
