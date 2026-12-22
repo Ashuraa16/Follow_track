@@ -8795,8 +8795,11 @@ input,select,textarea{min-width:0}
     let adminLearningNotificationsChannel = null;
     let localOnlyMode = false;
     let guestMode = false;
+    let offlineMode = false;
+    let offlineStorageKey = null;
     let guestTrackCode = null;
     function localOnlyStorageKey(userId = authUser?.id) {
+      if (offlineMode) return offlineStorageKey || "followTrack_guest_v1:offline-local-track";
       if (guestMode && activeTrackId) return `followTrack_guest_v1:${activeTrackId}`;
       return userId ? `followTrack_localOnly_v1:${userId}` : null;
     }
@@ -9959,7 +9962,7 @@ input,select,textarea{min-width:0}
       return true;
     }
     function openTrackHome() {
-      if (guestMode) return;
+      if (guestMode && !offlineMode) return;
       if (!authUser) {
         showAuthOverlay();
         return;
@@ -10025,6 +10028,14 @@ input,select,textarea{min-width:0}
       requestAnimationFrame(() => $("hamburger").focus({ preventScroll: true }));
     }
     function syncTrackActions() {
+      if (offlineMode) {
+        const hasTrack = Boolean(activeTrackId);
+        ["editTrack","export","trackHomeExport"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
+        ["import","trackHomeImport"].forEach(id => { if ($(id)) $(id).hidden = hasTrack; });
+        ["duplicateTrack","removeTrack","trackSwitcher","shareActiveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        $("trackHomeCreate").hidden = hasTrack; $("trackHomeImport").hidden = hasTrack;
+        syncMoreMenuActions(); syncShareHeader(); return;
+      }
       if (guestMode) {
         ["editTrack","import","duplicateTrack","removeTrack","trackSwitcher","trackHomeCreate","trackHomeImport","shareActiveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
         syncMoreMenuActions();
@@ -10071,7 +10082,8 @@ input,select,textarea{min-width:0}
       }
     }
     async function createBlankQuest() {
-      if (!authUser || !supabaseClient) {
+      if (offlineMode && activeTrackId) { toast("Offline mode supports one learning track. Sign in to create additional tracks."); return; }
+      if (!authUser || (!supabaseClient && !offlineMode)) {
         showAuthOverlay();
         return;
       }
@@ -10969,14 +10981,14 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       return initialization;
     }
     function handleSignedOut(message = "") {
-      if (guestMode) { toast("Guest mode does not have a sign-out action."); return; }
+      if (guestMode) { toast("Offline learning does not require signing out."); return; }
       authLifecycle.generation += 1;
       authLifecycle.userId = null;
       authLifecycle.initPromise = null;
       authLifecycle.retryAction = null;
       resetUserScopedAppState();
       setSyncStatus("signedout", "Sign in to sync");
-      window.location.replace(message ? `/pages/auth/login.html?message=${encodeURIComponent(message)}` : "/index.html");
+      window.location.replace(message ? `/pages/app/dashboard.html?offline=1&message=${encodeURIComponent(message)}` : "/pages/app/dashboard.html?offline=1");
     }
     async function retryAuthBootstrap() {
       if (!supabaseClient) {
@@ -11102,6 +11114,51 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       $("authSignupTab").setAttribute("aria-pressed", String(mode === "signup"));
       clearAuthMessage();
     }
+    function setOfflineTrackIdentity(trackId) {
+      activeTrackId = trackId || "offline-local-track";
+      activeTrackModuleIds = DATA.modules.map((_, i) => `offline-module-${i}`);
+      activeTrackTopicIds = DATA.modules.flatMap((m, mi) => m.topics.map((_, ti) => `offline-topic-${mi}-${ti}`));
+      activeTrackQuestionIds = DATA.modules.flatMap((m, mi) => (m.questions || []).map((_, i) => `offline-question-${mi}-${i}`));
+      activeTrackTaskIds = DATA.modules.flatMap((m, mi) => (m.tasks || []).map((_, i) => `offline-task-${mi}-${i}`));
+      availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
+    }
+    function startOfflineSession() {
+      offlineMode = true; guestMode = true; localOnlyMode = true;
+      offlineStorageKey = "followTrack_guest_v1:offline-local-track";
+      authUser = { id: "guest-offline", user_metadata: { display_name: "Offline learner", username: "offline" } };
+      authProfile = { id: authUser.id, display_name: "Offline learner", username: "offline", avatar_url: "", active_track_id: null };
+      profileDisplayName = "Offline learner";
+      let saved = null;
+      try {
+        const preferred = localStorage.getItem(offlineStorageKey);
+        if (preferred) saved = JSON.parse(preferred);
+        if (!saved) {
+          const candidates = Object.keys(localStorage).filter(key => key.startsWith("followTrack_localOnly_v1:") || key.startsWith("followTrack_guest_v1:"))
+            .map(key => { try { return { key, value: JSON.parse(localStorage.getItem(key) || "null") }; } catch (_) { return null; } })
+            .filter(item => item?.value?.pack && item.value.progress)
+            .sort((a,b) => Number(b.value.savedAt || 0) - Number(a.value.savedAt || 0));
+          if (candidates.length) { saved = candidates[0].value; offlineStorageKey = candidates[0].key; }
+        }
+      } catch (error) { console.warn("Offline learning data could not be read:", error); }
+      if (saved?.pack) {
+        try { restoreTrackContent(saved.pack); setOfflineTrackIdentity(saved.trackId || "offline-local-track"); state = normalizeProgressState(saved.progress, DATA); }
+        catch (error) { console.warn("Saved offline track could not be restored:", error); saved = null; }
+      }
+      if (!saved?.pack) { clearActiveTrack(); availableTracks = []; }
+      document.querySelector(".shell")?.classList.add("guest-mode", "offline-mode");
+      document.querySelector(".shell")?.classList.remove("auth-required", "no-active-track");
+      $("authOverlay").hidden = true; $("authStatusActions").hidden = true;
+      if (activeTrackId) { $("trackHomePage").hidden = true; document.querySelector(".shell")?.classList.remove("track-home-active"); }
+      else { $("trackHomePage").hidden = false; document.querySelector(".shell")?.classList.add("track-home-active"); renderTrackHome([]); }
+      applyTrackBranding(); renderPhases(); updateViewHeader(); render(); renderSession();
+      if ($("sessionStrip")) $("sessionStrip").hidden = true;
+      syncTrackActions(); syncMoreMenuActions();
+      setSyncStatus("saved", "Saved on this device · no account required");
+      setAuthLifecycleState("ready");
+      if (saved?.pack) saveLocalOnlySnapshot(saved.pack);
+      const message = new URLSearchParams(location.search).get("message");
+      if (message) toast(message, 8000);
+    }
     async function startGuestSession(code) {
       if (!/^[0-9A-Za-z]{8}$/.test(code || "")) throw new Error("This shared track link is invalid.");
       const { data, error } = await supabaseClient.rpc("get_shared_track_guest_pack", { p_code: code });
@@ -11211,7 +11268,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             await initializeAuthenticatedSession(data.session);
           } else {
             const params = new URLSearchParams(window.location.search);
-            if (params.get("guest") === "1" && params.get("import")) {
+            if (params.get("offline") === "1") { startOfflineSession(); }
+            else if (params.get("guest") === "1" && params.get("import")) {
               try { await startGuestSession(params.get("import")); }
               catch (guestError) {
                 console.error("Guest track setup failed:", guestError);
@@ -11232,7 +11290,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     $("authSigninTab").addEventListener("click", () => setAuthMode("signin"));
     $("authSignupTab").addEventListener("click", () => setAuthMode("signup"));
     $("authNavButton").addEventListener("click", () => {
-      window.location.assign("/pages/auth/login.html");
+      window.location.assign("/pages/auth/login.html?return=" + encodeURIComponent("/pages/app/dashboard.html?offline=1"));
     });
     $("authLegacyConfirm").addEventListener("change", () => {
       const confirmed = $("authLegacyConfirm").checked;
@@ -12463,7 +12521,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (action === "adminDashboard") {
         if (isSuperAdmin) window.location.assign("/pages/admin/index.html");
       } else if (action === "signIn" || action === "signUp") {
-        window.location.assign(action === "signUp" ? "/pages/auth/signup.html" : "/pages/auth/login.html");
+        const target = action === "signUp" ? "/pages/auth/signup.html" : "/pages/auth/login.html";
+        window.location.assign(target + (offlineMode ? "?return=" + encodeURIComponent("/pages/app/dashboard.html?offline=1") : ""));
       } else if (action === "questLibrary") {
         openTrackHome();
       } else if (action === "createQuest") {
@@ -12499,6 +12558,20 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       }
     });
     function syncMoreMenuActions() {
+      if (offlineMode) {
+        const hasTrack = Boolean(activeTrackId);
+        const onTrackLibrary = document.querySelector(".shell")?.classList.contains("track-home-active");
+        $("guestAccountLabel").textContent = "OFFLINE LEARNING · THIS DEVICE"; $("guestAccountLabel").hidden = false;
+        $("guestAuthActions").hidden = false; $("trackHomeMenuActions").hidden = !onTrackLibrary;
+        $("signedInQuestActions").hidden = true; $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
+        $("signedInAccountActions").hidden = true; $("adminDashboardMenuAction").hidden = true;
+        $("moreContinueTrack").hidden = !hasTrack;
+        $("authNavButton").hidden = true; $("profileAvatar").hidden = true; $("signOut").hidden = true;
+        $("editTrack").hidden = !hasTrack; $("import").hidden = hasTrack; $("export").hidden = !hasTrack;
+        $("moreEditTrack").hidden = !hasTrack; $("moreExport").hidden = !hasTrack; $("moreReset").hidden = !hasTrack;
+        $("moreProfile").hidden = true; $("moreImport").hidden = hasTrack; $("moreSignOut").hidden = true;
+        $("moreMenu").classList.toggle("no-active-track", !hasTrack); return;
+      }
       if (guestMode) {
         // A guest is still signed out: retain sign-in/up actions and only expose learning
         // navigation for the locally available track. Never show account-only controls.
