@@ -56,7 +56,7 @@
           window.location.replace("/index.html");
         });
       } else {
-        nav.innerHTML = '<a class="ft-button" href="/pages/auth/login.html">Sign in</a><a class="ft-button primary" href="/pages/auth/signup.html">Sign up</a>';
+        nav.innerHTML = '<a class="ft-button" href="/pages/auth/login.html">Sign in</a><a class="ft-button primary" href="/pages/auth/signup.html">Sign up</a><a class="ft-button" href="/pages/app/dashboard.html?offline=1">Continue offline</a>';
       }
     } catch (_) {
     } finally {
