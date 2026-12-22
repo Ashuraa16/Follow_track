@@ -1432,7 +1432,7 @@
       return;
     }
     const disapproveUser = event.target.closest("[data-disapprove-user]");
-    if (disapproveUser) { const email=disapproveUser.dataset.deleteEmail||"this pending signup"; if(!window.confirm("Disapprove and permanently delete "+email+"? The Auth account and linked application data will be removed.")) return; setButtonBusy(disapproveUser,true,"Removing…"); try { await authAction("delete_user",{target_user:disapproveUser.dataset.disapproveUser}); showMessage("Signup disapproved and account permanently deleted.","success"); await Promise.all([loadUsers(),loadOverview(),loadActivity()]); } catch(error) { showRpcError("Could not disapprove signup",error); } finally { setButtonBusy(disapproveUser,false); } return; }
+    if (disapproveUser) { const email=disapproveUser.dataset.deleteEmail||"this pending signup"; if(!window.confirm("Disapprove "+email+"? They will be notified, signed out of the learning workspace, and shown the offline-learning option if they sign in again.")) return; setButtonBusy(disapproveUser,true,"Disapproving…"); clearMessage(); try { await authAction("disapprove_user",{target_user:disapproveUser.dataset.disapproveUser}); showMessage("Account disapproved. The user will be notified and their sign-in will be restricted.","success"); await Promise.all([loadUsers(),loadOverview(),loadActivity()]); } catch(error) { showRpcError("Could not disapprove signup",error); } finally { setButtonBusy(disapproveUser,false); } return; }
     const approveUser = event.target.closest("[data-approve-user]");
     if (approveUser) {
       if (!window.confirm("Approve this signup? This creates the user's Follow Track profile and enables application access.")) return;
