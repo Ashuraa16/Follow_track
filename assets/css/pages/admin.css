@@ -501,3 +501,5 @@ body {
   .admin-live[data-admin-live-state="reconnecting"] > span:first-child { animation:none; }
   .admin-notification-toggle, .admin-button, .admin-nav button { transition:none; }
 }
+
+.admin-pending-quick-actions{display:flex;align-items:center;gap:7px;margin-left:8px}.admin-icon-action{width:34px;min-width:34px;height:34px;padding:0;border-radius:50%;font-size:17px;font-weight:800;line-height:1;display:grid;place-items:center}.admin-record-header{gap:12px}.admin-record-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media(max-width:640px){.admin-pending-quick-actions{margin-left:0}.admin-icon-action{width:38px;height:38px}}
