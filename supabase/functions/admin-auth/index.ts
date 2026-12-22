@@ -1048,6 +1048,7 @@ Deno.serve(async (request) => {
     if (action === "suspend_user") return jsonResponse(await suspendUser(context, body));
     if (action === "reactivate_user") return jsonResponse(await reactivateUser(context, body));
     if (action === "revoke_sessions") return jsonResponse(await revokeSessions(context, body));
+    if (action === "disapprove_user") { if (!validUuid(body.target_user) || body.target_user === context.caller.id) throw new Error("Choose a valid account to disapprove."); const { data, error } = await context.callerClient.rpc("admin_disapprove_user", { p_user: body.target_user, p_reason: "Your account was not approved. Please contact the administrator for assistance. You can create a new account or continue learning with your existing offline data." }); if (error) throw error; return jsonResponse(data); }
     if (action === "delete_user") return jsonResponse(await deleteUser(context, body));
     if (action === "delete_users_bulk") {
       return jsonResponse(await bulkDeleteUsers(context, body));
