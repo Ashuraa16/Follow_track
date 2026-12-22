@@ -50,7 +50,7 @@
       }
       const { data } = await auth.getSession();
       if (data.session) {
-        nav.innerHTML = '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
+        nav.innerHTML = '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><a class="ft-button" href="/pages/app/dashboard.html?offline=1">Continue offline</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
         nav.querySelector("[data-public-signout]").addEventListener("click", async () => {
           await auth.signOut();
           window.location.replace("/index.html");
@@ -65,6 +65,7 @@
     }
   }
   renderNav();
+  window.addEventListener("followtrack:auth", event => { if (["SIGNED_OUT","SIGNED_IN"].includes(event.detail?.event)) void renderNav(); });
   void checkApprovalReceipt();
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) void checkApprovalReceipt();
