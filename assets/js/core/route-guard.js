@@ -91,6 +91,7 @@
               if (payload.new?.event_type !== "account_disapproved") return;
               const message = payload.new.message || "Your account was not approved. Please contact the administrator. You can continue with your offline learning data.";
               try {
+                localStorage.setItem("ft_account_access_state_v1", "rejected");
                 localStorage.removeItem("ft_signup_approval_receipt_v1");
                 sessionStorage.removeItem("ft_signup_approval_receipt_v1");
                 const localKey = "followTrack_localOnly_v1:" + session.user.id;
@@ -98,7 +99,7 @@
                 if (localSnapshot) localStorage.setItem("followTrack_guest_v1:offline-local-track", localSnapshot);
               } catch (_) {}
               await auth.signOut();
-              window.location.replace("/pages/app/dashboard.html?offline=1&message=" + encodeURIComponent(message + " Your offline learning is still available on this device."));
+              window.location.replace("/pages/app/dashboard.html?offline=1&state=rejected&message=" + encodeURIComponent(message + " Your offline learning is still available on this device."));
             }).subscribe();
         }
       }
