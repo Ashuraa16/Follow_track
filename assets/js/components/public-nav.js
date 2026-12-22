@@ -66,7 +66,7 @@
         } catch (_) {}
         nav.innerHTML = pending
           ? '<a class="ft-button primary" href="/pages/app/dashboard.html">Continue learning</a><span class="ft-button" aria-label="Account status">Approval pending</span><button class="ft-button" type="button" data-public-signout>Sign out</button>'
-          : '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><a class="ft-button" href="/pages/app/dashboard.html?offline=1">Continue offline</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
+          : '<a class="ft-button primary" href="/pages/app/dashboard.html">Open dashboard</a><button class="ft-button" type="button" data-public-signout>Sign out</button>';
         nav.querySelector("[data-public-signout]")?.addEventListener("click", async () => {
           const button = nav.querySelector("[data-public-signout]");
           if (button) button.disabled = true;
