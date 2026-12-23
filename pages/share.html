@@ -1858,6 +1858,12 @@ async function goImport(mode){
     const {data,error}=await client.auth.getSession();
     if(error)throw error;
     if(!data.session){
+      if(Number(D?.schemaVersion)===2){
+        const destination=new URL(AUTH[mode]||AUTH.login,location.origin);
+        destination.searchParams.set('import',SHARE_CODE);
+        location.href=destination.pathname+destination.search;
+        return;
+      }
       window.alert('Login and sign up are currently paused. You can still use this learning track in guest mode. Your progress and changes will be saved only in this browser using local storage. Sign in later to sync your progress.');
       location.href=SHARE_CONFIG.journeyUrl+'?guest=1&import='+encodeURIComponent(SHARE_CODE);
       return;
@@ -1865,7 +1871,7 @@ async function goImport(mode){
     if(data.session){
       document.getElementById('imp-body').innerHTML=`<div class="imh">${I('imp')}</div><h2 id="imp-t">Importing track…</h2><p class="imp-sub" role="status">Saving this track to your library.</p>`;
       const importedTrackId = await importer.importTrack(SHARE_CODE);
-      document.getElementById('imp-body').innerHTML=`<div class="imh ok">${I('check')}</div><h2 id="imp-t">Track imported</h2><p class="imp-sub">It’s in your library with fresh progress, ready for you to start.</p><button class="cta big" data-imp-dashboard data-imported-track="${esc(importedTrackId)}">Open my dashboard</button>`;
+      document.getElementById('imp-body').innerHTML=`<div class="imh ok">${I('check')}</div><h2 id="imp-t">Track imported</h2><p class="imp-sub">A fresh private copy was created. If your account requires track approval, it will appear after an administrator approves it.</p><button class="cta big" data-imp-dashboard data-imported-track="${esc(importedTrackId)}">Open my dashboard</button>`;
       document.querySelector('#imp [data-imp-dashboard]').focus({preventScroll:true});
       return;
     }
