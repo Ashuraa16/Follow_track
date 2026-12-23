@@ -55,9 +55,32 @@ async function mountRuntime(page, { items, progress = [], failProgressSave = fal
     };
     window.FollowTrackSupabase = { client };
   }, { items, progress, failProgressSave, schemaVersion, curriculumMetadata });
+  page.on("pageerror", error => console.log("[runtime pageerror]", error.message));
+  page.on("console", message => { if (message.type() === "error") console.log("[runtime console]", message.text()); });
   await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-first-track-runtime.js") });
+  const initialized = await page.evaluate(() => ({
+    hasClient: Boolean(window.FollowTrackSupabase?.client),
+    hasRoot: Boolean(document.getElementById("moduleList")),
+    hasRuntime: Boolean(window.FollowTrackV2Runtime)
+  }));
+  if (!initialized.hasClient || !initialized.hasRoot || !initialized.hasRuntime) {
+    throw new Error("Runtime bootstrap failed: " + JSON.stringify(initialized));
+  }
+  await page.evaluate(() => {
+    window.__followTrackOpened = false;
+    window.addEventListener("followtrack:v3-open", () => { window.__followTrackOpened = true; });
+  });
   await page.locator('[data-open-quest="track-1"]').click();
-  await expect(page.locator("#moduleList .ft-v2-module")).toHaveCount(2);
+  await page.waitForTimeout(30);
+  const count = await page.locator("#moduleList .ft-v2-module").count();
+  if (count !== 2) {
+    const diagnostic = await page.evaluate(() => ({
+      opened: window.__followTrackOpened,
+      html: document.getElementById("moduleList")?.innerHTML,
+      track: window.FollowTrackSupabase?.client ? "client-present" : "client-missing"
+    }));
+    throw new Error("Expected 2 modules but found " + count + ". Runtime diagnostic: " + JSON.stringify(diagnostic));
+  }
 }
 
 const fixtureItems = [
