@@ -131,18 +131,21 @@ create policy track_item_progress_insert_own
 on public.track_item_progress for insert to authenticated
 with check (
   user_id = (select auth.uid())
-  and exists (
-    select 1 from public.track_items ti
-    join public.user_tracks ut on ut.track_id = ti.track_id
-    where ti.id = track_item_progress.item_id
-      and ut.user_id = (select auth.uid())
-      and ut.archived_at is null
-      and ut.admin_removed_at is null
-  )
-  or exists (
-    select 1 from public.learning_tracks lt
-    where lt.id = (select ti.track_id from public.track_items ti where ti.id = track_item_progress.item_id)
-      and lt.owner_id = (select auth.uid())
+  and (
+    exists (
+      select 1 from public.track_items ti
+      join public.user_tracks ut on ut.track_id = ti.track_id
+      where ti.id = track_item_progress.item_id
+        and ut.user_id = (select auth.uid())
+        and ut.archived_at is null
+        and ut.admin_removed_at is null
+    )
+    or exists (
+      select 1 from public.track_items ti
+      join public.learning_tracks lt on lt.id = ti.track_id
+      where ti.id = track_item_progress.item_id
+        and lt.owner_id = (select auth.uid())
+    )
   )
 );
 
@@ -152,13 +155,21 @@ on public.track_item_progress for update to authenticated
 using (user_id = (select auth.uid()))
 with check (
   user_id = (select auth.uid())
-  and exists (
-    select 1 from public.track_items ti
-    join public.user_tracks ut on ut.track_id = ti.track_id
-    where ti.id = track_item_progress.item_id
-      and ut.user_id = (select auth.uid())
-      and ut.archived_at is null
-      and ut.admin_removed_at is null
+  and (
+    exists (
+      select 1 from public.track_items ti
+      join public.user_tracks ut on ut.track_id = ti.track_id
+      where ti.id = track_item_progress.item_id
+        and ut.user_id = (select auth.uid())
+        and ut.archived_at is null
+        and ut.admin_removed_at is null
+    )
+    or exists (
+      select 1 from public.track_items ti
+      join public.learning_tracks lt on lt.id = ti.track_id
+      where ti.id = track_item_progress.item_id
+        and lt.owner_id = (select auth.uid())
+    )
   )
 );
 
