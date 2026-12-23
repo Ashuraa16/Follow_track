@@ -18,7 +18,8 @@ create table if not exists public.track_items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint track_items_track_key_unique unique (track_id, item_key),
-  constraint track_items_parent_fk foreign key (parent_item_id) references public.track_items(id) on delete cascade,
+  constraint track_items_id_track_unique unique (id, track_id),
+  constraint track_items_parent_fk foreign key (parent_item_id, track_id) references public.track_items(id, track_id) on delete cascade,
   constraint track_items_no_self_parent check (parent_item_id is null or parent_item_id <> id),
   constraint track_items_completion_array check (jsonb_typeof(completion_criteria) = 'array'),
   constraint track_items_content_object check (jsonb_typeof(content) = 'object'),
@@ -137,6 +138,11 @@ with check (
       and ut.user_id = (select auth.uid())
       and ut.archived_at is null
       and ut.admin_removed_at is null
+  )
+  or exists (
+    select 1 from public.learning_tracks lt
+    where lt.id = (select ti.track_id from public.track_items ti where ti.id = track_item_progress.item_id)
+      and lt.owner_id = (select auth.uid())
   )
 );
 
