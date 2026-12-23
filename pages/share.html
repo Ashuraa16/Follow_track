@@ -1287,7 +1287,7 @@ window.SHARE_CONFIG = {
           mastery[ms in mastery ? ms : 'learning']++;
         }
         const stamp = x.completedAt || x.reviewedAt;
-        return [x.title, complete ? (stamp ? fmtDate(stamp, tz) : 'Review') : null, reviewed];
+        return [x.title, complete ? (stamp ? fmtDate(stamp, tz) : 'Review') : null, reviewed, Number(x.progressPercent) || (complete ? 100 : 0)];
       });
       const K = (m.practicalTasks || []).map((x) => {
         const reviewed = window.FollowTrackModuleStatus.isReviewed(x);
@@ -1556,7 +1556,7 @@ function insights(){
   </div>
   <section class="xc st2" style="--i:3" aria-labelledby="x-st"><header class="xh">${I('clock')}<h2 id="x-st">Study Time</h2></header><div class="sb"><div class="rw">${ring([[0,INS.goal,'url(#sg)','round']],'<defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>')}<div class="rt"><div><b>${esc(INS.total)}</b><span>Total Time</span></div></div></div>
    <div class="xs"><div>${I('bars')}<div><b>${esc(INS.sessions)}</b><span>Sessions</span></div></div><div>${I('stop')}<div><b>${esc(INS.avg)}</b><span>Avg. Session</span></div></div></div></div></section>
-  <section class="xc ma" style="--i:4" aria-labelledby="x-ma"><header class="xh">${I('layers')}<h2 id="x-ma">Mastery Distribution</h2></header><div class="sb"><div class="rw">${ring(segs)}<div class="rt"><div><b>${N(INS.topics)}</b><span>Learning Topics</span></div></div></div>
+  <section class="xc ma" style="--i:4" aria-labelledby="x-ma"><header class="xh">${I('layers')}<h2 id="x-ma">Mastery Distribution</h2></header><div class="sb"><div class="rw">${ring(segs)}<div class="rt"><div><b>${N(INS.topics)}</b><span>${Number(D?.schemaVersion)===2?'Learning Activities':'Learning Topics'}</span></div></div></div>
    <ul class="mlg">${M.map((m,i)=>`<li><button class="ml" data-i="${i}" aria-pressed="false" title="${esc(m[0])}"><i style="background:${m[2]}"></i><span>${esc(m[0])}</span><b>${m[1]}%</b></button></li>`).join('')}</ul></div></section>
   <section class="xc mp2" style="--i:5" aria-labelledby="x-mp"><header class="xh">${I('flag')}<h2 id="x-mp">Module Progress <small class="sub">(Quick View)</small></h2><button class="xgo" data-goj aria-label="Open the full Journey">${I('chr')}</button></header><div class="xrs">${rows}</div></section></div>`}
 function drawLP(force){
@@ -1592,7 +1592,7 @@ function fitAll(){document.querySelectorAll('.rt b').forEach(b=>{const max=b.clo
 function mountInsights(){PIN=-1;drawLP(1);const h=document.getElementById('lpc');if(h)new ResizeObserver(()=>drawLP()).observe(h);
   document.querySelectorAll('.xn').forEach(e=>cu(e,+e.dataset.to));fitAll();document.querySelectorAll('.rw').forEach(r=>new ResizeObserver(fitAll).observe(r))}
 function masteryHL(i){const m=document.querySelector('.ma');if(!m)return;m.querySelectorAll('[data-i]').forEach(e=>{const on=i>=0&&+e.dataset.i===i;e.classList.toggle('on',on);if(e.matches('button'))e.setAttribute('aria-pressed',on)});m.classList.toggle('hl',i>=0);
-  m.querySelector('.rt').innerHTML=i>=0?`<div><b>${INS.mastery[i][1]}%</b><span>${esc(INS.mastery[i][0])} · ${N(Math.round(INS.topics*INS.mastery[i][1]/100))}</span></div>`:`<div><b>${N(INS.topics)}</b><span>Learning Topics</span></div>`;fitAll()}
+  m.querySelector('.rt').innerHTML=i>=0?`<div><b>${INS.mastery[i][1]}%</b><span>${esc(INS.mastery[i][0])} · ${N(Math.round(INS.topics*INS.mastery[i][1]/100))}</span></div>`:`<div><b>${N(INS.topics)}</b><span>${Number(D?.schemaVersion)===2?'Learning Activities':'Learning Topics'}</span></div>`;fitAll()}
 function goMod(i){openIdx=i;const t=document.querySelector('.tab[data-t="j"]');t&&t.click();setTimeout(()=>{const r=listEl.querySelectorAll('.row')[i];r&&r.scrollIntoView({block:'start',behavior:RM.matches?'auto':'smooth'})},750)}
 document.addEventListener('pointerover',e=>{const t=e.target.closest&&e.target.closest('.hc');if(t)return hmTip(t);const m=e.target.closest&&e.target.closest('.ma [data-i]');if(m&&e.pointerType==='mouse')masteryHL(+m.dataset.i)});
 document.addEventListener('pointerout',e=>{if(e.pointerType!=='mouse'||!e.target.closest)return;if(e.target.closest('.hc')){if(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.hc'))return;hmTip(null)}else if(e.target.closest('.ma [data-i]')&&!e.target.closest('.ma [data-i]').contains(e.relatedTarget))masteryHL(PIN)});
