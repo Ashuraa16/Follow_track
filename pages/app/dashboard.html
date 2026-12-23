@@ -10989,8 +10989,54 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             return;
           }
           if (accessState?.is_active !== true) {
-            showAuthStatusPanel({ status: "account-restricted", title: "Account access is restricted",
-              message: accessState?.reason || "A Super Admin must activate this account before it can access Follow Track.", allowSignOut: true });
+            // Rejected/restricted accounts keep a usable local workspace. Never
+            // attempt backend writes while the account is not approved.
+            localOnlyMode = true;
+            accountSessionState = "rejected";
+            authProfile = {
+              id: sessionUserId,
+              display_name: profileDisplayName,
+              username: authUser.user_metadata?.username || "",
+              avatar_url: "",
+              active_track_id: null
+            };
+            const rejectedKey = "followTrack_localOnly_v1:" + sessionUserId;
+            let rejectedSnapshot = null;
+            try {
+              const raw = localStorage.getItem(rejectedKey);
+              rejectedSnapshot = raw ? JSON.parse(raw) : null;
+            } catch (localError) {
+              console.warn("Restricted-account local workspace could not be read:", localError);
+            }
+            if (rejectedSnapshot?.pack) {
+              try {
+                restoreTrackContent(rejectedSnapshot.pack);
+                activeTrackId = rejectedSnapshot.trackId || "local-" + sessionUserId;
+                state = normalizeProgressState(rejectedSnapshot.progress, DATA);
+                activeTrackModuleIds = DATA.modules.map((_, index) => "local-module-" + index);
+                activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => "local-topic-" + mi + "-" + ti));
+                activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => "local-question-" + mi + "-" + i));
+                activeTrackTaskIds = DATA.modules.flatMap((module, mi) => (module.tasks || []).map((_, i) => "local-task-" + mi + "-" + i));
+                availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
+              } catch (localError) {
+                console.warn("Restricted-account workspace could not be restored:", localError);
+                clearActiveTrack();
+                availableTracks = [];
+              }
+            } else {
+              clearActiveTrack();
+              availableTracks = [];
+            }
+            renderTrackHome(availableTracks);
+            applyTrackBranding();
+            $("authOverlay").hidden = true;
+            $("authStatusActions").hidden = true;
+            showAuthMessage("");
+            syncMoreMenuActions();
+            setSyncStatus("saved", "Local-only mode — account access is restricted");
+            setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
+            openTrackHome();
+            toast(accessState?.reason || "Account access is restricted. Your learning workspace remains available on this device; cloud sync is disabled.", 10000);
             return;
           }
           localOnlyMode = false;
