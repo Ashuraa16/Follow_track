@@ -65,6 +65,7 @@ const fixtureItems = [
   { id: "item-1", track_id: "track-1", parent_item_id: "module-1", item_key: "intro", item_type: "lesson", title: "Core concepts", position: 0, estimated_minutes: 15, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
   { id: "module-2", track_id: "track-1", parent_item_id: null, item_key: "practice", item_type: "module", title: "Practice", position: 1, dependencies: ["foundation"] },
   { id: "item-2", track_id: "track-1", parent_item_id: "module-2", item_key: "exercise", item_type: "exercise", title: "Apply the concepts", position: 0, estimated_minutes: 20, is_required: true, dependencies: ["intro"], completion_criteria: [], resources: [], content: {} }
+  { id: "item-3", track_id: "track-1", parent_item_id: "module-2", item_key: "project", item_type: "project", title: "Build a project", position: 1, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
 ];
 
 test("renders the dynamic curriculum and track metadata", async ({ page }) => {
@@ -84,6 +85,10 @@ test("filters topics, practice, challenges and progress views", async ({ page })
   await page.locator('[data-view="coding"]').click();
   await expect(page.locator("#moduleList")).toContainText("Apply the concepts");
   await expect(page.locator("#moduleList")).not.toContainText("Core concepts");
+
+  await page.locator('[data-view="workspace"]').click();
+  await expect(page.locator("#moduleList")).toContainText("Build a project");
+  await expect(page.locator("#moduleList")).not.toContainText("Apply the concepts");
 
   await page.locator('[data-view="completed"]').click();
   await expect(page.locator("#moduleList .ft-v2-empty")).toBeVisible();
