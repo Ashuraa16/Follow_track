@@ -587,3 +587,302 @@
   #builderOverlay #builderImport .builder-actions button { width: 100%; }
   #builderOverlay #builderImport .import-options-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Create Track — focused workspace and responsive import flow */
+#builderOverlay .builder-modal {
+  width: min(1120px, calc(100vw - 40px)) !important;
+  max-width: 1120px !important;
+  max-height: min(92dvh, 940px) !important;
+  border-radius: 20px !important;
+}
+#builderOverlay .builder-head {
+  padding: 17px clamp(22px, 4vw, 52px) 13px !important;
+}
+#builderOverlay .builder-tabs {
+  justify-content: flex-start;
+  padding-left: clamp(22px, 4vw, 52px) !important;
+  padding-right: clamp(22px, 4vw, 52px) !important;
+}
+#builderOverlay .builder-body {
+  padding: 24px clamp(22px, 4vw, 52px) 38px !important;
+  scroll-padding-top: 10px;
+}
+#builderOverlay .track-create-panel {
+  width: min(100%, 820px);
+  gap: 18px;
+}
+#builderOverlay .track-create-heading { max-width: 720px; }
+#builderOverlay .track-create-heading h3 {
+  font-size: clamp(27px, 3vw, 38px);
+  line-height: 1.12;
+}
+#builderOverlay .track-flow-steps {
+  position: sticky;
+  top: -1px;
+  z-index: 6;
+  display: flex;
+  gap: 9px;
+  width: min(100%, 650px);
+  max-width: none;
+  margin: 0;
+  padding: 8px 0 10px;
+  background: linear-gradient(180deg, #0c121d 82%, rgba(12,18,29,0));
+  backdrop-filter: blur(12px);
+}
+#builderOverlay .track-flow-steps li {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 58px;
+  transition: min-height .18s ease, padding .18s ease, opacity .18s ease;
+}
+#builderOverlay .track-flow-steps.is-compact li {
+  min-height: 40px;
+  padding: 7px 10px;
+}
+#builderOverlay .track-flow-steps.is-compact li small { display: none; }
+#builderOverlay .track-flow-steps.is-compact li>span {
+  width: 24px; height: 24px; flex-basis: 24px; font-size: 10px;
+}
+#builderOverlay .track-flow-steps.is-compact li b { font-size: 11px; }
+#builderOverlay .track-flow-card { width: min(100%, 820px); }
+#builderOverlay .track-generation-card { gap: 18px; }
+#builderOverlay .track-generation-heading h3 {
+  margin: 6px 0;
+  color: #f3f6fc;
+  font-size: clamp(23px, 2.5vw, 30px);
+  letter-spacing: -.7px;
+}
+#builderOverlay .track-generation-heading p {
+  max-width: 700px;
+  margin: 0;
+  color: #aab7ca;
+  font-size: 13px;
+  line-height: 1.65;
+}
+#builderOverlay .track-generation-kicker {
+  color: #a99aff;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1.3px;
+}
+#builderOverlay .track-generation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#builderOverlay .track-generation-actions .builder-primary,
+#builderOverlay .track-generation-actions .builder-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 17px;
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+#builderOverlay .track-generation-actions .builder-primary,
+#builderOverlay .track-flow-confirm-panel #trackFlowOpenImport,
+#builderOverlay #builderImport .builder-actions .builder-primary {
+  background: linear-gradient(120deg, #7969dc, #597da9) !important;
+  border-color: rgba(180,169,255,.35) !important;
+  box-shadow: 0 8px 22px rgba(102,87,205,.2) !important;
+}
+#builderOverlay .track-generation-actions .builder-secondary {
+  border: 1px solid rgba(169,154,255,.32);
+  color: #e2dcff;
+  background: rgba(128,111,226,.09);
+}
+#builderOverlay .track-generation-actions .builder-secondary:hover {
+  border-color: rgba(184,173,255,.65);
+  background: rgba(128,111,226,.16);
+}
+#builderOverlay .track-generation-note {
+  display: flex;
+  gap: 11px;
+  padding: 13px 14px;
+  border: 1px solid rgba(145,161,190,.16);
+  border-radius: 12px;
+  background: rgba(255,255,255,.025);
+}
+#builderOverlay .track-generation-note-icon {
+  display: grid;
+  place-items: center;
+  width: 22px; height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  color: #c3b9ff;
+  background: rgba(137,116,255,.16);
+  font-size: 12px;
+  font-weight: 850;
+}
+#builderOverlay .track-generation-note b { color: #e7eaf3; font-size: 12px; }
+#builderOverlay .track-generation-note p {
+  margin: 4px 0 0;
+  color: #9eacc0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+#builderOverlay .track-flow-confirm-panel {
+  border-color: rgba(145,161,190,.17);
+  background: rgba(255,255,255,.025);
+}
+#builderOverlay .track-flow-confirm-panel .track-flow-help {
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+#builderOverlay .track-flow-confirm-panel .track-flow-status {
+  color: #a5b3c7;
+  font-size: 11px;
+}
+#builderOverlay #builderImport {
+  width: min(100%, 940px);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px 18px;
+}
+#builderOverlay #builderImport.has-import-preview {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+}
+#builderOverlay #builderImport.has-import-preview > .import-safety-note,
+#builderOverlay #builderImport.has-import-preview > .import-intro,
+#builderOverlay #builderImport.has-import-preview > .import-track-options,
+#builderOverlay #builderImport.has-import-preview > .builder-bottom {
+  grid-column: 1 / -1;
+}
+#builderOverlay #builderImport.has-import-preview > .import-drop { grid-column: 1; grid-row: 3 / span 2; }
+#builderOverlay #builderImport.has-import-preview > .selected-file { grid-column: 1; }
+#builderOverlay #builderImport.has-import-preview > .import-file-status { grid-column: 1; }
+#builderOverlay #builderImport.has-import-preview > .import-paste-details { grid-column: 1; }
+#builderOverlay #builderImport.has-import-preview > .builder-validation { grid-column: 2; grid-row: 3; }
+#builderOverlay #builderImport.has-import-preview > .import-preview { grid-column: 2; grid-row: 4 / span 2; }
+#builderOverlay #builderImport .import-drop {
+  min-height: 290px;
+  padding: 30px 24px;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+#builderOverlay #builderImport .import-drop:focus-visible { outline: 2px solid #b9adff; }
+#builderOverlay #builderImport .import-drop.is-dragging {
+  border-color: #b7aaff;
+  background-color: rgba(112,96,204,.15);
+  transform: translateY(-1px);
+}
+#builderOverlay #builderImport .import-drop.is-valid { border-color: rgba(116,211,173,.55); }
+#builderOverlay #builderImport .import-drop-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid rgba(169,154,255,.34);
+  border-radius: 10px;
+  color: #e2dcff;
+  background: rgba(128,111,226,.12);
+  font-size: 12px;
+  font-weight: 750;
+}
+#builderOverlay #builderImport .selected-file {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(116,211,173,.2);
+  color: #c8eadd;
+  background: rgba(45,132,102,.075);
+  font-size: 11px;
+}
+#builderOverlay #builderImport .import-file-status {
+  margin: -5px 0 0;
+  color: #aab7ca;
+  font-size: 11px;
+  line-height: 1.55;
+}
+#builderOverlay #builderImport .import-file-status[hidden] { display: none !important; }
+#builderOverlay #builderImport .builder-validation,
+#builderOverlay #builderImport .import-preview { min-width: 0; margin: 0; }
+#builderOverlay #builderImport .builder-bottom {
+  background: linear-gradient(180deg, rgba(9,13,23,.96), #090d17 38%);
+}
+@media (max-width: 900px) {
+  #builderOverlay .builder-modal {
+    width: min(100%, 900px) !important;
+    max-height: 94dvh !important;
+  }
+  #builderOverlay #builderImport.has-import-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #builderOverlay #builderImport.has-import-preview > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+  #builderOverlay #builderImport .import-drop { min-height: 230px; }
+}
+@media (max-width: 680px) {
+  #builderOverlay .builder-modal {
+    width: 100vw !important;
+    max-width: none !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+  }
+  #builderOverlay .builder-head { padding: 14px 16px 11px !important; }
+  #builderOverlay .builder-tabs {
+    justify-content: stretch;
+    padding: 8px 12px !important;
+  }
+  #builderOverlay .builder-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  #builderOverlay .builder-body {
+    padding: 17px 13px calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+  #builderOverlay .track-create-heading h3 { font-size: 27px; }
+  #builderOverlay .track-flow-steps { width: 100%; gap: 7px; }
+  #builderOverlay .track-flow-steps li {
+    min-height: 54px;
+    padding: 8px 9px;
+    gap: 7px;
+  }
+  #builderOverlay .track-flow-steps li small { display: none; }
+  #builderOverlay .track-flow-steps.is-compact li { min-height: 38px; }
+  #builderOverlay .track-generation-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #builderOverlay .track-generation-actions > * { width: 100%; }
+  #builderOverlay .track-generation-actions .builder-text-action {
+    min-height: 40px;
+    text-align: left;
+  }
+  #builderOverlay .track-flow-confirm-panel #trackFlowOpenImport { width: 100%; }
+  #builderOverlay #builderImport,
+  #builderOverlay #builderImport.has-import-preview { grid-template-columns: minmax(0, 1fr); }
+  #builderOverlay #builderImport.has-import-preview > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+  #builderOverlay #builderImport .import-drop { min-height: 210px; padding: 23px 14px; }
+  #builderOverlay #builderImport .builder-bottom {
+    position: sticky;
+    bottom: calc(-1 * env(safe-area-inset-bottom));
+    padding-bottom: calc(9px + env(safe-area-inset-bottom));
+  }
+  #builderOverlay #builderImport .builder-actions,
+  #builderOverlay #builderImport .builder-actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #builderOverlay .track-flow-steps li,
+  #builderOverlay .import-drop {
+    transition: none !important;
+    transform: none !important;
+  }
+}
