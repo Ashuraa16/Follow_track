@@ -8607,7 +8607,7 @@ input,select,textarea{min-width:0}
         <button class="builder-tab" id="builderImportTab" role="tab" aria-selected="false" aria-controls="builderImport" tabindex="-1" data-builder-tab="import">Import a track</button>
       </nav>
       <div class="builder-body" id="builderBody">
-        <div class="builder-pane active" id="builderBuild">
+        <div class="builder-pane active" id="builderBuild" role="tabpanel" aria-labelledby="builderBuildTab">
 <section class="track-create-panel">
 <div class="track-create-heading"><span class="track-create-kicker">CREATE A LEARNING TRACK</span><h3>What do you want to learn?</h3><p>Start with your goal. You can fine-tune the details if you want.</p></div>
 <ol class="track-flow-steps" id="trackFlowProgress" aria-label="Creation progress">
@@ -8616,11 +8616,11 @@ input,select,textarea{min-width:0}
 </ol>
 <form id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card" id="trackFlowStep1">
-<label class="track-field" for="trackCreateGoal"><span>My learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="240" required placeholder="e.g. Learn Python and build practical AI applications"></textarea><small>A skill, role, technology, exam or project is enough to get started.</small></label>
+<label class="track-field" for="trackCreateGoal"><span>My learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="4" maxlength="1200" required placeholder="e.g. I know basic Java and want to become a backend developer using Spring Boot."></textarea><small>A rough goal is enough. Add context if you have it — your AI assistant will help narrow the direction.</small></label>
 <details class="track-optional-settings"><summary>Personalise your track <span>Optional</span></summary>
 <div class="track-create-grid">
-<label class="track-field" for="trackCreateLevel"><span>Where are you starting?</span><select id="trackCreateLevel"><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — ready to go deeper</option></select></label>
-<label class="track-field" for="trackCreateOutcome"><span>What matters most?</span><select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
+<label class="track-field" for="trackCreateLevel"><span>Where are you starting?</span><select id="trackCreateLevel"><option value="Not sure yet — help me assess" selected>Not sure yet — help me assess</option><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — ready to go deeper</option></select></label>
+<label class="track-field" for="trackCreateOutcome"><span>What matters most?</span><select id="trackCreateOutcome"><option value="Help me choose" selected>Help me choose</option><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
 </div></details>
 <div class="track-create-footer"><p>No long setup. You can refine the curriculum with your AI assistant.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Continue <span aria-hidden="true">→</span></button></div>
 </div>
@@ -8659,7 +8659,7 @@ input,select,textarea{min-width:0}
 <div id="validationSummary"></div><div id="validationChips"></div><div id="validationErrors"></div>
 <button id="copySimplePrompt" type="button"></button><span id="copyButtonIcon"></span><span id="copyButtonText"></span><span id="copyStatus"></span><span id="promptLivePill"></span><textarea id="learningGuidePromptPreviewText"></textarea>
 </div></div>
-<div class="builder-pane" id="builderImport">
+<div class="builder-pane" id="builderImport" role="tabpanel" aria-labelledby="builderImportTab">
           <p class="import-safety-note" role="note"><span aria-hidden="true">✓</span> Nothing is added until you confirm. Existing tracks and progress stay untouched.</p>
           <div class="import-intro">
             <div><span class="simple-section-kicker">BRING YOUR TRACK BACK</span><b>Upload your finished track file</b>
@@ -13289,6 +13289,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       builderOverlay.classList.add("open"); builderOverlay.setAttribute("aria-hidden", "false");
       if (tab === "import") {
         builderImportData = null;
+        $("builderBody").scrollTop = 0;
         $("builderFile").value = "";
         $("importJSON").value = "";
         $("selectedImportFile").hidden = true;
@@ -13782,9 +13783,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     });
     $("importDrop").addEventListener("click", event => { if (event.target.closest("input")) return; $("builderFile").click(); });
     $("importDrop").addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("builderFile").click(); } });
-    $("importDrop").addEventListener("dragover", e => { e.preventDefault(); $("importDrop").style.borderColor = "#9b8cff" });
-    $("importDrop").addEventListener("dragleave", () => $("importDrop").style.borderColor = "");
-    $("importDrop").addEventListener("drop", e => { e.preventDefault(); $("importDrop").style.borderColor = ""; const f = e.dataTransfer.files[0]; if (f) readImportFile(f) });
+    $("importDrop").addEventListener("dragover", event => { event.preventDefault(); $("importDrop").classList.add("is-dragging"); });
+    $("importDrop").addEventListener("dragleave", event => { if (!event.relatedTarget || !$("importDrop").contains(event.relatedTarget)) $("importDrop").classList.remove("is-dragging"); });
+    $("importDrop").addEventListener("drop", event => { event.preventDefault(); $("importDrop").classList.remove("is-dragging"); const file = event.dataTransfer.files[0]; if (file) readImportFile(file); });
     $("builderFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) readImportFile(f); e.target.value = "" });
     async function readImportFile(file) {
       const status = $("importFileStatus");
