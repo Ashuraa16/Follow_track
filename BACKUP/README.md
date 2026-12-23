@@ -55,10 +55,12 @@ Store SQL data dumps, Auth exports and Storage object bytes in an encrypted priv
 - [x] Create a dated source checkpoint branch in the existing repository.
 - [x] Inspect the live Supabase project and record structural inventory/counts.
 - [ ] Create a separate private GitHub mirror repository and push all refs.
-- [ ] Export complete database schema and row data.
+- [x] Capture live schema catalog, constraints, indexes, views, enums, extensions, RLS policies, SQL routines, triggers and migration manifest in `BACKUP/2026-12-23/supabase/`.
+- [ ] Export complete database row data.
 - [ ] Export Auth users/configuration securely.
 - [ ] Download Storage object bytes.
-- [ ] Capture all Edge Function source/configuration and project settings.
+- [x] Save source snapshots for `admin-auth` v24, `username-auth` v3 and `python-progress` v5.
+- [ ] Capture remaining project settings and function secrets (names only in Git; values kept securely).
 - [ ] Verify restoration into a separate project.
 
 No production data, schema, users, files, functions, secrets, or project settings were modified by this checkpoint.
