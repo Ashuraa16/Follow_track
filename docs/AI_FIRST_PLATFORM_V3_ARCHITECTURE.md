@@ -33,6 +33,7 @@ AI generation has no generic five-module fallback. Offline/local-only sessions c
 ## Submission lifecycle
 - New non-special-user V3 tracks enter the existing pending Super Admin review queue and are not silently added to the learner's approved library.
 - Owners can see pending/rejected V3 submissions, read rejection feedback, edit the curriculum and resubmit. Resubmission returns to pending and triggers the existing admin notification.
+- Pending/rejected rows are not exposed through ordinary assigned-track RLS. The owner-only `list_my_ai_submissions` and `get_my_ai_submission_v3` security-definer RPCs verify `auth.uid()` against `owner_id` before returning submission data.
 - Owners can delete only their own pending/rejected submissions. Approved tracks use remove-from-library; Super Admin retains permanent deletion controls.
 - Submission status is cached per signed-in user for offline viewing; server state remains authoritative when reconnected.
 

@@ -474,9 +474,9 @@ declare
   v_topic_pos integer;
 begin
   if jsonb_typeof(p_curriculum) is distinct from 'object'
-     or p_curriculum->>'format' <> 'follow-track-curriculum'
-     or coalesce(p_curriculum->>'schemaVersion','0') <> '3'
-     or coalesce(p_curriculum->>'promptVersion','') <> '3.0.0'
+     or p_curriculum->>'format' is distinct from 'follow-track-curriculum'
+     or p_curriculum->>'schemaVersion' is distinct from '3'
+     or p_curriculum->>'promptVersion' is distinct from '3.0.0'
      or jsonb_typeof(p_curriculum->'track') is distinct from 'object'
      or nullif(pg_catalog.btrim(p_curriculum#>>'{track,name}'),'') is null
      or nullif(pg_catalog.btrim(p_curriculum#>>'{track,goal}'),'') is null
@@ -485,8 +485,6 @@ begin
      or jsonb_typeof(p_curriculum#>'{track,description}') is distinct from 'string'
      or jsonb_typeof(p_curriculum#>'{track,domain}') is distinct from 'string'
      or jsonb_typeof(p_curriculum#>'{track,startingLevel}') is distinct from 'string'
-     or jsonb_typeof(p_curriculum#>'{track,assumptions}') is distinct from 'array'
-     or jsonb_typeof(p_curriculum#>'{track,successCriteria}') is distinct from 'array'
      or jsonb_typeof(p_curriculum#>'{track,assumptions}') is distinct from 'array'
      or jsonb_typeof(p_curriculum#>'{track,successCriteria}') is distinct from 'array'
      or coalesce((p_curriculum#>>'{track,estimatedDurationMinutes}')::integer,-1)<0

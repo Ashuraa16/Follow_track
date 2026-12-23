@@ -32,6 +32,7 @@ test("JSON schema enforces modules, sections and topics", async () => {
 
 test("database contract validates nested exam links and preserves curriculum metadata on import", async () => {
   expect(migration).toContain("p_curriculum#>'{track,examTargets}'");
+  expect(migration).toContain("p_curriculum->>'format' is distinct from 'follow-track-curriculum'");
   expect(migration).toContain("coalesce(v_source.curriculum_metadata,'{}'::jsonb)");
   expect(migration).toContain("jsonb_set(coalesce(v_source.curriculum_metadata");
   expect(migration).toContain("create or replace function public.create_ai_track_v3");

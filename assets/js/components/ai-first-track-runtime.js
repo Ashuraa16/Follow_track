@@ -4,7 +4,7 @@ const client=window.FollowTrackSupabase?.client,root=document.getElementById("mo
 let activeTrackId=null,activeUserId=null,items=[],progress=new Map(),activeFilter="all",loading=false,syncMessage="";
 const collapsedSections=new Set();
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const pretty=v=>String(v||"activity").replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+const pretty=v=>String(v||"activity").replace(/([a-z0-9])([A-Z])/g,"$1 $2").replace(/[_-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const isModule=x=>x.item_type==="module"&&!x.parent_item_id,isSection=x=>x.item_type==="section",isTopic=x=>!["module","section"].includes(x.item_type);
 const pct=r=>r?.status==="completed"?100:Math.max(0,Math.min(100,Number(r?.progress_percent||0)));
 const keyMap=()=>new Map(items.map(x=>[x.item_key,x]));
