@@ -58,6 +58,7 @@ async function mountRuntime(page, { items, progress = [], failProgressSave = fal
   page.on("pageerror", error => console.log("[runtime pageerror]", error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") console.log("[runtime console]", message.text()); });
   await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-first-track-runtime.js") });
+  await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-curriculum-editor.js") });
   const initialized = await page.evaluate(() => ({
     hasClient: Boolean(window.FollowTrackSupabase?.client),
     hasRoot: Boolean(document.getElementById("moduleList")),
