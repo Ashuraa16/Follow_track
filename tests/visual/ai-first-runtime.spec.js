@@ -178,7 +178,7 @@ test("sections can be inspected independently and collapsed without affecting si
   await first.locator(":scope > summary").click();
   await expect(first.locator('[data-toggle-item="t-1"]')).toBeHidden();
   await expect(second.locator('[data-toggle-item="t-2"]')).toBeVisible();
-  await first.locator("summary").click();
+  await first.locator(":scope > summary").click();
   await expect(first.locator('[data-toggle-item="t-1"]')).toBeVisible();
 });
 
