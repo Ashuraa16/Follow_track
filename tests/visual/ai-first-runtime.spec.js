@@ -1,0 +1,104 @@
+const { test, expect } = require("@playwright/test");
+const path = require("node:path");
+
+async function mountRuntime(page, { items, progress = [], failProgressSave = false } = {}) {
+  await page.setContent(`
+    <main>
+      <h1 id="welcomeHeading"></h1>
+      <p id="welcomeDescription"></p>
+      <div id="trackHomePage"></div>
+      <div class="shell"><nav>
+        <button data-view="modules">Journey</button>
+        <button data-view="topics">Topics</button>
+        <button data-view="coding">Practice</button>
+        <button data-view="workspace">Challenges</button>
+        <button data-view="todo">In progress</button>
+        <button data-view="completed">Completed</button>
+        <button data-view="review">Review</button>
+      </nav></div>
+      <div id="moduleList"></div><footer class="footer"></footer>
+      <button data-open-quest="track-1">Open track</button>
+    </main>`);
+  await page.evaluate(({ items, progress, failProgressSave }) => {
+    const track = { id: "track-1", name: "AI Learning Track", description: "Dynamic curriculum", schema_version: 2 };
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+      from(table) {
+        const query = { filters: {}, selected: "" };
+        query.select = value => { query.selected = value; return query; };
+        query.eq = (key, value) => { query.filters[key] = value; return query; };
+        query.in = (key, value) => { query.filters[key] = value; return query; };
+        query.order = () => Promise.resolve({ data: items, error: null });
+        query.single = async () => table === "learning_tracks"
+          ? { data: track, error: null }
+          : { data: null, error: null };
+        query.maybeSingle = async () => ({ data: { schema_version: 2 }, error: null });
+        query.upsert = payload => {
+          query.payload = payload;
+          return query;
+        };
+        query.then = undefined;
+        query.selectAfterWrite = undefined;
+        if (table === "track_item_progress") {
+          query.in = async () => ({ data: progress, error: null });
+          query.select = value => {
+            if (query.payload) return query;
+            query.selected = value;
+            return query;
+          };
+          query.single = async () => failProgressSave
+            ? { data: null, error: { message: "Simulated progress save failure" } }
+            : { data: { ...query.payload, id: "progress-1" }, error: null };
+        }
+        return query;
+      }
+    };
+    window.FollowTrackSupabase = { client };
+  }, { items, progress, failProgressSave });
+  await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-first-track-runtime.js") });
+  await page.locator('[data-open-quest="track-1"]').click();
+  await expect(page.locator("#moduleList .ft-v2-module")).toHaveCount(2);
+}
+
+const fixtureItems = [
+  { id: "module-1", track_id: "track-1", parent_item_id: null, item_key: "foundation", item_type: "module", title: "Foundations", position: 0, dependencies: [] },
+  { id: "item-1", track_id: "track-1", parent_item_id: "module-1", item_key: "intro", item_type: "lesson", title: "Core concepts", position: 0, estimated_minutes: 15, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
+  { id: "module-2", track_id: "track-1", parent_item_id: null, item_key: "practice", item_type: "module", title: "Practice", position: 1, dependencies: ["foundation"] },
+  { id: "item-2", track_id: "track-1", parent_item_id: "module-2", item_key: "exercise", item_type: "exercise", title: "Apply the concepts", position: 0, estimated_minutes: 20, is_required: true, dependencies: ["intro"], completion_criteria: [], resources: [], content: {} }
+];
+
+test("renders the dynamic curriculum and track metadata", async ({ page }) => {
+  await mountRuntime(page, { items: fixtureItems });
+  await expect(page.locator("#welcomeHeading")).toContainText("AI Learning Track");
+  await expect(page.locator("#moduleList")).toContainText("Core concepts");
+  await expect(page.locator("#moduleList")).toContainText("Apply the concepts");
+  await expect(page.locator("#moduleList [data-toggle-item='item-2']")).toBeDisabled();
+});
+
+test("filters topics, practice, challenges and progress views", async ({ page }) => {
+  await mountRuntime(page, { items: fixtureItems });
+  await page.locator('[data-view="topics"]').click();
+  await expect(page.locator("#moduleList")).toContainText("Core concepts");
+  await expect(page.locator("#moduleList")).not.toContainText("Apply the concepts");
+
+  await page.locator('[data-view="coding"]').click();
+  await expect(page.locator("#moduleList")).toContainText("Apply the concepts");
+  await expect(page.locator("#moduleList")).not.toContainText("Core concepts");
+
+  await page.locator('[data-view="completed"]').click();
+  await expect(page.locator("#moduleList .ft-v2-empty")).toBeVisible();
+});
+
+test("unlocks dependent activities after prerequisite completion", async ({ page }) => {
+  await mountRuntime(page, { items: fixtureItems });
+  await page.locator('[data-toggle-item="item-1"]').click();
+  await expect(page.locator('[data-toggle-item="item-2"]')).toBeEnabled();
+  await expect(page.locator('[data-toggle-item="item-1"]')).toContainText("Completed");
+});
+
+test("shows a recoverable error when progress cannot be saved", async ({ page }) => {
+  await mountRuntime(page, { items: fixtureItems, failProgressSave: true });
+  await page.locator('[data-toggle-item="item-1"]').click();
+  await expect(page.locator(".ft-v2-error")).toContainText("Simulated progress save failure");
+  await expect(page.locator('[data-toggle-item="item-1"]')).toContainText("Retry save");
+});
