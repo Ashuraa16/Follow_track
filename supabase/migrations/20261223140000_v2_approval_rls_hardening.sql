@@ -5,6 +5,7 @@
 -- initial curriculum items during submission.
 
 drop policy if exists track_items_select_accessible on public.track_items;
+drop policy if exists track_items_select_enrolled on public.track_items;
 create policy track_items_select_enrolled
 on public.track_items for select to authenticated
 using (
@@ -18,6 +19,7 @@ using (
 );
 
 drop policy if exists track_items_owner_insert on public.track_items;
+drop policy if exists track_items_owner_insert_enrolled on public.track_items;
 create policy track_items_owner_insert_enrolled
 on public.track_items for insert to authenticated
 with check (
@@ -33,6 +35,7 @@ with check (
 );
 
 drop policy if exists track_items_owner_update on public.track_items;
+drop policy if exists track_items_owner_update_enrolled on public.track_items;
 create policy track_items_owner_update_enrolled
 on public.track_items for update to authenticated
 using (
@@ -59,6 +62,7 @@ with check (
 );
 
 drop policy if exists track_items_owner_delete on public.track_items;
+drop policy if exists track_items_owner_delete_enrolled on public.track_items;
 create policy track_items_owner_delete_enrolled
 on public.track_items for delete to authenticated
 using (
@@ -74,6 +78,7 @@ using (
 );
 
 drop policy if exists track_item_progress_select_own on public.track_item_progress;
+drop policy if exists track_item_progress_select_enrolled on public.track_item_progress;
 create policy track_item_progress_select_enrolled
 on public.track_item_progress for select to authenticated
 using (
@@ -89,6 +94,7 @@ using (
 );
 
 drop policy if exists track_item_progress_insert_own on public.track_item_progress;
+drop policy if exists track_item_progress_insert_enrolled on public.track_item_progress;
 create policy track_item_progress_insert_enrolled
 on public.track_item_progress for insert to authenticated
 with check (
@@ -104,6 +110,7 @@ with check (
 );
 
 drop policy if exists track_item_progress_update_own on public.track_item_progress;
+drop policy if exists track_item_progress_update_enrolled on public.track_item_progress;
 create policy track_item_progress_update_enrolled
 on public.track_item_progress for update to authenticated
 using (
@@ -130,6 +137,7 @@ with check (
 );
 
 drop policy if exists track_item_progress_delete_own on public.track_item_progress;
+drop policy if exists track_item_progress_delete_enrolled on public.track_item_progress;
 create policy track_item_progress_delete_enrolled
 on public.track_item_progress for delete to authenticated
 using (
