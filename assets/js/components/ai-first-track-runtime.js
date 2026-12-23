@@ -156,6 +156,9 @@
       void client.from("learning_tracks").select("schema_version").eq("id",trackId).maybeSingle().then(({data,error}) => {
         if (error) throw error;
         if (Number(data?.schema_version) === 2) return open(trackId);
+        activeTrackId = null;
+        items = [];
+        progress = new Map();
         openButton.dataset.ftV2Replay = "1";
         openButton.click();
         delete openButton.dataset.ftV2Replay;
