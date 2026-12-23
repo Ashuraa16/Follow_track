@@ -1,0 +1,174 @@
+{
+  "project_ref": "fhgnnmaftduhmojcehfc",
+  "generated_at": "2026-12-23",
+  "migrations": [
+    {
+      "version": "20261211210540",
+      "name": "repair_idempotent_track_import_membership"
+    },
+    {
+      "version": "20261211211112",
+      "name": "follow_track_super_admin_20261212"
+    },
+    {
+      "version": "20261212082845",
+      "name": "admin_super_admin_transfer_safety_20261212"
+    },
+    {
+      "version": "20261212085613",
+      "name": "admin_user_directory_repair_20261212"
+    },
+    {
+      "version": "20261212090900",
+      "name": "admin_bulk_delete_and_create_fix_20261212"
+    },
+    {
+      "version": "20261212091316",
+      "name": "admin_username_precheck_20261212"
+    },
+    {
+      "version": "20261212092505",
+      "name": "track_guide_public_catalogue_20261212"
+    },
+    {
+      "version": "20261212095806",
+      "name": "follow_track_prevent_admin_deleted_reimport_20261212"
+    },
+    {
+      "version": "20261212101013",
+      "name": "follow_track_user_track_realtime_20261212"
+    },
+    {
+      "version": "20261212172041",
+      "name": "follow_track_member_visibility_and_assignment_notice_20261213"
+    },
+    {
+      "version": "20261212180628",
+      "name": "fix_shared_track_import_and_lossless_export_20261212"
+    },
+    {
+      "version": "20261212180634",
+      "name": "install_shared_track_import_rpc_20261212"
+    },
+    {
+      "version": "20261213120917",
+      "name": "admin_track_approval_import_bulk_delete_20261213"
+    },
+    {
+      "version": "20261213121114",
+      "name": "admin_import_rewards_and_track_status_20261213"
+    },
+    {
+      "version": "20261213122625",
+      "name": "permanent_track_purge_and_admin_account_approval_20261213"
+    },
+    {
+      "version": "20261213123255",
+      "name": "purge_track_audit_and_notification_references_20261213"
+    },
+    {
+      "version": "20261213123952",
+      "name": "signup_approval_browser_receipts_20261213"
+    },
+    {
+      "version": "20261213124141",
+      "name": "sync_signup_receipt_on_profile_approval_20261213"
+    },
+    {
+      "version": "20261213124519",
+      "name": "lock_down_signup_receipt_trigger_function_20261213"
+    },
+    {
+      "version": "20261213132452",
+      "name": "guest_shared_track_content"
+    },
+    {
+      "version": "20261213133208",
+      "name": "guest_shared_track_local_mode"
+    },
+    {
+      "version": "20261213133429",
+      "name": "align_guest_progress_topic_order"
+    },
+    {
+      "version": "20261213133522",
+      "name": "allow_member_shared_track_import"
+    },
+    {
+      "version": "20261213133930",
+      "name": "preserve_existing_guest_mastery"
+    },
+    {
+      "version": "20261213134049",
+      "name": "preserve_question_progress_on_guest_sync"
+    },
+    {
+      "version": "20261213141701",
+      "name": "user_track_self_removal_20261213"
+    },
+    {
+      "version": "20261213152633",
+      "name": "pause_shared_track_import"
+    },
+    {
+      "version": "20261216142845",
+      "name": "python_ai_progress_share_app"
+    },
+    {
+      "version": "20261216145040",
+      "name": "python_ai_progress_target_vs_actual_dates"
+    },
+    {
+      "version": "20261216154116",
+      "name": "remove_abandoned_python_ai_progress_share"
+    },
+    {
+      "version": "20261221124453",
+      "name": "add_special_user_capability_and_auto_approval"
+    },
+    {
+      "version": "20261221124551",
+      "name": "expose_special_user_status_in_my_access"
+    },
+    {
+      "version": "20261221151621",
+      "name": "admin_and_account_realtime_notifications"
+    },
+    {
+      "version": "20261221151921",
+      "name": "admin_account_access_activity_notifications"
+    },
+    {
+      "version": "20261221152013",
+      "name": "lock_down_notification_triggers_and_rls"
+    },
+    {
+      "version": "20261221152109",
+      "name": "admin_track_review_realtime_notifications"
+    },
+    {
+      "version": "20261222050949",
+      "name": "content_addressed_track_import_sha256"
+    },
+    {
+      "version": "20261222051004",
+      "name": "fix_topic_hash_parent_scope"
+    },
+    {
+      "version": "20261222051041",
+      "name": "backfill_track_content_fingerprints"
+    },
+    {
+      "version": "20261222051705",
+      "name": "notify_users_when_profile_is_approved"
+    },
+    {
+      "version": "20261222052509",
+      "name": "persist_signup_disapproval_and_notify_user"
+    },
+    {
+      "version": "20261222053115",
+      "name": "fix_pending_signup_disapproval_notification_fk"
+    }
+  ]
+}
