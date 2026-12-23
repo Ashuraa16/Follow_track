@@ -745,7 +745,7 @@
   align-items: start;
   gap: 14px 18px;
 }
-#builderOverlay #builderImport.has-import-preview {
+#builderOverlay #builderImport.active.has-import-preview {
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
 }
