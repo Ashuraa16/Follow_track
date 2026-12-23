@@ -25,3 +25,12 @@
 
 - Local static serving supports `/pages/share.html?c=<code>`. The deployed `/s/<code>` URL still needs a rewrite rule from the actual hosting provider; none is configured in this workspace.
 - Apply and verify `follow_track_import_track_from_share_20261212.sql` against the intended Supabase project before deploying the import CTA. It deliberately adds no tables or RLS policies.
+
+# AI-first platform v2 foundation
+
+- Added the canonical AI-first curriculum master prompt at `docs/AI_FIRST_CURRICULUM_MASTER_PROMPT_V2.md`. The prompt makes curriculum structure and content counts domain-dependent, defines a versioned JSON contract, requires stable IDs and measurable completion criteria, and prohibits fabricated resource URLs and model-managed rewards.
+- Added the initial architecture and rollout contract at `docs/AI_FIRST_PLATFORM_V2_ARCHITECTURE.md`.
+- Added an authenticated `generate-learning-track` Supabase Edge Function. It verifies the caller's JWT and active profile, calls the server-side OpenAI-compatible provider, validates the generated v2 curriculum, and never returns provider secrets to the browser.
+- Added an additive SQL migration for generic `track_items` and `track_item_progress` storage with RLS. Existing v1 tables and records are not dropped or rewritten.
+- These changes are on `ai-first-platform-v2` only. The migration has not been applied to production and the Edge Function has not been deployed.
+- Frontend integration and the v2 import/persistence adapter remain in progress. Live AI generation also requires the `OPENAI_API_KEY` Supabase Edge Function secret; the connected Vercel project currently exposes no environment variables.
