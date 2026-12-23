@@ -336,22 +336,22 @@
     const copy = make("div", "learning-guide-custom-draft-copy");
     copy.append(
       make("span", "learning-guide-eyebrow", "CUSTOM TRACK"),
-      make("h5", "", "Create an editable starter track"),
-      make("p", "", "No catalogue match? Save a five-module starter structure from your brief, then expand and edit it in the track editor.")
+      make("h5", "", "Generate your AI learning journey"),
+      make("p", "", "Follow Track builds a curriculum around your goal, current level and target outcome. Its structure and activity types are chosen for your subject, not forced into a fixed template.")
     );
-    const button = make("button", "builder-secondary learning-guide-custom-draft", "Create custom starter track");
+    const button = make("button", "builder-secondary learning-guide-custom-draft", "Generate my AI track");
     button.type = "button";
     button.addEventListener("click", async () => {
       if (button.disabled) return;
       button.disabled = true;
-      button.textContent = "Creating and saving…";
+      button.textContent = "Generating and saving…";
       try {
         const createDraft = window.FollowTrackDashboard?.createCustomDraft;
         if (typeof createDraft !== "function") throw new Error("The custom track builder is not ready. Refresh the page and try again.");
         await createDraft({ ...profile });
       } catch (error) {
         button.disabled = false;
-        button.textContent = "Try creating the custom track again";
+        button.textContent = "Retry AI generation";
         card.appendChild(make("p", "learning-guide-catalogue-status", error?.message || "The custom track could not be created."));
       }
     });
@@ -453,15 +453,15 @@
     const preview = $("learningGuidePromptPreview");
     if (preview) preview.open = true;
     const copyStatus = $("copyStatus");
-    if (copyStatus) copyStatus.textContent = "Your prompt has been generated. Preview it, then copy it into any AI assistant you use.";
+    if (copyStatus) copyStatus.textContent = "Your learning brief is ready. Generate a personalised AI curriculum directly in Follow Track.";
     const promptPill = $("promptLivePill");
-    if (promptPill) promptPill.textContent = "PROMPT READY";
+    if (promptPill) promptPill.textContent = "BRIEF READY";
     if (completeCard) {
       completeCard.hidden = false;
       const copy = completeCard.querySelector("p");
       if (copy) copy.textContent = "Your prompt is ready. Copy it into an AI assistant if you want a detailed custom curriculum, or choose a matching track from the library below.";
     }
-    appendMessage("assistant", "Your custom prompt is generated and visible below. Copy it, paste it into any AI assistant, download the returned track file, and import that file here. I’m also showing matching tracks from the shared library.");
+    appendMessage("assistant", "Your learning brief is ready. Choose a matching catalogue track or generate a new AI curriculum directly in Follow Track.");
     updateProgress();
     await loadRecommendations();
   }
