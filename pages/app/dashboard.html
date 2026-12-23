@@ -10832,8 +10832,13 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           return;
         }
         if (accessState?.is_active === false) {
-          showAuthStatusPanel({ status: "account-restricted", title: "Account access is restricted",
-            message: accessState?.reason || "Your account is not currently active.", allowSignOut: true });
+          if (pendingApprovalMonitor) window.clearInterval(pendingApprovalMonitor);
+          pendingApprovalMonitor = null;
+          const { data: sessionData } = await supabaseClient.auth.getSession();
+          if (sessionData?.session?.user?.id === authUser.id) {
+            await initializeAuthenticatedSession(sessionData.session, { force: true });
+          }
+          return;
         }
       } catch (error) {
         console.warn("Pending approval status check failed; keeping the local workspace available:", error);
