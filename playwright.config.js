@@ -18,6 +18,6 @@ module.exports = defineConfig({
   projects: [
     { name: "journey", use: { viewport: { width: 1572, height: 1001 } } },
     { name: "insights", use: { viewport: { width: 1672, height: 941 } } },
-    { name: "mobile", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+    { name: "mobile", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } }
   ]
 });
