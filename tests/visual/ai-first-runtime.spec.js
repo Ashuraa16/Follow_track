@@ -74,13 +74,14 @@ async function mountRuntime(page, { items, progress = [], failProgressSave = fal
   await page.locator('[data-open-quest="track-1"]').click();
   await page.waitForTimeout(30);
   const count = await page.locator("#moduleList .ft-v2-module").count();
-  if (count !== 2) {
+  const expectedModules = items.filter(item => item.item_type === "module" && !item.parent_item_id).length;
+  if (count !== expectedModules) {
     const diagnostic = await page.evaluate(() => ({
       opened: window.__followTrackOpened,
       html: document.getElementById("moduleList")?.innerHTML,
       track: window.FollowTrackSupabase?.client ? "client-present" : "client-missing"
     }));
-    throw new Error("Expected 2 modules but found " + count + ". Runtime diagnostic: " + JSON.stringify(diagnostic));
+    throw new Error("Expected " + expectedModules + " modules but found " + count + ". Runtime diagnostic: " + JSON.stringify(diagnostic));
   }
 }
 
@@ -250,6 +251,7 @@ test("track owner can load and save the complete hierarchical curriculum", async
       from(table) {
         const q = { select() { return this; }, eq() { return this; },
           single: async () => ({ data: track, error: null }),
+          maybeSingle: async () => ({ data: track, error: null }),
           order: async () => ({ data: items, error: null }),
           in: async () => ({ data: [], error: null })
         };
