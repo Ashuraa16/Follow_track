@@ -34,7 +34,11 @@
   }
 
   function itemMatchesFilter(item) {
+    const state = progress.get(item.id) || {};
     if (activeFilter === "all") return true;
+    if (activeFilter === "todo") return state.status !== "completed";
+    if (activeFilter === "completed") return state.status === "completed";
+    if (activeFilter === "review") return ["review","needs_review"].includes(String(state.status || "").toLowerCase()) || Number(state.progress_percent || 0) > 0 && state.status !== "completed";
     const type = String(item.item_type || "").toLowerCase();
     if (activeFilter === "topics") return ["lesson","concept","reading","video"].includes(type);
     if (activeFilter === "practice") return ["exercise","drill","coding_task","research_task","field_practice","simulation"].includes(type);
@@ -53,7 +57,7 @@
       if (!item) return false;
       if (!item.parent_item_id) {
         const required = modules.find(module => module.id === item.id)?.children.filter(child => child.is_required) || [];
-        return required.length > 0 && required.every(child => progress.get(child.id)?.status === "completed");
+        return required.length === 0 || required.every(child => progress.get(child.id)?.status === "completed");
       }
       return progress.get(item.id)?.status === "completed";
     };
@@ -193,10 +197,10 @@
     const viewButton = event.target.closest("[data-view]");
     if (viewButton && activeTrackId) {
       const value = viewButton.dataset.view;
-      if (["modules","topics","coding","machine","workspace"].includes(value)) {
+      if (["modules","topics","coding","machine","workspace","todo","completed","review"].includes(value)) {
         event.preventDefault();
         event.stopImmediatePropagation();
-        activeFilter = value === "topics" ? "topics" : value === "coding" || value === "machine" ? "practice" : value === "workspace" ? "challenges" : "all";
+        activeFilter = value === "topics" ? "topics" : value === "coding" || value === "machine" ? "practice" : value === "workspace" ? "challenges" : value;
         document.querySelectorAll("[data-view]").forEach(button=>button.classList.toggle("active",button===viewButton));
         render();
       }
