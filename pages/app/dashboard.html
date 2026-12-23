@@ -10332,7 +10332,7 @@ input,select,textarea{min-width:0}
         $("trackFlowCopyStatus").classList.remove("is-copied");
       } finally {
         button.disabled = false;
-        button.textContent = "Copy AI prompt ↗";
+        button.textContent = "Copy full prompt";
       }
     });
     $("trackFlowOpenChatGPT")?.addEventListener("click", () => {
@@ -10354,7 +10354,7 @@ input,select,textarea{min-width:0}
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
     $("trackFlowOpenImport").addEventListener("click", () => {
       // The user confirms the file exists; now switch directly to the existing
-      // Import a track tab and focus the upload control.
+      // Import a track tab and focus the file upload area.
       openBuilder("import");
       requestAnimationFrame(() => $("importDrop")?.focus());
     });
@@ -10384,14 +10384,14 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           helper.remove();
           if (!copied) throw new Error("Clipboard access was blocked by the browser.");
         }
-        $("trackFlowCopyStatus").textContent = "Recovery prompt copied. Paste it into the same AI conversation. It will inspect the previous result, help resolve the issue and regenerate a valid downloadable .followtrack file. Return here and choose Yes when the file is ready.";
+        $("trackFlowCopyStatus").textContent = "Recovery prompt copied. Paste it into the same AI conversation. It will inspect the previous result, help resolve the issue and regenerate a valid downloadable .followtrack file. Return here and upload the file when it is ready.";
         $("trackFlowCopyStatus").classList.add("is-copied");
       } catch (error) {
         $("trackFlowCopyStatus").textContent = "The browser blocked copying. Allow clipboard access and try again.";
         $("trackFlowCopyStatus").classList.remove("is-copied");
       } finally {
         button.disabled = false;
-        button.textContent = "No, I faced an issue";
+        button.textContent = "I couldn't generate or download the file";
       }
     });
     $("questLibraryList").addEventListener("click", event => {
