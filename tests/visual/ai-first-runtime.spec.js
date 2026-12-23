@@ -2,6 +2,7 @@ const { test, expect } = require("@playwright/test");
 const path = require("node:path");
 
 async function mountRuntime(page, { items, progress = [], failProgressSave = false, schemaVersion = 2, curriculumMetadata = {} } = {}) {
+  await page.goto("/");
   await page.setContent(`
     <main>
       <h1 id="welcomeHeading"></h1>
@@ -174,7 +175,7 @@ test("sections can be inspected independently and collapsed without affecting si
   const second = page.locator('.ft-v2-section[data-section-id="s-2"]');
   await expect(first).toHaveAttribute("open", "");
   await expect(second).toHaveAttribute("open", "");
-  await first.locator("summary").click();
+  await first.locator(":scope > summary").click();
   await expect(first.locator('[data-toggle-item="t-1"]')).toBeHidden();
   await expect(second.locator('[data-toggle-item="t-2"]')).toBeVisible();
   await first.locator("summary").click();
