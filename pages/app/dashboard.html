@@ -8616,12 +8616,20 @@ input,select,textarea{min-width:0}
 </ol>
 <form id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card" id="trackFlowStep1">
-<label class="track-field" for="trackCreateGoal"><span>My learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="240" required placeholder="e.g. Learn Python and build practical AI applications"></textarea><small>A skill, role, technology, exam or project is enough to get started.</small></label>
-<details class="track-optional-settings"><summary>Personalise your track <span>Optional</span></summary>
+<label class="track-field" for="trackCreateGoal"><span>My learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="600" required placeholder="e.g. Learn Python and build practical AI applications"></textarea><small>A skill, role, technology, exam or project is enough to get started.</small></label>
+<details class="track-optional-settings"><summary>Personalise your track <span>Optional · answer only what you know</span></summary>
 <div class="track-create-grid">
-<label class="track-field" for="trackCreateLevel"><span>Where are you starting?</span><select id="trackCreateLevel"><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — ready to go deeper</option></select></label>
-<label class="track-field" for="trackCreateOutcome"><span>What matters most?</span><select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
-</div></details>
+<label class="track-field" for="trackCreateCategory"><span>What kind of goal is this?</span><select id="trackCreateCategory"><option value="">Let Follow Track infer</option><option value="skill">Learn a skill</option><option value="career">Prepare for a role or career</option><option value="project">Build a project</option><option value="exam">Prepare for an exam or certification</option><option value="other">Something else</option></select></label>
+<label class="track-field" for="trackCreateLevel"><span>Where are you starting?</span><select id="trackCreateLevel"><option value="">Not sure · let the guide infer</option><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — ready to go deeper</option></select></label>
+<label class="track-field" for="trackCreateOutcome"><span>What should you be able to do?</span><input id="trackCreateOutcome" type="text" maxlength="240" placeholder="e.g. Build and deploy a working AI application"></label>
+<label class="track-field" for="trackCreateTimeline"><span>Do you have a target timeline?</span><input id="trackCreateTimeline" type="text" maxlength="100" placeholder="e.g. 12 weeks · no fixed deadline"></label>
+<label class="track-field" for="trackCreateAvailableTime"><span>How much time can you study?</span><input id="trackCreateAvailableTime" type="text" maxlength="100" placeholder="e.g. 1 hour on weekdays, 3 hours on Sunday"></label>
+<label class="track-field" for="trackCreateLocale"><span>Preferred learning language</span><input id="trackCreateLocale" type="text" maxlength="60" placeholder="e.g. English"></label>
+<label class="track-field" for="trackCreatePreferences"><span>Learning preferences</span><textarea id="trackCreatePreferences" rows="2" maxlength="400" placeholder="e.g. Hands-on examples, short explanations, project-based learning"></textarea></label>
+<label class="track-field" for="trackCreateContext"><span>Existing skills, tools or constraints</span><textarea id="trackCreateContext" rows="2" maxlength="500" placeholder="e.g. I know JavaScript, have a Windows laptop, and prefer free resources"></textarea></label>
+</div>
+<p class="track-flow-help">These details are optional. Your goal is enough to begin; the learning guide should clarify only what materially changes the track.</p>
+</details>
 <div class="track-create-footer"><p>No long setup. You can refine the curriculum with your AI assistant.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Continue <span aria-hidden="true">→</span></button></div>
 </div>
 </form>
@@ -8642,7 +8650,7 @@ input,select,textarea{min-width:0}
 <div class="simple-save-row"><div><b>Download this learning track</b><p>Save the syllabus and learning content as a reusable file.</p></div><button class="builder-secondary" id="simpleDownloadTrack" type="button">↓ Save track file</button></div>
 <div class="simple-save-row"><div><b>Back up my progress</b><p>Save completed topics and study history separately.</p></div><button class="builder-secondary" id="downloadProgress" type="button">↓ Back up progress</button></div></details>
 <div class="legacy-builder-controls" aria-hidden="true">
-<input type="hidden" id="simpleTrackIdea"><input type="hidden" id="simpleLevel"><input type="hidden" id="simpleGoal"><input type="hidden" id="simpleLearnerName"><input type="hidden" id="simpleRewardPreference">
+<input type="hidden" id="simpleTrackIdea"><input type="hidden" id="simpleLevel"><input type="hidden" id="simpleGoal"><input type="hidden" id="simpleLearnerName"><input type="hidden" id="simpleRewardPreference"><input type="hidden" id="simpleGoalCategory"><input type="hidden" id="simpleTimeline"><input type="hidden" id="simpleAvailableTime"><input type="hidden" id="simplePreferences"><input type="hidden" id="simpleLocale"><input type="hidden" id="simpleContext">
 <input id="builderName"><input id="builderSubtitle"><input id="builderDescription"><textarea id="builderJSON"></textarea>
 <button id="checkContent" type="button"></button><button id="downloadContent" type="button"></button><button id="blankContent" type="button"></button><button id="loadCurrentContent" type="button"></button>
 <div id="validationSummary"></div><div id="validationChips"></div><div id="validationErrors"></div>
@@ -10292,8 +10300,14 @@ input,select,textarea{min-width:0}
       const goal = $("trackCreateGoal").value.trim();
       if (!goal) { $("trackCreateGoal").focus(); return; }
       $("simpleTrackIdea").value = goal;
-      $("simpleLevel").value = $("trackCreateLevel").value;
-      $("simpleGoal").value = $("trackCreateOutcome").value;
+      $("simpleLevel").value = $("trackCreateLevel").value.trim();
+      $("simpleGoal").value = $("trackCreateOutcome").value.trim();
+      $("simpleGoalCategory").value = $("trackCreateCategory").value;
+      $("simpleTimeline").value = $("trackCreateTimeline").value.trim();
+      $("simpleAvailableTime").value = $("trackCreateAvailableTime").value.trim();
+      $("simplePreferences").value = $("trackCreatePreferences").value.trim();
+      $("simpleLocale").value = $("trackCreateLocale").value.trim();
+      $("simpleContext").value = $("trackCreateContext").value.trim();
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
       $("trackFlowCopyStatus").textContent = "Copy the prompt and generate your downloadable .followtrack file. Return here when it is saved.";
@@ -12458,15 +12472,13 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       $("reviewCount").textContent = moduleProgress.reduce((count, module) => count + module.review_info.total, 0);
     }
     function renderPhases() {
-      const count = Math.min(4, DATA.modules.length);
-      const groups = Array.from({ length: count }, (_, index) => {
-        const first = Math.floor(index * DATA.modules.length / count) + 1;
-        const last = Math.floor((index + 1) * DATA.modules.length / count);
-        const label = first === last ? `Module ${first}` : `Modules ${first}-${last}`;
-        return `<button class="phase" data-phase="${index + 1}">${String(index + 1).padStart(2, "0")} · ${label}</button>`;
+      const sequence = DATA.modules.map((module, index) => {
+        const title = String(module.title || `Module ${index + 1}`);
+        const shortTitle = title.length > 28 ? title.slice(0, 25).trimEnd() + "…" : title;
+        return `<button class="phase" data-phase="${index + 1}" title="${esc(title)}">${String(index + 1).padStart(2, "0")} · ${esc(shortTitle)}</button>`;
       }).join("");
-      $("phases").innerHTML = '<button class="phase active" data-phase="all">All modules</button>' + groups;
-      if (phase !== "all" && Number(phase) > count) phase = "all";
+      $("phases").innerHTML = '<button class="phase active" data-phase="all">Recommended sequence · All modules</button>' + sequence;
+      if (phase !== "all" && (!Number.isInteger(Number(phase)) || Number(phase) < 1 || Number(phase) > DATA.modules.length)) phase = "all";
       document.querySelectorAll("[data-phase]").forEach(button => button.classList.toggle("active", button.dataset.phase === phase));
     }
     function updateViewHeader() {
@@ -12485,7 +12497,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       $("search").placeholder = view === "coding" ? "Search coding practice…" : view === "machine" ? "Search practical builds…" : view === "workspace" ? "Search workspace…" : "Search your syllabus…";
       $("viewTitle").textContent = titles[view] || titles.modules;
       $("viewSub").textContent = ({
-        modules: `${modules} ${modules === 1 ? "module" : "modules"} · ${progress.completedTopics}/${progress.totalTopics} Learning Topics · ${progress.completedInterviewQuestions}/${progress.totalInterviewQuestions} Interview Questions · ${progress.completedPracticalTasks}/${progress.totalPracticalTasks} Practical Tasks`,
+        modules: `${modules} ${modules === 1 ? "module" : "modules"} in recommended learning order · ${progress.completedTopics}/${progress.totalTopics} Learning Topics · ${progress.completedInterviewQuestions}/${progress.totalInterviewQuestions} Interview Questions · ${progress.completedPracticalTasks}/${progress.totalPracticalTasks} Practical Tasks`,
         todo: "Continue from where you left off.",
         completed: "Every topic in these modules has been checked off.",
         review: "Topics and questions you marked for another pass.",
@@ -12765,7 +12777,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           && !m.topics.some((t, ti) => state.topicMastery[idx(mi, ti)] === "review")
           && !m.questions.some((q, qi) => state.questionStates[qStarts[mi] + qi] === "review")
           && !m.tasks.some((task, ti) => state.taskReviews[taskStarts[mi] + ti] === true)) return;
-        if (phase !== "all" && Math.min(phaseCount, Math.ceil((mi + 1) * phaseCount / DATA.modules.length)) !== Number(phase)) return;
+        if (phase !== "all" && mi + 1 !== Number(phase)) return;
         let titleMatch = matchesQuery(m.title);
         let topicMatches = m.topics.map((t, ti) => ({ t, ti })).filter(x => matchesQuery(x.t));
         let questionMatches = m.questions.map((q, i) => ({ q, i })).filter(x => matchesQuery(x.q));
@@ -13382,15 +13394,37 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const goal = $("simpleGoal").value;
       const learnerName = $("simpleLearnerName").value.trim();
       const rewardPreference = $("simpleRewardPreference").value.trim();
+      const goalCategory = $("simpleGoalCategory")?.value.trim() || "";
+      const timeline = $("simpleTimeline")?.value.trim() || "";
+      const availableTime = $("simpleAvailableTime")?.value.trim() || "";
+      const preferences = $("simplePreferences")?.value.trim() || "";
+      const locale = $("simpleLocale")?.value.trim() || "";
+      const context = $("simpleContext")?.value.trim() || "";
+      const optional = value => value || "Not provided — infer only when reasonable; ask only if it materially changes the curriculum.";
       return `ROLE AND MISSION
 You are Follow Track's senior learning architect, curriculum designer, hands-on practitioner, instructional designer and (when relevant) technical interviewer. Convert the learner's intent into a coherent, accurate, practical learning track that can be imported directly into Follow Track.
 
 INPUT FROM THE APP
 Learner's raw request: ${idea || "[No learning request supplied. Ask what they want to learn before doing anything else.]"}
-Self-assessed level: ${level}
-Primary goal: ${goal}
+Goal category: ${optional(goalCategory)}
+Current level: ${optional(level)}
+Desired outcome: ${optional(goal)}
+Timeline: ${optional(timeline)}
+Available study time: ${optional(availableTime)}
+Learning preferences: ${optional(preferences)}
+Preferred language / locale: ${optional(locale)}
+Existing skills, experience, tools and constraints: ${optional(context)}
 Optional display name: ${learnerName || "Not provided"}
 Reward preferences: ${rewardPreference || "Not provided — suggest a balanced mix of free, low-cost and meaningful milestone rewards."}
+
+INPUT CONTRACT
+- The meaningful learning goal is the only required learner input.
+- Treat every other field above as optional. Never interpret an empty field as a negative answer or invent a value.
+- Infer the goal category where possible. Clarify current level or desired outcome only when the missing detail materially changes the curriculum.
+- Timeline, available study time, preferences, locale and context are planning context, not prerequisites.
+- Do not ask the learner to repeat information already present in the goal or context.
+- Curriculum structure, modules, sections, activities, dependencies, resources, estimates, assessments and completion criteria are generated outputs, not form inputs.
+- Ask at most one concise clarification question per turn; stop when enough information is available.
 
 NON-NEGOTIABLE WORKFLOW: UNDERSTAND → CLARIFY IF NEEDED → DESIGN → VALIDATE → DELIVER
 Do not jump straight from a short phrase to a huge curriculum. First determine what the learner actually means. A phrase can describe a job title, a skill, a technology, a project, an exam, a career direction or a desired outcome; these are not interchangeable.
@@ -13616,7 +13650,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     });
     let lastCopiedPrompt = "";
     function currentPromptSignature() {
-      return ["simpleTrackIdea", "simpleLevel", "simpleGoal", "simpleLearnerName", "simpleRewardPreference"].map(id => $(id)?.value ?? "").join("\u241f");
+      return ["simpleTrackIdea", "simpleLevel", "simpleGoal", "simpleLearnerName", "simpleRewardPreference", "simpleGoalCategory", "simpleTimeline", "simpleAvailableTime", "simplePreferences", "simpleLocale", "simpleContext"].map(id => $(id)?.value ?? "").join("\u241f");
     }
     function resetPromptCopyState(message = "Ready to copy") {
       lastCopiedPrompt = "";
