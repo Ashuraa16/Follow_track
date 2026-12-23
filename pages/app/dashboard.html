@@ -8598,7 +8598,7 @@ input,select,textarea{min-width:0}
         <div>
           <div class="builder-eyebrow">FOLLOW TRACK</div>
           <h2 id="builderTitle">Create a learning track</h2>
-          <p>Start with a goal or bring in a track file. We’ll guide you through the next step.</p>
+          <p>Build a track from your goal, or import one you already have.</p>
         </div>
         <button class="builder-close" id="builderClose" aria-label="Close">×</button>
       </header>
@@ -10333,6 +10333,22 @@ input,select,textarea{min-width:0}
       } finally {
         button.disabled = false;
         button.textContent = "Copy AI prompt ↗";
+      }
+    });
+    $("trackFlowOpenChatGPT")?.addEventListener("click", () => {
+      const status = $("trackFlowCopyStatus");
+      const prompt = aiPromptText();
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(prompt).then(() => {
+          status.textContent = "Prompt copied. Paste it into the ChatGPT tab that just opened.";
+          status.classList.add("is-copied");
+        }).catch(() => {
+          status.textContent = "ChatGPT opened. Use Copy full prompt if the prompt was not copied automatically.";
+          status.classList.remove("is-copied");
+        });
+      } else {
+        status.textContent = "ChatGPT opened. Copy the prompt here, then paste it into the new tab.";
+        status.classList.remove("is-copied");
       }
     });
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
@@ -13330,20 +13346,33 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       builderReturnFocus = null;
     }
     function switchBuilderTab(tab) {
-      document.querySelectorAll(".builder-tab").forEach(b => {
-        const selected = b.dataset.builderTab === tab;
-        b.classList.toggle("active", selected);
-        b.setAttribute("aria-selected", String(selected));
-        b.setAttribute("tabindex", selected ? "0" : "-1");
+      const tabs = [...document.querySelectorAll(".builder-tab")];
+      tabs.forEach(button => {
+        const selected = button.dataset.builderTab === tab;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-selected", String(selected));
+        button.setAttribute("tabindex", selected ? "0" : "-1");
       });
       $("builderBuild").classList.toggle("active", tab === "build");
       $("builderImport").classList.toggle("active", tab === "import");
       $("builderTitle").textContent = tab === "import" ? "Import a track" : "Create a track";
       const description = document.querySelector(".builder-head p");
       if (description) description.textContent = tab === "import"
-        ? "Add a track file from your device. We’ll validate it before adding it to your library."
+        ? "Choose a file and review its contents before adding it to your library."
         : "Start with a goal. Your AI assistant will shape it into a complete learning track.";
+      $("builderBody").scrollTop = 0;
     }
+    document.querySelector(".builder-tabs")?.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      const tabs = [...document.querySelectorAll(".builder-tab")];
+      const current = Math.max(0, tabs.findIndex(button => button.getAttribute("aria-selected") === "true"));
+      const next = event.key === "Home" ? 0
+        : event.key === "End" ? tabs.length - 1
+          : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+      event.preventDefault();
+      switchBuilderTab(tabs[next].dataset.builderTab);
+      tabs[next].focus();
+    });
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
     }
