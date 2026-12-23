@@ -12757,6 +12757,29 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("moreProfile").hidden = true; $("moreImport").hidden = hasTrack; $("moreSignOut").hidden = true;
         $("moreMenu").classList.toggle("no-active-track", !hasTrack); return;
       }
+      if (accountSessionState === "rejected" && authUser) {
+        const hasTrack = Boolean(activeTrackId);
+        const onTrackLibrary = document.querySelector(".shell")?.classList.contains("track-home-active");
+        $("guestAccountLabel").textContent = "ACCOUNT ACCESS · RESTRICTED";
+        $("guestAccountLabel").hidden = false;
+        $("guestAuthActions").hidden = true;
+        $("signedInAccountActions").hidden = true;
+        $("adminDashboardMenuAction").hidden = true;
+        $("profileAvatar").hidden = true;
+        $("authNavButton").hidden = true;
+        $("signOut").hidden = false;
+        $("moreSignOut").hidden = false;
+        $("moreProfile").hidden = true;
+        $("moreContinueTrack").hidden = !hasTrack;
+        $("trackHomeMenuActions").hidden = !onTrackLibrary;
+        $("signedInQuestActions").hidden = !hasTrack || onTrackLibrary;
+        $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
+        ["editTrack","export","reset","moreEditTrack","moreExport","moreReset"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
+        ["duplicateTrack","removeTrack","trackSwitcher","moreDuplicateTrack","moreRemoveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
+        ["import","moreImport"].forEach(id => { if ($(id)) $(id).hidden = false; });
+        $("moreMenu").classList.toggle("no-active-track", !hasTrack);
+        return;
+      }
       if (accountSessionState === "pending" && authUser) {
         const hasTrack = Boolean(activeTrackId);
         const onTrackLibrary = document.querySelector(".shell")?.classList.contains("track-home-active");
