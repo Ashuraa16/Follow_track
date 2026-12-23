@@ -48,8 +48,27 @@
       return;
     }
     const modules = groupItems();
-    const visible = modules.map(module => ({...module, children: module.children.filter(itemMatchesFilter)}))
-      .filter(module => activeFilter === "all" || module.children.length);
+    const itemByKey = new Map(items.map(item => [item.item_key, item]));
+    const isDone = item => {
+      if (!item) return false;
+      if (!item.parent_item_id) {
+        const required = modules.find(module => module.id === item.id)?.children.filter(child => child.is_required) || [];
+        return required.length > 0 && required.every(child => progress.get(child.id)?.status === "completed");
+      }
+      return progress.get(item.id)?.status === "completed";
+    };
+    const hasUnmetDependencies = (item, module) => {
+      const dependencies = [...(module.dependencies || []), ...(item.dependencies || [])];
+      return dependencies.some(key => {
+        const dependency = itemByKey.get(String(key));
+        return dependency && !isDone(dependency);
+      });
+    };
+    const visible = modules.map(module => ({
+      ...module,
+      moduleBlocked: hasUnmetDependencies(module, module),
+      children: module.children.filter(itemMatchesFilter)
+    })).filter(module => activeFilter === "all" || module.children.length);
     if (!visible.length) {
       root.innerHTML = '<div class="ft-v2-empty">No items in this view yet. Choose another section of your journey.</div>';
       return;
@@ -58,6 +77,7 @@
       const childRows = module.children.map(item => {
         const state = progress.get(item.id) || {};
         const done = state.status === "completed";
+        const blocked = module.moduleBlocked || hasUnmetDependencies(item, module);
         const pct = percent(state);
         const criteria = Array.isArray(item.completion_criteria) ? item.completion_criteria : [];
         const resources = Array.isArray(item.resources) ? item.resources : [];
@@ -69,7 +89,7 @@
           (criteria.length ? '<details class="ft-v2-details"><summary>Completion criteria</summary><ul>' + criteria.map(x=>'<li>'+esc(x)+'</li>').join("") + '</ul></details>' : '') +
           (resources.length ? '<div class="ft-v2-resources">' + resources.map(r=>'<a href="'+esc(r.url)+'" target="_blank" rel="noopener noreferrer">'+esc(r.title || r.provider || "Open resource")+'</a>').join("") + '</div>' : '') +
           '</div><div class="ft-v2-item-actions"><span>' + (Number(item.estimated_minutes)>0 ? esc(item.estimated_minutes)+" min" : "") + '</span>' +
-          '<button type="button" class="ft-v2-complete" data-toggle-item="' + esc(item.id) + '" aria-pressed="' + done + '">' + (done ? "Completed ✓" : pct ? pct+"% in progress" : "Mark complete") + '</button></div></article>';
+          '<button type="button" class="ft-v2-complete" data-toggle-item="' + esc(item.id) + '" aria-pressed="' + done + '" ' + (blocked && !done ? "disabled" : "") + '>' + (done ? "Completed ✓" : blocked ? "Complete prerequisites first" : pct ? pct+"% in progress" : "Mark complete") + '</button></div></article>';
       }).join("");
       const completed = module.children.filter(item => progress.get(item.id)?.status === "completed").length;
       const total = module.children.length;
