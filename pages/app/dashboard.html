@@ -11447,8 +11447,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             await initializeAuthenticatedSession(data.session);
           } else {
             const params = new URLSearchParams(window.location.search);
-            if (params.get("offline") === "1") { startOfflineSession(); }
-            else if (params.get("guest") === "1" && params.get("import")) {
+            if (params.get("guest") === "1" && params.get("import")) {
               try { await startGuestSession(params.get("import")); }
               catch (guestError) {
                 console.error("Guest track setup failed:", guestError);
@@ -11456,8 +11455,22 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
                 showAuthStatusPanel({ status: "recoverable-error", title: "This shared track cannot be opened", message: guestError?.message || "The share link may have expired or been revoked." });
               }
             } else {
-              setSyncStatus(navigator.onLine ? "signedout" : "offline", "Sign in to sync");
-              showAuthOverlay();
+              let hasLocalWorkspace = false;
+              try {
+                hasLocalWorkspace = Object.keys(localStorage).some(key => {
+                  if (!key.startsWith("followTrack_localOnly_v1:") && !key.startsWith("followTrack_guest_v1:")) return false;
+                  const saved = JSON.parse(localStorage.getItem(key) || "null");
+                  return Boolean(saved?.pack && saved?.progress);
+                });
+              } catch (storageError) {
+                console.warn("Could not inspect local learning sessions during startup:", storageError);
+              }
+              if (params.get("offline") === "1" || hasLocalWorkspace) {
+                startOfflineSession();
+              } else {
+                setSyncStatus(navigator.onLine ? "signedout" : "offline", "Sign in to sync");
+                showAuthOverlay();
+              }
             }
           }
         } catch (error) {
