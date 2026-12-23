@@ -10138,6 +10138,48 @@ input,select,textarea{min-width:0}
       const goal = String(brief.goal || "My learning goal").trim();
       const level = String(brief.level || "Starting level not specified").trim();
       const outcome = String(brief.mainGoal || goal).trim();
+
+      // Approved online sessions use the server-side AI architect and the v2
+      // generic curriculum store. Local-only sessions retain the legacy local
+      // workspace path until they can safely authenticate and sync.
+      if (!localOnlyMode) {
+        if (!supabaseClient || !authUser) throw new Error("Sign in with an approved account to generate an AI learning track.");
+        setSyncStatus("saving", "Preparing your AI learning journey");
+        const { data: generated, error: generationError } = await supabaseClient.functions.invoke(
+          "generate-learning-track",
+          { body: { brief: {
+            goal,
+            currentLevel: level,
+            desiredOutcome: outcome,
+            timeline: brief.timeline || "Flexible",
+            availableTime: brief.availableTime || "Not specified",
+            preferences: brief.preferences || "Practical, accessible and low-cost learning",
+            locale: "en"
+          } } }
+        );
+        if (generationError) {
+          const detail = generated?.error || generationError.message || "AI generation failed.";
+          throw new Error(detail);
+        }
+        if (!generated?.curriculum || generated.meta?.validated !== true) {
+          throw new Error(generated?.error || "The AI returned an incomplete curriculum. Try again.");
+        }
+        const { data: trackId, error: saveError } = await supabaseClient.rpc(
+          "create_ai_track_v2",
+          { p_curriculum: generated.curriculum }
+        );
+        if (saveError) throw saveError;
+        closeBuilder();
+        await refreshAvailableTracks();
+        if (isSpecialUser) {
+          toast("Your AI learning journey is ready in My Tracks.", 8000);
+        } else {
+          toast("Your AI learning journey has been submitted for Super Admin approval. It will appear after access is granted.", 10000);
+        }
+        openTrackHome();
+        return trackId;
+      }
+
       const subject = titleFromLearningGoal(goal);
       const ownerName = authUser.user_metadata?.display_name || authUser.user_metadata?.username || "Learner";
 
@@ -14377,6 +14419,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
   <script src="../../assets/js/components/learning-track-conversation.js"></script>
   <script src="../../assets/js/components/track-journey-guide.js?v=20261221-1"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
+  <script src="../../assets/js/components/ai-first-track-runtime.js?v=20261223-1"></script>
 
 </body>
 
