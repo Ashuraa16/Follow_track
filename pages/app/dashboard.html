@@ -13423,8 +13423,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const rewardPreference = $("simpleRewardPreference").value.trim();
       const learnerContext = {
         learning_request: idea || "Not supplied",
-        current_level: level || "Not supplied",
-        primary_outcome: goal || "Not supplied",
+        current_level: !level || /^not sure/i.test(level) ? "Not decided; assess from context or a short diagnostic" : level,
+        primary_outcome: !goal || goal === "Help me choose" ? "Not decided; recommend a suitable outcome" : goal,
         display_name: learnerName || "Not supplied; use Learner",
         reward_preferences: rewardPreference || "Not supplied; prefer safe, mostly free rewards"
       };
