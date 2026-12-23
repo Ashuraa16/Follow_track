@@ -73,7 +73,17 @@ function render(){
  if(loading){root.innerHTML='<div class="ft-v2-loading" role="status">Loading your learning journey…</div>';return}
  const ms=group().map(m=>({...m,lock:blocked(m),sections:m.sections.map(s=>({...s,lock:blocked(m)||(!s.legacy&&blocked(s)),topics:s.topics.filter(matches)})).filter(s=>activeFilter==="all"||s.topics.length)})).filter(m=>activeFilter==="all"||m.sections.length);
  if(!ms.length){root.innerHTML='<div class="ft-v2-empty">No topics in this view yet. Choose another section of your journey.</div>';return}
- root.innerHTML=(syncMessage?'<p class="ft-v2-sync-note" role="status">'+esc(syncMessage)+"</p>":"")+ms.map((m,i)=>'<section class="ft-v2-module"><header><span>MODULE '+String(i+1).padStart(2,"0")+"</span><h3>"+esc(m.title)+"</h3><p>"+esc(m.description||"")+"</p></header>"+m.sections.map((s,j)=>'<details class="ft-v2-section" data-section-id="'+esc(s.id)+'" '+(collapsedSections.has(String(s.id))?"":"open")+'><summary><span class="ft-v2-section-kicker">SECTION '+String(j+1).padStart(2,"0")+'</span><strong>'+esc(s.title)+'</strong>'+(s.description?'<span class="ft-v2-section-description">'+esc(s.description)+'</span>':"")+'<small>'+s.topics.filter(t=>progress.get(t.id)?.status==="completed").length+" / "+s.topics.length+" topics complete</small></summary><div class="ft-v2-section-body">'+(s.topics.map(t=>topicHtml(t,s.lock||blocked(t))).join("")||'<p class="ft-v2-empty">No topics in this section for the selected view.</p>')+"</div></details>").join("")+"</section>").join("");
+  const moduleHtml=ms.map((m,i)=>{
+   const sectionHtml=m.sections.map((section,j)=>{
+    const completeCount=section.topics.filter(topic=>progress.get(topic.id)?.status==="completed").length;
+    const sectionTopics=section.topics.map(topic=>topicHtml(topic,section.lock||blocked(topic))).join("");
+    const empty=sectionTopics?"":'<p class="ft-v2-empty">No topics in this section for the selected view.</p>';
+    const open=collapsedSections.has(String(section.id))?"":"open";
+    return `<details class="ft-v2-section" data-section-id="${esc(section.id)}" ${open}><summary><span class="ft-v2-section-kicker">SECTION ${String(j+1).padStart(2,"0")}</span><strong>${esc(section.title)}</strong>${section.description?`<span class="ft-v2-section-description">${esc(section.description)}</span>`:""}<small>${completeCount} / ${section.topics.length} topics complete</small></summary><div class="ft-v2-section-body">${sectionTopics}${empty}</div></details>`;
+   }).join("");
+   return `<section class="ft-v2-module"><header><span>MODULE ${String(i+1).padStart(2,"0")}</span><h3>${esc(m.title)}</h3><p>${esc(m.description||"")}</p></header>${sectionHtml}</section>`;
+  }).join("");
+  root.innerHTML=(syncMessage?`<p class="ft-v2-sync-note" role="status">${esc(syncMessage)}</p>`:"")+moduleHtml;
  root.querySelectorAll("details[data-section-id]").forEach(section=>section.addEventListener("toggle",()=>{const id=String(section.dataset.sectionId);if(section.open)collapsedSections.delete(id);else collapsedSections.add(id);}));
  root.querySelectorAll("[data-toggle-item]").forEach(b=>b.addEventListener("click",()=>void toggle(b.dataset.toggleItem,b)));
 }
