@@ -2,7 +2,7 @@ name: Follow Track checks
 
 on:
   push:
-    branches: [ai-first-platform-v2]
+    branches: [ai-first-platform-v2, ai-first-platform-v2-hierarchical-curriculum]
   pull_request:
     branches: [main]
 

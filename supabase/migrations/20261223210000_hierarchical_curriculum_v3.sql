@@ -261,6 +261,7 @@ declare
   v_link public.track_share_links%rowtype;
   v_source public.learning_tracks%rowtype;
   v_new_track uuid;
+  v_existing_approved boolean;
   v_owner_name text;
   v_special boolean := false;
   v_id_map jsonb;
@@ -277,6 +278,27 @@ begin
     and ut.archived_at is null and ut.admin_removed_at is null
     and lt.archived_at is null and lt.approval_status='approved' limit 1;
   if not found then raise exception using errcode='P0002',message='This shared track is no longer available.'; end if;
+
+  -- Repeated clicks and network retries return the same import for this user/code.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('follow_track.share_import.'||v_user::text||':'||p_code,0)
+  );
+  select id,(approval_status='approved') into v_new_track,v_existing_approved
+    from public.learning_tracks
+   where owner_id=v_user and import_key='share:'||p_code
+   for update;
+  if found then
+    update public.learning_tracks set archived_at=null,updated_at=pg_catalog.now()
+     where id=v_new_track and archived_at is not null;
+    if v_existing_approved then
+      insert into public.user_tracks(user_id,track_id,role,enrolled_at)
+      values(v_user,v_new_track,'owner',now()) on conflict(user_id,track_id) do update set archived_at=null,admin_removed_at=null;
+      insert into public.track_progress(user_id,track_id)
+      values(v_user,v_new_track) on conflict(user_id,track_id) do nothing;
+    end if;
+    return v_new_track;
+  end if;
+
   select * into v_source from public.learning_tracks where id=v_link.track_id;
   if coalesce(v_source.schema_version,1) not in (2,3) then
     raise exception using errcode='55000',message='This track format cannot be imported yet.';
@@ -287,10 +309,10 @@ begin
     into v_id_map from public.track_items ti where ti.track_id=v_source.id;
 
   insert into public.learning_tracks(owner_id,name,subtitle,description,owner_display_name,visibility,source,
-    schema_version,content_version,approval_status,submitted_at,reviewed_at,review_note)
+    schema_version,content_version,curriculum_metadata,import_key,approval_status,submitted_at,reviewed_at,review_note)
   values(v_user,left('Copy of '||v_source.name,100),left(coalesce(v_source.subtitle,''),160),
     coalesce(v_source.description,''),coalesce(v_owner_name,'Learner'),'private','shared_import',
-    v_source.schema_version,1,case when v_special then 'approved' else 'pending' end,now(),
+    v_source.schema_version,1,case when v_source.schema_version=3 then jsonb_set(coalesce(v_source.curriculum_metadata,'{}'::jsonb),'{track,name}',to_jsonb(left('Copy of '||v_source.name,100)),true) else coalesce(v_source.curriculum_metadata,'{}'::jsonb) end,'share:'||p_code,case when v_special then 'approved' else 'pending' end,now(),
     case when v_special then now() else null end,
     case when v_special then 'Automatically approved for a Special User.' else null end)
   returning id into v_new_track;
@@ -369,7 +391,13 @@ begin
   from public.track_items m
   where m.track_id=p_track and m.parent_item_id is null and m.item_type='module';
 
-  return coalesce(v_track.curriculum_metadata,'{}'::jsonb) || jsonb_build_object(
+  return (
+    coalesce(v_track.curriculum_metadata,'{}'::jsonb)
+    || jsonb_build_object('track',
+      coalesce(v_track.curriculum_metadata->'track','{}'::jsonb)
+      || jsonb_build_object('name',v_track.name,'subtitle',v_track.subtitle,'description',v_track.description)
+    )
+  ) || jsonb_build_object(
     'format','follow-track-curriculum','schemaVersion',v_track.schema_version,'promptVersion','3.0.0','modules',v_modules
   );
 end;
@@ -434,6 +462,13 @@ declare
   v_ids text[] := array[]::text[];
   v_keys text[] := array[]::text[];
   v_key text;
+  v_dep text;
+  v_module_keys text[] := array[]::text[];
+  v_section_keys text[] := array[]::text[];
+  v_topic_keys text[] := array[]::text[];
+  v_has_cycle boolean := false;
+  v_section_total integer := 0;
+  v_topic_total integer := 0;
   v_module_pos integer := 0;
   v_section_pos integer;
   v_topic_pos integer;
@@ -446,27 +481,54 @@ begin
      or nullif(pg_catalog.btrim(p_curriculum#>>'{track,name}'),'') is null
      or nullif(pg_catalog.btrim(p_curriculum#>>'{track,goal}'),'') is null
      or nullif(pg_catalog.btrim(p_curriculum#>>'{track,desiredOutcome}'),'') is null
-     or jsonb_typeof(p_curriculum->'examTargets') is distinct from 'array'
+     or jsonb_typeof(p_curriculum#>'{track,subtitle}') is distinct from 'string'
+     or jsonb_typeof(p_curriculum#>'{track,description}') is distinct from 'string'
+     or jsonb_typeof(p_curriculum#>'{track,domain}') is distinct from 'string'
+     or jsonb_typeof(p_curriculum#>'{track,startingLevel}') is distinct from 'string'
+     or jsonb_typeof(p_curriculum#>'{track,assumptions}') is distinct from 'array'
+     or jsonb_typeof(p_curriculum#>'{track,successCriteria}') is distinct from 'array'
+     or jsonb_typeof(p_curriculum#>'{track,assumptions}') is distinct from 'array'
+     or jsonb_typeof(p_curriculum#>'{track,successCriteria}') is distinct from 'array'
+     or coalesce((p_curriculum#>>'{track,estimatedDurationMinutes}')::integer,-1)<0
+     or coalesce((p_curriculum#>>'{track,recommendedWeeklyMinutes}')::integer,-1)<0
+     or jsonb_typeof(p_curriculum#>'{track,examTargets}') is distinct from 'array'
      or jsonb_typeof(p_curriculum->'globalResources') is distinct from 'array'
      or jsonb_typeof(p_curriculum->'assessmentPlan') is distinct from 'object'
+     or not (p_curriculum->'assessmentPlan' ? 'diagnostic')
+     or jsonb_typeof(p_curriculum#>'{assessmentPlan,checkpoints}') is distinct from 'array'
+     or jsonb_typeof(p_curriculum#>'{assessmentPlan,finalEvidence}') is distinct from 'array'
      or jsonb_typeof(p_curriculum->'generationNotes') is distinct from 'object'
+     or jsonb_typeof(p_curriculum#>'{generationNotes,structureRationale}') is distinct from 'string'
+     or jsonb_typeof(p_curriculum#>'{generationNotes,coverageChecks}') is distinct from 'array'
+     or jsonb_typeof(p_curriculum#>'{generationNotes,limitations}') is distinct from 'array'
      or jsonb_typeof(p_curriculum->'modules') is distinct from 'array'
      or jsonb_array_length(case when jsonb_typeof(p_curriculum->'modules')='array' then p_curriculum->'modules' else '[]'::jsonb end)=0
      or jsonb_array_length(case when jsonb_typeof(p_curriculum->'modules')='array' then p_curriculum->'modules' else '[]'::jsonb end)>40 then
     raise exception using errcode='22023',message='Invalid v3 curriculum root.';
   end if;
 
-  for exam in select value from jsonb_array_elements(p_curriculum->'examTargets') loop
+  for exam in select value from jsonb_array_elements(p_curriculum#>'{track,examTargets}') loop
     if jsonb_typeof(exam) <> 'object'
        or nullif(pg_catalog.btrim(exam->>'name'),'') is null
+       or nullif(pg_catalog.btrim(exam->>'jurisdictionOrBody'),'') is null
+       or not (exam ? 'officialUrl')
        or (exam->'officialUrl' is not null and exam->'officialUrl' <> 'null'::jsonb and coalesce(exam->>'officialUrl','') !~* '^https://')
-       or (coalesce(exam->>'verification','') not in ('verified','unverified')) then
+       or (coalesce(exam->>'verification','') not in ('verified','unverified'))
+       or exam->>'notes' is null then
       raise exception using errcode='22023',message='Exam targets must have a name and valid official URL or null.';
     end if;
   end loop;
+  if jsonb_array_length(p_curriculum->'globalResources')>100 then raise exception using errcode='22023',message='Too many global resources.'; end if;
   for resource in select value from jsonb_array_elements(p_curriculum->'globalResources') loop
-    if jsonb_typeof(resource) <> 'object' or coalesce(resource->>'url','') !~* '^https://' then
-      raise exception using errcode='22023',message='Global resources must use HTTPS URLs.';
+    if jsonb_typeof(resource) <> 'object'
+       or nullif(pg_catalog.btrim(resource->>'title'),'') is null
+       or nullif(pg_catalog.btrim(resource->>'provider'),'') is null
+       or coalesce(resource->>'url','') !~* '^https://'
+       or coalesce(resource->>'resourceType','') not in ('article','video','course','documentation','book','tool','official_exam','sample_paper','other')
+       or coalesce(resource->>'access','') not in ('free','freemium','paid','unknown')
+       or coalesce(resource->>'verification','') not in ('verified','unverified')
+       or nullif(pg_catalog.btrim(resource->>'whyRelevant'),'') is null then
+      raise exception using errcode='22023',message='Global resources must be complete and use HTTPS URLs.';
     end if;
   end loop;
 
@@ -474,12 +536,16 @@ begin
     if nullif(pg_catalog.btrim(m->>'key'),'') is null
        or m->>'key' !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
        or nullif(pg_catalog.btrim(m->>'title'),'') is null
+       or jsonb_typeof(m->'summary') is distinct from 'string'
        or coalesce((m->>'position')::integer,-1)<>v_module_pos
+       or coalesce((m->>'estimatedMinutes')::integer,-1)<0
+       or jsonb_typeof(m->'prerequisiteModuleKeys') is distinct from 'array'
        or jsonb_typeof(m->'sections') is distinct from 'array'
-       or jsonb_array_length(case when jsonb_typeof(m->'sections')='array' then m->'sections' else '[]'::jsonb end)=0 then
+       or jsonb_array_length(case when jsonb_typeof(m->'sections')='array' then m->'sections' else '[]'::jsonb end)=0
+       or jsonb_array_length(case when jsonb_typeof(m->'sections')='array' then m->'sections' else '[]'::jsonb end)>60 then
       raise exception using errcode='22023',message='Every module needs a unique key, ordered position and at least one section.';
     end if;
-    if m->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+    if coalesce(m->>'id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
       raise exception using errcode='22023',message='Module IDs must be UUIDs.';
     end if;
     v_key:=m->>'key';
@@ -487,15 +553,21 @@ begin
     v_keys:=array_append(v_keys,v_key);v_ids:=array_append(v_ids,m->>'id');v_module_keys:=array_append(v_module_keys,v_key);
     v_section_pos:=0;
     for sec in select value from jsonb_array_elements(m->'sections') loop
+      v_section_total:=v_section_total+1;
+      if v_section_total>600 then raise exception using errcode='22023',message='Curriculum has too many sections.'; end if;
       if nullif(pg_catalog.btrim(sec->>'key'),'') is null
          or sec->>'key' !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
          or nullif(pg_catalog.btrim(sec->>'title'),'') is null
+         or jsonb_typeof(sec->'summary') is distinct from 'string'
          or coalesce((sec->>'position')::integer,-1)<>v_section_pos
+         or coalesce((sec->>'estimatedMinutes')::integer,-1)<0
+         or jsonb_typeof(sec->'prerequisiteSectionKeys') is distinct from 'array'
          or jsonb_typeof(sec->'topics') is distinct from 'array'
-         or jsonb_array_length(case when jsonb_typeof(sec->'topics')='array' then sec->'topics' else '[]'::jsonb end)=0 then
+         or jsonb_array_length(case when jsonb_typeof(sec->'topics')='array' then sec->'topics' else '[]'::jsonb end)=0
+         or jsonb_array_length(case when jsonb_typeof(sec->'topics')='array' then sec->'topics' else '[]'::jsonb end)>100 then
         raise exception using errcode='22023',message='Every section needs a unique key, ordered position and at least one topic.';
       end if;
-      if sec->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+      if coalesce(sec->>'id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
         raise exception using errcode='22023',message='Section IDs must be UUIDs.';
       end if;
       v_key:=sec->>'key';
@@ -503,10 +575,16 @@ begin
       v_keys:=array_append(v_keys,v_key);v_ids:=array_append(v_ids,sec->>'id');v_section_keys:=array_append(v_section_keys,v_key);
       v_topic_pos:=0;
       for topic in select value from jsonb_array_elements(sec->'topics') loop
+        v_topic_total:=v_topic_total+1;
+        if v_topic_total>2000 then raise exception using errcode='22023',message='Curriculum has too many topics.'; end if;
         if nullif(pg_catalog.btrim(topic->>'key'),'') is null
            or topic->>'key' !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
            or nullif(pg_catalog.btrim(topic->>'title'),'') is null
+           or jsonb_typeof(topic->'description') is distinct from 'string'
            or coalesce((topic->>'position')::integer,-1)<>v_topic_pos
+           or coalesce((topic->>'estimatedMinutes')::integer,-1)<0
+           or jsonb_typeof(topic->'dependsOnKeys') is distinct from 'array'
+           or jsonb_typeof(topic->'required') is distinct from 'boolean'
            or coalesce(topic->>'type','') not in ('lesson','concept','reading','video','exercise','drill','coding_task','research_task','project','quiz','reflection','simulation','field_practice','review','checkpoint','other')
            or jsonb_typeof(coalesce(topic->'content','{}'::jsonb)) is distinct from 'object'
            or jsonb_typeof(coalesce(topic->'resources','[]'::jsonb)) is distinct from 'array'
@@ -514,15 +592,22 @@ begin
            or (coalesce((topic->>'required')::boolean,true) and jsonb_array_length(case when jsonb_typeof(topic->'completionCriteria')='array' then topic->'completionCriteria' else '[]'::jsonb end)=0) then
           raise exception using errcode='22023',message='Every topic needs a supported type, ordered position, object content and completion criteria.';
         end if;
-        if topic->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+        if coalesce(topic->>'id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
           raise exception using errcode='22023',message='Topic IDs must be UUIDs.';
         end if;
         v_key:=topic->>'key';
         if v_key=any(v_keys) or topic->>'id'=any(v_ids) then raise exception using errcode='22023',message='Curriculum IDs and semantic keys must be unique.'; end if;
         v_keys:=array_append(v_keys,v_key);v_ids:=array_append(v_ids,topic->>'id');v_topic_keys:=array_append(v_topic_keys,v_key);
         for resource in select value from jsonb_array_elements(coalesce(topic->'resources','[]'::jsonb)) loop
-          if jsonb_typeof(resource) <> 'object' or coalesce(resource->>'url','') !~* '^https://' then
-            raise exception using errcode='22023',message='All topic resources must use HTTPS URLs.';
+          if jsonb_typeof(resource) <> 'object'
+             or nullif(pg_catalog.btrim(resource->>'title'),'') is null
+             or nullif(pg_catalog.btrim(resource->>'provider'),'') is null
+             or coalesce(resource->>'url','') !~* '^https://'
+             or coalesce(resource->>'resourceType','') not in ('article','video','course','documentation','book','tool','official_exam','sample_paper','other')
+             or coalesce(resource->>'access','') not in ('free','freemium','paid','unknown')
+             or coalesce(resource->>'verification','') not in ('verified','unverified')
+             or nullif(pg_catalog.btrim(resource->>'whyRelevant'),'') is null then
+            raise exception using errcode='22023',message='Topic resources must be complete and use HTTPS URLs.';
           end if;
         end loop;
         v_topic_pos:=v_topic_pos+1;
@@ -587,10 +672,172 @@ begin
     union all
     select w.start_key,e.dst,w.path||e.dst,e.dst=any(w.path)
     from walk w join edges e on e.src=w.node_key
-    where not w.cycle and cardinality(w.path)<200
+    where not w.cycle and cardinality(w.path)<3000
   )
   select exists(select 1 from walk where cycle) into v_has_cycle;
   if v_has_cycle then raise exception using errcode='22023',message='Curriculum dependencies contain a cycle.'; end if;
 end;
 $;
 revoke all on function public.validate_ai_curriculum_v3(jsonb) from public, anon, authenticated;
+
+
+-- Learners can inspect their own pending/rejected V3 submissions without
+-- creating a library membership before approval.
+create or replace function public.list_my_ai_submissions()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_items jsonb;
+begin
+  if v_user is null then raise exception using errcode='42501',message='Authentication required.'; end if;
+  if not public.is_account_active(v_user) then raise exception using errcode='42501',message='Your account is not active.'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'track_id',lt.id,'name',lt.name,'subtitle',lt.subtitle,'description',lt.description,
+    'approval_status',lt.approval_status,'review_note',lt.review_note,
+    'submitted_at',lt.submitted_at,'updated_at',lt.updated_at,'schema_version',lt.schema_version
+  ) order by lt.updated_at desc,lt.created_at desc),'[]'::jsonb)
+  into v_items
+  from public.learning_tracks lt
+  where lt.owner_id=v_user and lt.schema_version=3
+    and lt.approval_status in ('pending','rejected') and lt.archived_at is null;
+  return v_items;
+end;
+$$;
+revoke all on function public.list_my_ai_submissions() from public,anon;
+grant execute on function public.list_my_ai_submissions() to authenticated;
+
+
+-- Editing a rejected V3 submission sends it back through the existing admin
+-- notification trigger. It never bypasses approval.
+create or replace function public.resubmit_ai_track_v3(p_track_id uuid,p_curriculum jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_owner uuid;
+  v_status text;
+begin
+  if v_user is null then raise exception using errcode='42501',message='Authentication required.'; end if;
+  if not public.is_account_active(v_user) then raise exception using errcode='42501',message='Your account is not active.'; end if;
+  select owner_id,approval_status into v_owner,v_status
+    from public.learning_tracks where id=p_track_id and schema_version=3 for update;
+  if not found then raise exception using errcode='P0002',message='Submission not found.'; end if;
+  if v_owner is distinct from v_user then raise exception using errcode='42501',message='Track access denied.'; end if;
+  if v_status <> 'rejected' then raise exception using errcode='55000',message='Only a rejected submission can be resubmitted.'; end if;
+  perform public.save_ai_track_v3(p_track_id,p_curriculum);
+  update public.learning_tracks
+     set approval_status='pending',submitted_at=pg_catalog.now(),reviewed_at=null,
+         reviewed_by=null,review_note=null,updated_at=pg_catalog.now()
+   where id=p_track_id;
+  return p_track_id;
+end;
+$$;
+revoke all on function public.resubmit_ai_track_v3(uuid,jsonb) from public,anon;
+grant execute on function public.resubmit_ai_track_v3(uuid,jsonb) to authenticated;
+
+
+-- Pending/rejected submissions can be permanently deleted by their creator.
+-- Approved tracks remain governed by the normal remove-from-library workflow.
+create or replace function public.delete_my_ai_submission(p_track_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_status text;
+  v_rows integer;
+begin
+  if v_user is null then raise exception using errcode='42501',message='Authentication required.'; end if;
+  if not public.is_account_active(v_user) then raise exception using errcode='42501',message='Your account is not active.'; end if;
+  select approval_status into v_status
+    from public.learning_tracks
+   where id=p_track_id and owner_id=v_user and schema_version=3
+   for update;
+  if not found then raise exception using errcode='P0002',message='Your submission was not found.'; end if;
+  if v_status not in ('pending','rejected') then
+    raise exception using errcode='55000',message='Only pending or rejected submissions can be deleted here.';
+  end if;
+  delete from public.admin_notifications where metadata->>'track_id'=p_track_id::text;
+  delete from public.user_notifications where metadata->>'track_id'=p_track_id::text;
+  delete from public.learning_tracks where id=p_track_id and owner_id=v_user;
+  get diagnostics v_rows=row_count;
+  return v_rows=1;
+end;
+$$;
+revoke all on function public.delete_my_ai_submission(uuid) from public,anon;
+grant execute on function public.delete_my_ai_submission(uuid) to authenticated;
+
+
+-- Owners cannot SELECT pending/rejected rows through the normal assigned-track
+-- RLS policies. This narrowly scoped RPC returns only the caller's own V3
+-- submission and keeps those rows out of the normal learner-library policy.
+create or replace function public.get_my_ai_submission_v3(p_track_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_track public.learning_tracks%rowtype;
+  v_modules jsonb;
+  v_curriculum jsonb;
+begin
+  if v_user is null then raise exception using errcode='42501',message='Authentication required.'; end if;
+  if not public.is_account_active(v_user) then raise exception using errcode='42501',message='Your account is not active.'; end if;
+  select * into v_track
+    from public.learning_tracks
+   where id=p_track_id and owner_id=v_user and schema_version=3
+     and approval_status in ('pending','rejected') and archived_at is null;
+  if not found then raise exception using errcode='P0002',message='Your pending/rejected submission was not found.'; end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id',m.id,'key',m.item_key,'title',m.title,'summary',m.description,'position',m.position,
+    'estimatedMinutes',m.estimated_minutes,'prerequisiteModuleKeys',coalesce(m.dependencies,'[]'::jsonb),
+    'sections',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',sec.id,'key',sec.item_key,'title',sec.title,'summary',sec.description,'position',sec.position,
+        'estimatedMinutes',sec.estimated_minutes,'prerequisiteSectionKeys',coalesce(sec.dependencies,'[]'::jsonb),
+        'topics',coalesce((
+          select jsonb_agg(jsonb_build_object(
+            'id',t.id,'key',t.item_key,'type',t.item_type,'title',t.title,'description',t.description,
+            'position',t.position,'estimatedMinutes',t.estimated_minutes,'required',t.is_required,
+            'completionCriteria',t.completion_criteria,'content',t.content,'resources',t.resources,
+            'dependsOnKeys',t.dependencies
+          ) order by t.position,t.created_at,t.id)
+          from public.track_items t where t.track_id=p_track_id and t.parent_item_id=sec.id
+        ),'[]'::jsonb)
+      ) order by sec.position,sec.created_at,sec.id)
+      from public.track_items sec where sec.track_id=p_track_id and sec.parent_item_id=m.id and sec.item_type='section'
+    ),'[]'::jsonb)
+  ) order by m.position,m.created_at,m.id),'[]'::jsonb)
+  into v_modules
+  from public.track_items m
+  where m.track_id=p_track_id and m.parent_item_id is null and m.item_type='module';
+
+  v_curriculum := (
+    coalesce(v_track.curriculum_metadata,'{}'::jsonb)
+    || jsonb_build_object('track',
+      coalesce(v_track.curriculum_metadata->'track','{}'::jsonb)
+      || jsonb_build_object('name',v_track.name,'subtitle',v_track.subtitle,'description',v_track.description)
+    )
+  ) || jsonb_build_object(
+    'format','follow-track-curriculum','schemaVersion',3,'promptVersion','3.0.0','modules',v_modules
+  );
+
+  return jsonb_build_object('approvalStatus',v_track.approval_status,'curriculum',v_curriculum);
+end;
+$$;
+revoke all on function public.get_my_ai_submission_v3(uuid) from public,anon;
+grant execute on function public.get_my_ai_submission_v3(uuid) to authenticated;

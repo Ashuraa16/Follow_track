@@ -1,7 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const path = require("node:path");
 
-async function mountRuntime(page, { items, progress = [], failProgressSave = false, schemaVersion = 2 } = {}) {
+async function mountRuntime(page, { items, progress = [], failProgressSave = false, schemaVersion = 2, curriculumMetadata = {} } = {}) {
   await page.setContent(`
     <main>
       <h1 id="welcomeHeading"></h1>
@@ -19,8 +19,8 @@ async function mountRuntime(page, { items, progress = [], failProgressSave = fal
       <div id="moduleList"></div><footer class="footer"></footer>
       <button data-open-quest="track-1">Open track</button>
     </main>`);
-  await page.evaluate(({ items, progress, failProgressSave, schemaVersion }) => {
-    const track = { id: "track-1", name: "AI Learning Track", description: "Dynamic curriculum", schema_version: schemaVersion };
+  await page.evaluate(({ items, progress, failProgressSave, schemaVersion, curriculumMetadata }) => {
+    const track = { id: "track-1", name: "AI Learning Track", description: "Dynamic curriculum", schema_version: schemaVersion, curriculum_metadata: curriculumMetadata };
     const client = {
       auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
       from(table) {
@@ -54,7 +54,7 @@ async function mountRuntime(page, { items, progress = [], failProgressSave = fal
       }
     };
     window.FollowTrackSupabase = { client };
-  }, { items, progress, failProgressSave, schemaVersion });
+  }, { items, progress, failProgressSave, schemaVersion, curriculumMetadata });
   await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-first-track-runtime.js") });
   await page.locator('[data-open-quest="track-1"]').click();
   await expect(page.locator("#moduleList .ft-v2-module")).toHaveCount(2);
@@ -140,4 +140,231 @@ test("offline topic completion is queued locally until reconnection", async ({ p
   const queue = await page.evaluate(() => JSON.parse(localStorage.getItem("followtrack:v3:pending:user-1:track-1") || "[]"));
   expect(queue).toHaveLength(1);
   expect(queue[0].itemId).toBe("item-1");
+});
+
+
+test("sections can be inspected independently and collapsed without affecting siblings", async ({ page }) => {
+  await mountRuntime(page, { items: hierarchicalItems, schemaVersion: 3 });
+  const first = page.locator('.ft-v2-section[data-section-id="s-1"]');
+  const second = page.locator('.ft-v2-section[data-section-id="s-2"]');
+  await expect(first).toHaveAttribute("open", "");
+  await expect(second).toHaveAttribute("open", "");
+  await first.locator("summary").click();
+  await expect(first.locator('[data-toggle-item="t-1"]')).toBeHidden();
+  await expect(second.locator('[data-toggle-item="t-2"]')).toBeVisible();
+  await first.locator("summary").click();
+  await expect(first.locator('[data-toggle-item="t-1"]')).toBeVisible();
+});
+
+
+test("renders official exam and global resource links from persisted track metadata", async ({ page }) => {
+  await mountRuntime(page, {
+    items: hierarchicalItems,
+    schemaVersion: 3,
+    curriculumMetadata: {
+      track: {
+        examTargets: [{
+          name: "Official certification guide",
+          jurisdictionOrBody: "Example Board",
+          officialUrl: "https://example.org/exam",
+          verification: "unverified",
+          notes: "Check the current candidate handbook."
+        }]
+      },
+      globalResources: [{
+        title: "Official learning resources",
+        url: "https://example.org/resources",
+        provider: "Example",
+        resourceType: "documentation",
+        access: "free",
+        verification: "unverified",
+        whyRelevant: "Primary reference material."
+      }]
+    }
+  });
+  const links = page.locator("#ft-v3-track-resources a");
+  await expect(links).toHaveCount(2);
+  await expect(links.nth(0)).toHaveAttribute("href", "https://example.org/exam");
+  await expect(links.nth(1)).toHaveAttribute("href", "https://example.org/resources");
+});
+
+
+test("track owner can load and save the complete hierarchical curriculum", async ({ page }) => {
+  await page.setContent(`
+    <main>
+      <h1 id="welcomeHeading"></h1><p id="welcomeDescription"></p>
+      <div id="trackHomePage"></div><div class="top-right"></div>
+      <div class="shell"><nav><button data-view="modules">Journey</button></nav></div>
+      <div id="moduleList"></div><footer class="footer"></footer>
+      <button data-open-quest="track-owner">Open track</button>
+    </main>
+  `);
+  const track = {
+    id: "track-owner", owner_id: "user-1", name: "Owner curriculum",
+    subtitle: "A test track", description: "Test description", schema_version: 3,
+    curriculum_metadata: {
+      format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "3.0.0",
+      track: {
+        name: "Owner curriculum", subtitle: "A test track", description: "Test description",
+        domain: "Programming", goal: "Learn Python", desiredOutcome: "Build a small app",
+        startingLevel: "Beginner", assumptions: [], estimatedDurationMinutes: 60,
+        recommendedWeeklyMinutes: 60, successCriteria: [], examTargets: []
+      },
+      globalResources: [], assessmentPlan: { diagnostic: null, checkpoints: [], finalEvidence: [] },
+      generationNotes: { structureRationale: "Test", coverageChecks: [], limitations: [] }
+    }
+  };
+  const items = [
+    { id: "10000000-0000-4000-8000-000000000001", track_id: "track-owner", parent_item_id: null, item_key: "foundations", item_type: "module", title: "Foundations", description: "Start here", position: 0, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
+    { id: "20000000-0000-4000-8000-000000000002", track_id: "track-owner", parent_item_id: "10000000-0000-4000-8000-000000000001", item_key: "python-basics", item_type: "section", title: "Python basics", description: "Core section", position: 0, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
+    { id: "30000000-0000-4000-8000-000000000003", track_id: "track-owner", parent_item_id: "20000000-0000-4000-8000-000000000002", item_key: "variables", item_type: "lesson", title: "Variables", description: "Learn variables", position: 0, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: ["Explain a variable"], resources: [], content: { explanation: "A variable stores a value." } }
+  ];
+  await page.evaluate(({ track, items }) => {
+    window.confirm = () => true;
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
+      from(table) {
+        const q = { select() { return this; }, eq() { return this; },
+          single: async () => ({ data: track, error: null }),
+          order: async () => ({ data: items, error: null }),
+          in: async () => ({ data: [], error: null })
+        };
+        return q;
+      },
+      rpc: async (name, args) => { window.__lastRpc = { name, args }; return { data: "track-owner", error: null }; }
+    };
+    window.FollowTrackSupabase = { client };
+  }, { track, items });
+  await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-first-track-runtime.js") });
+  await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-curriculum-editor.js") });
+  await page.locator('[data-open-quest="track-owner"]').click();
+  const edit = page.getByRole("button", { name: "Edit AI curriculum" });
+  await expect(edit).toBeVisible();
+  await edit.click();
+  const textarea = page.locator(".ft-curriculum-editor-json");
+  await expect(textarea).toHaveValue(/Python basics/);
+  const pack = await textarea.inputValue();
+  const edited = JSON.parse(pack);
+  edited.modules[0].sections[0].topics[0].title = "Variables — edited";
+  await textarea.fill(JSON.stringify(edited, null, 2));
+  await page.getByRole("button", { name: "Save curriculum" }).click();
+  await expect.poll(() => page.evaluate(() => window.__lastRpc?.name)).toBe("save_ai_track_v3");
+  const saved = await page.evaluate(() => window.__lastRpc.args.p_curriculum.modules[0].sections[0].topics[0].title);
+  expect(saved).toBe("Variables — edited");
+});
+
+
+test("rejected owner submission can be edited and resubmitted for admin review", async ({ page }) => {
+  await page.setContent(`
+    <main><h1 id="welcomeHeading"></h1><p id="welcomeDescription"></p>
+      <div id="trackHomePage"></div><div class="top-right"></div><div id="moduleList"></div>
+    </main>
+  `);
+  const track = {
+    id: "track-owner", owner_id: "user-1", name: "Owner curriculum",
+    subtitle: "A test track", description: "Test description", schema_version: 3,
+    approval_status: "rejected",
+    curriculum_metadata: {
+      format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "3.0.0",
+      track: {
+        name: "Owner curriculum", subtitle: "A test track", description: "Test description",
+        domain: "Programming", goal: "Learn Python", desiredOutcome: "Build a small app",
+        startingLevel: "Beginner", assumptions: [], estimatedDurationMinutes: 60,
+        recommendedWeeklyMinutes: 60, successCriteria: [], examTargets: []
+      },
+      globalResources: [], assessmentPlan: { diagnostic: null, checkpoints: [], finalEvidence: [] },
+      generationNotes: { structureRationale: "Test", coverageChecks: [], limitations: [] }
+    }
+  };
+  const items = [
+    { id: "10000000-0000-4000-8000-000000000001", track_id: "track-owner", parent_item_id: null, item_key: "foundations", item_type: "module", title: "Foundations", description: "Start here", position: 0, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
+    { id: "20000000-0000-4000-8000-000000000002", track_id: "track-owner", parent_item_id: "10000000-0000-4000-8000-000000000001", item_key: "python-basics", item_type: "section", title: "Python basics", description: "Core section", position: 0, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: [], resources: [], content: {} },
+    { id: "30000000-0000-4000-8000-000000000003", track_id: "track-owner", parent_item_id: "20000000-0000-4000-8000-000000000002", item_key: "variables", item_type: "lesson", title: "Variables", description: "Learn variables", position: 0, estimated_minutes: 60, is_required: true, dependencies: [], completion_criteria: ["Explain a variable"], resources: [], content: { explanation: "A variable stores a value." } }
+  ];
+  await page.evaluate(({ track, items }) => {
+    window.confirm = () => true;
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },
+      from() { return { select() { return this; }, eq() { return this; },
+        single: async () => ({ data: track, error: null }),
+        order: async () => ({ data: items, error: null }),
+        in: async () => ({ data: [], error: null })
+      }; },
+      rpc: async (name, args) => {
+        window.__lastRpc = { name, args };
+        if (name === "get_my_ai_submission_v3") {
+          const curriculum = {
+            ...track.curriculum_metadata,
+            modules: [{
+              id: items[0].id, key: items[0].item_key, title: items[0].title, summary: items[0].description,
+              position: 0, estimatedMinutes: 60, prerequisiteModuleKeys: [],
+              sections: [{
+                id: items[1].id, key: items[1].item_key, title: items[1].title, summary: items[1].description,
+                position: 0, estimatedMinutes: 60, prerequisiteSectionKeys: [],
+                topics: [{
+                  id: items[2].id, key: items[2].item_key, type: items[2].item_type, title: items[2].title,
+                  description: items[2].description, position: 0, estimatedMinutes: 60, required: true,
+                  completionCriteria: items[2].completion_criteria, content: items[2].content, resources: [], dependsOnKeys: []
+                }]
+              }]
+            }]
+          };
+          return { data: { approvalStatus: "rejected", curriculum }, error: null };
+        }
+        if (name === "resubmit_ai_track_v3") track.approval_status = "pending";
+        return { data: "track-owner", error: null };
+      }
+    };
+    window.FollowTrackSupabase = { client };
+  }, { track, items });
+  await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-first-track-runtime.js") });
+  await page.addScriptTag({ path: path.join(process.cwd(), "assets/js/components/ai-curriculum-editor.js") });
+  await page.evaluate(() => window.FollowTrackCurriculumEditor.openForTrack("track-owner"));
+  const textarea = page.locator(".ft-curriculum-editor-json");
+  await expect(page.getByRole("button", { name: "Save and resubmit" })).toBeVisible();
+  const pack = JSON.parse(await textarea.inputValue());
+  pack.modules[0].sections[0].topics[0].title = "Variables — revised";
+  await textarea.fill(JSON.stringify(pack, null, 2));
+  await page.getByRole("button", { name: "Save and resubmit" }).click();
+  await expect.poll(() => page.evaluate(() => window.__lastRpc?.name)).toBe("resubmit_ai_track_v3");
+  await expect.poll(() => page.evaluate(() => window.__lastRpc?.args?.p_curriculum?.modules?.[0]?.sections?.[0]?.topics?.[0]?.title)).toBe("Variables — revised");
+});
+
+
+test("learner view renders the full instructional content generated for each topic", async ({ page }) => {
+  const richItems = hierarchicalItems.map(item => item.id === "t-1" ? {
+    ...item,
+    content: {
+      learningObjectives: ["Understand variables"],
+      keyIdeas: ["A variable names a stored value."],
+      explanation: "A variable is a named place for a value.",
+      workedExamples: [{ problem: "Set x to 5", solution: "x = 5" }],
+      commonMistakes: ["Confusing assignment with equality."],
+      steps: ["Open your editor", "Write the assignment"],
+      practice: ["Create two variables"],
+      reflectionPrompts: ["What changes when the value changes?"],
+      expectedOutput: "The program prints 5.",
+      starterCode: "x = 5\\nprint(x)"
+    }
+  } : item);
+  await mountRuntime(page, { items: richItems, schemaVersion: 3 });
+  await expect(page.locator("#moduleList")).toContainText("A variable names a stored value.");
+  await expect(page.locator("#moduleList")).toContainText("Set x to 5");
+  await expect(page.locator("#moduleList")).toContainText("Confusing assignment with equality.");
+  await expect(page.locator("#moduleList")).toContainText("What changes when the value changes?");
+  await expect(page.locator("#moduleList .ft-v2-code")).toContainText("print(x)");
+});
+
+
+test("sections containing only optional topics do not deadlock later prerequisites", async ({ page }) => {
+  const optionalItems = [
+    { id: "m-a", track_id: "track-1", parent_item_id: null, item_key: "optional-foundation", item_type: "module", title: "Optional foundation", position: 0, dependencies: [] },
+    { id: "s-a", track_id: "track-1", parent_item_id: "m-a", item_key: "optional-reading", item_type: "section", title: "Optional reading", position: 0, dependencies: [] },
+    { id: "t-a", track_id: "track-1", parent_item_id: "s-a", item_key: "extra-reading", item_type: "reading", title: "Extra reading", position: 0, estimated_minutes: 10, is_required: false, dependencies: [], completion_criteria: [], resources: [], content: {} },
+    { id: "m-b", track_id: "track-1", parent_item_id: null, item_key: "main-practice", item_type: "module", title: "Main practice", position: 1, dependencies: ["optional-foundation"] },
+    { id: "s-b", track_id: "track-1", parent_item_id: "m-b", item_key: "main-section", item_type: "section", title: "Main section", position: 0, dependencies: [] },
+    { id: "t-b", track_id: "track-1", parent_item_id: "s-b", item_key: "main-exercise", item_type: "exercise", title: "Main exercise", position: 0, estimated_minutes: 20, is_required: true, dependencies: [], completion_criteria: ["Complete the exercise"], resources: [], content: {} }
+  ];
+  await mountRuntime(page, { items: optionalItems, schemaVersion: 3 });
+  await expect(page.locator('[data-toggle-item="t-b"]')).toBeEnabled();
 });

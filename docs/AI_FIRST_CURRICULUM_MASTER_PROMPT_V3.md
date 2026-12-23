@@ -17,7 +17,7 @@ The canonical prompt used by the Edge Function lives in `supabase/functions/gene
 
 ## Generation principles
 
-The AI decides the number of modules, sections and topics based on the goal, starting level, outcome, time and domain. It does not use fixed templates or arbitrary counts. Exam and certification goals include official links only when identifiable; unknown URLs are never fabricated. Resources must be relevant and verified honestly. High-stakes subjects remain educational and must not imply professional advice or qualification.
+The AI decides the number of modules, sections and topics based on the goal, starting level, outcome, time and domain. It does not use fixed templates or arbitrary counts. Exam and certification goals include official links only when identifiable; unknown URLs are never fabricated. The generation service does not browse the live web, so resources and exam links must be marked unverified unless their exact URL and current validity were supplied by trusted context. Never mark a plausible-looking URL as verified. High-stakes subjects remain educational and must not imply professional advice or qualification.
 
 ## Output and validation
 

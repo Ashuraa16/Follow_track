@@ -30,8 +30,15 @@ AI generation has no generic five-module fallback. Offline/local-only sessions c
 - Super Admin metadata editing, archive/restore and permanent deletion remain available.
 - Existing v1/v2 tracks and legacy tables remain supported; V3 is additive.
 
+## Submission lifecycle
+- New non-special-user V3 tracks enter the existing pending Super Admin review queue and are not silently added to the learner's approved library.
+- Owners can see pending/rejected V3 submissions, read rejection feedback, edit the curriculum and resubmit. Resubmission returns to pending and triggers the existing admin notification.
+- Owners can delete only their own pending/rejected submissions. Approved tracks use remove-from-library; Super Admin retains permanent deletion controls.
+- Submission status is cached per signed-in user for offline viewing; server state remains authoritative when reconnected.
+
 ## Progress and offline
 - Progress is stored per learner and topic in `track_item_progress`.
+- Sections are independently expandable/inspectable; prerequisites affect recommended completion, not visibility.
 - Section and module completion are derived from required child topics.
 - Online saves use revision-aware upserts.
 - Offline progress changes are queued locally per user and track. On reconnect, they sync only if the remote revision has not diverged. Conflicts remain queued for review rather than silently overwriting remote progress.
@@ -39,7 +46,7 @@ AI generation has no generic five-module fallback. Offline/local-only sessions c
 ## Sharing and import
 - V3 share payloads contain nested `sections[].topics[]` plus a flattened `topics[]` compatibility view.
 - Shared progress groups topics by section and retains module-level totals/activity.
-- Import remaps IDs and copies the full hierarchy in parent-before-child order. The owner's progress is never copied.
+- Import remaps IDs and copies the full hierarchy and curriculum metadata in parent-before-child order. Imports are idempotent per learner/share code. The owner's progress is never copied.
 - Existing privacy flags, link revocation, account activity checks, approval gates and legacy V1/V2 share formats remain in place.
 
 ## Required verification before release

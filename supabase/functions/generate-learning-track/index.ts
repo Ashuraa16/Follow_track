@@ -22,12 +22,37 @@ function isUuid(value: unknown): value is string {
 }
 function validateCurriculum(value: unknown): string[] {
   const errors: string[] = [];
+  const validMinutes = (n: unknown) => Number.isInteger(n) && Number(n) >= 0;
   if (!isRecord(value)) return ["Response must be a JSON object."];
   if (value.format !== "follow-track-curriculum" || value.schemaVersion !== 3 || value.promptVersion !== PROMPT_VERSION) {
     errors.push("Unsupported curriculum format, schema version or prompt version.");
   }
   if (!isRecord(value.track) || !String(value.track.name ?? "").trim() || !String(value.track.goal ?? "").trim() || !String(value.track.desiredOutcome ?? "").trim()) {
     errors.push("Track name, goal and desired outcome are required.");
+  } else {
+    const t = value.track;
+    for (const field of ["subtitle","description","domain","startingLevel"]) {
+      if (typeof t[field] !== "string") errors.push("Track " + field + " must be a string.");
+    }
+    if (!Array.isArray(t.assumptions) || !Array.isArray(t.successCriteria) || !Array.isArray(t.examTargets)) errors.push("Track assumptions, success criteria and exam targets must be arrays.");
+    if (!validMinutes(t.estimatedDurationMinutes) || !validMinutes(t.recommendedWeeklyMinutes)) errors.push("Track duration estimates must be non-negative integers.");
+  }
+  if (!Array.isArray(value.globalResources)) errors.push("globalResources must be an array.");
+  for (const resource of (Array.isArray(value.globalResources) ? value.globalResources : [])) {
+    if (!isRecord(resource) || !String(resource.title ?? "").trim() || !String(resource.provider ?? "").trim() ||
+        typeof resource.url !== "string" || !/^https:\/\//i.test(resource.url) ||
+        !String(resource.whyRelevant ?? "").trim() ||
+        !["article","video","course","documentation","book","tool","official_exam","sample_paper","other"].includes(String(resource.resourceType)) ||
+        !["free","freemium","paid","unknown"].includes(String(resource.access)) ||
+        !["verified","unverified"].includes(String(resource.verification))) {
+      errors.push("A global resource is incomplete or has an invalid HTTPS URL.");
+    }
+  }
+  if (!isRecord(value.assessmentPlan) || !("diagnostic" in value.assessmentPlan) || !Array.isArray(value.assessmentPlan.checkpoints) || !Array.isArray(value.assessmentPlan.finalEvidence)) {
+    errors.push("assessmentPlan must include checkpoints and finalEvidence arrays.");
+  }
+  if (!isRecord(value.generationNotes) || typeof value.generationNotes.structureRationale !== "string" || !Array.isArray(value.generationNotes.coverageChecks) || !Array.isArray(value.generationNotes.limitations)) {
+    errors.push("generationNotes must include coverageChecks and limitations arrays.");
   }
   const modules = Array.isArray(value.modules) ? value.modules : [];
   if (!modules.length || modules.length > 40) errors.push("Curriculum must contain between 1 and 40 modules.");
@@ -37,6 +62,7 @@ function validateCurriculum(value: unknown): string[] {
   const sectionKeys = new Set<string>();
   const topicKeys = new Set<string>();
   const graph = new Map<string, string[]>();
+  let totalSections = 0, totalTopics = 0;
   const types = new Set(["lesson","concept","reading","video","exercise","drill","coding_task","research_task","project","quiz","reflection","simulation","field_practice","review","checkpoint","other"]);
   const addIdentity = (node: Record<string, unknown>, label: string) => {
     const id = node.id, key = String(node.key ?? "");
@@ -46,47 +72,55 @@ function validateCurriculum(value: unknown): string[] {
     else keys.add(key);
     return key;
   };
-  const validMinutes = (n: unknown) => Number.isInteger(n) && Number(n) >= 0;
   for (const [mi, rawModule] of modules.entries()) {
     if (!isRecord(rawModule)) { errors.push("Module " + (mi + 1) + " must be an object."); continue; }
     const mk = addIdentity(rawModule, "Module " + (mi + 1));
     moduleKeys.add(mk);
-    if (!String(rawModule.title ?? "").trim()) errors.push("Module " + (mi + 1) + " needs a title.");
+    if (!String(rawModule.title ?? "").trim() || typeof rawModule.summary !== "string") errors.push("Module " + (mi + 1) + " needs a title and summary.");
     if (rawModule.position !== mi) errors.push("Module " + (mi + 1) + " has a non-contiguous position.");
     if (!validMinutes(rawModule.estimatedMinutes)) errors.push("Module " + (mi + 1) + " has invalid estimated minutes.");
     const moduleDeps = Array.isArray(rawModule.prerequisiteModuleKeys) ? rawModule.prerequisiteModuleKeys.map(String) : [];
-    if (rawModule.prerequisiteModuleKeys !== undefined && !Array.isArray(rawModule.prerequisiteModuleKeys)) errors.push("Module prerequisites must be an array.");
+    if (!Array.isArray(rawModule.prerequisiteModuleKeys)) errors.push("Module prerequisites must be an array.");
     graph.set(mk, moduleDeps);
     const sections = Array.isArray(rawModule.sections) ? rawModule.sections : [];
     if (!sections.length || sections.length > 60) errors.push("Module " + (mi + 1) + " must contain 1 to 60 sections.");
     for (const [si, rawSection] of sections.entries()) {
+      totalSections++;
+      if (totalSections > 600) errors.push("Curriculum contains too many sections.");
       if (!isRecord(rawSection)) { errors.push("Section " + (mi + 1) + "." + (si + 1) + " must be an object."); continue; }
       const sk = addIdentity(rawSection, "Section " + (mi + 1) + "." + (si + 1));
       sectionKeys.add(sk);
-      if (!String(rawSection.title ?? "").trim()) errors.push("Section " + (mi + 1) + "." + (si + 1) + " needs a title.");
+      if (!String(rawSection.title ?? "").trim() || typeof rawSection.summary !== "string") errors.push("Section " + (mi + 1) + "." + (si + 1) + " needs a title and summary.");
       if (rawSection.position !== si) errors.push("Section " + (mi + 1) + "." + (si + 1) + " has a non-contiguous position.");
       if (!validMinutes(rawSection.estimatedMinutes)) errors.push("Section " + (mi + 1) + "." + (si + 1) + " has invalid estimated minutes.");
       const sectionDeps = Array.isArray(rawSection.prerequisiteSectionKeys) ? rawSection.prerequisiteSectionKeys.map(String) : [];
-      if (rawSection.prerequisiteSectionKeys !== undefined && !Array.isArray(rawSection.prerequisiteSectionKeys)) errors.push("Section prerequisites must be an array.");
+      if (!Array.isArray(rawSection.prerequisiteSectionKeys)) errors.push("Section prerequisites must be an array.");
       graph.set(sk, [...sectionDeps, mk]);
       const topics = Array.isArray(rawSection.topics) ? rawSection.topics : [];
       if (!topics.length || topics.length > 100) errors.push("Section " + (mi + 1) + "." + (si + 1) + " must contain 1 to 100 topics.");
       for (const [ti, rawTopic] of topics.entries()) {
+        totalTopics++;
+        if (totalTopics > 2000) errors.push("Curriculum contains too many topics.");
         if (!isRecord(rawTopic)) { errors.push("Topic " + (mi + 1) + "." + (si + 1) + "." + (ti + 1) + " must be an object."); continue; }
         const tk = addIdentity(rawTopic, "Topic " + (mi + 1) + "." + (si + 1) + "." + (ti + 1));
         topicKeys.add(tk);
-        if (!String(rawTopic.title ?? "").trim()) errors.push("Topic " + tk + " needs a title.");
+        if (!String(rawTopic.title ?? "").trim() || typeof rawTopic.description !== "string") errors.push("Topic " + tk + " needs a title and description.");
         if (rawTopic.position !== ti) errors.push("Topic " + tk + " has a non-contiguous position.");
         if (!types.has(String(rawTopic.type))) errors.push("Topic " + tk + " has an unsupported type.");
         if (!validMinutes(rawTopic.estimatedMinutes)) errors.push("Topic " + tk + " has invalid estimated minutes.");
-        if (rawTopic.required !== false && (!Array.isArray(rawTopic.completionCriteria) || !rawTopic.completionCriteria.length)) errors.push("Required topic " + tk + " needs completion criteria.");
-        if (rawTopic.content !== undefined && !isRecord(rawTopic.content)) errors.push("Topic " + tk + " content must be an object.");
-        if (rawTopic.resources !== undefined && !Array.isArray(rawTopic.resources)) errors.push("Topic " + tk + " resources must be an array.");
+        if (typeof rawTopic.required !== "boolean") errors.push("Topic " + tk + " required flag must be boolean.");
+        if (!Array.isArray(rawTopic.completionCriteria) || (rawTopic.required !== false && !rawTopic.completionCriteria.length)) errors.push("Required topic " + tk + " needs completion criteria.");
+        if (!isRecord(rawTopic.content)) errors.push("Topic " + tk + " content must be an object.");
+        if (!Array.isArray(rawTopic.resources)) errors.push("Topic " + tk + " resources must be an array.");
         for (const resource of (Array.isArray(rawTopic.resources) ? rawTopic.resources : [])) {
-          if (!isRecord(resource) || typeof resource.url !== "string" || !/^https:\/\//i.test(resource.url)) errors.push("Topic " + tk + " contains a resource without an HTTPS URL.");
+          if (!isRecord(resource) || !String(resource.title ?? "").trim() || !String(resource.provider ?? "").trim() ||
+              typeof resource.url !== "string" || !/^https:\/\//i.test(resource.url) || !String(resource.whyRelevant ?? "").trim() ||
+              !["article","video","course","documentation","book","tool","official_exam","sample_paper","other"].includes(String(resource.resourceType)) ||
+              !["free","freemium","paid","unknown"].includes(String(resource.access)) ||
+              !["verified","unverified"].includes(String(resource.verification))) errors.push("Topic " + tk + " contains an incomplete resource or invalid HTTPS URL.");
         }
         const deps = Array.isArray(rawTopic.dependsOnKeys) ? rawTopic.dependsOnKeys.map(String) : [];
-        if (rawTopic.dependsOnKeys !== undefined && !Array.isArray(rawTopic.dependsOnKeys)) errors.push("Topic dependencies must be an array.");
+        if (!Array.isArray(rawTopic.dependsOnKeys)) errors.push("Topic dependencies must be an array.");
         graph.set(tk, [...deps, sk]);
       }
     }
@@ -121,8 +155,10 @@ function validateCurriculum(value: unknown): string[] {
   if (value.track && isRecord(value.track)) {
     if (!Array.isArray(value.track.examTargets)) errors.push("track.examTargets must be an array.");
     for (const exam of (Array.isArray(value.track.examTargets) ? value.track.examTargets : [])) {
-      if (!isRecord(exam) || (exam.officialUrl != null && (typeof exam.officialUrl !== "string" || !/^https:\/\//i.test(exam.officialUrl)))) {
-        errors.push("Exam target links must be valid HTTPS URLs or null.");
+      if (!isRecord(exam) || !String(exam.name ?? "").trim() || !String(exam.jurisdictionOrBody ?? "").trim() || typeof exam.notes !== "string" || !("officialUrl" in exam) ||
+          (exam.officialUrl != null && (typeof exam.officialUrl !== "string" || !/^https:\/\//i.test(exam.officialUrl))) ||
+          !["verified","unverified"].includes(String(exam.verification))) {
+        errors.push("Exam targets need a name, honest verification status and an HTTPS URL or null.");
       }
     }
   }

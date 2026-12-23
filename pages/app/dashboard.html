@@ -7647,6 +7647,25 @@ input,select,textarea{min-width:0}
 
 <style id="offline-learning-navigation">.shell.offline-mode #trackHomePage{display:block}.shell.offline-mode #authOverlay,.shell.offline-mode #authStatusActions{display:none!important}.shell.offline-mode .top{position:sticky;top:0;z-index:50}.shell.offline-mode #guestAccountLabel{color:#b7c3d7}.shell.offline-mode #guestAuthActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.shell.offline-mode #guestAuthActions [role="menuitem"]{min-height:44px}.shell.offline-mode .track-home-hero-actions button[hidden]{display:none!important}@media(max-width:520px){.shell.offline-mode #guestAuthActions{grid-template-columns:1fr}.shell.offline-mode .track-home-hero-actions{display:grid;grid-template-columns:1fr;width:100%}.shell.offline-mode .track-home-hero-actions button{width:100%;min-height:46px}}</style>
   <link rel="stylesheet" href="../../assets/css/pages/track-builder-workspace.css">
+<style id="ai-submission-state-ui">
+.ft-submissions-panel{margin-top:22px;padding-top:20px;border-top:1px solid rgba(148,163,184,.18)}
+.ft-submissions-panel[hidden]{display:none}
+.ft-submissions-panel h2{margin:0;font-size:16px;letter-spacing:-.02em}
+.ft-submissions-panel .track-home-panel-head p{margin:5px 0 0;color:var(--muted,#8d9bb0);font-size:12px}
+.ft-submissions-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.ft-submission-card{min-width:0;padding:16px;border:1px solid rgba(148,163,184,.18);border-radius:15px;background:rgba(15,23,42,.38)}
+.ft-submission-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ft-submission-header strong{min-width:0;color:var(--text,#edf2fa);font-size:14px;line-height:1.45}
+.ft-submission-status{flex:none;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.04em}
+.ft-submission-status.is-pending{color:#e8d39b;background:rgba(180,135,43,.13);border:1px solid rgba(180,135,43,.25)}
+.ft-submission-status.is-rejected{color:#f0a8b0;background:rgba(190,68,84,.12);border:1px solid rgba(190,68,84,.24)}
+.ft-submission-card>p{margin:8px 0 0;color:var(--muted,#9aa9bd);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.ft-submission-card .ft-submission-review-note{padding:10px 11px;border-left:2px solid #d97786;border-radius:0 8px 8px 0;background:rgba(190,68,84,.07);color:#e7c1c6}
+.ft-submission-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ft-submission-actions button{min-height:38px;font-size:11px}
+.ft-submission-delete{color:#e3a6af}
+@media(max-width:560px){.ft-submission-header{display:grid;grid-template-columns:1fr;gap:7px}.ft-submission-status{justify-self:start}.ft-submission-actions{display:grid;grid-template-columns:1fr 1fr}.ft-submission-actions button{padding-inline:8px}}
+</style>
 </head>
 
 <body>
@@ -8408,6 +8427,10 @@ input,select,textarea{min-width:0}
         </div>
         <div class="quest-library-list" id="questLibraryList" role="list" aria-label="Tracks in your library" aria-live="polite"></div>
         <div class="track-home-note" id="questLibraryNote" role="status">Your tracks and progress are saved to your account.</div>
+        <section class="ft-submissions-panel" id="myAiSubmissionsPanel" aria-labelledby="myAiSubmissionsTitle" hidden>
+          <div class="track-home-panel-head"><div><h2 id="myAiSubmissionsTitle">Your AI submissions</h2><p>Tracks waiting for review or returned with feedback.</p></div></div>
+          <div class="ft-submissions-list" id="myAiSubmissionsList" role="list" aria-live="polite"></div>
+        </section>
       </section>
     </section>
     <section class="auth-page" id="authOverlay" aria-labelledby="authTitle" hidden>
@@ -8795,6 +8818,7 @@ input,select,textarea{min-width:0}
   <script>
     let activeTrackId = null;
     let availableTracks = [];
+    let myAiSubmissions = [];
     let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
     let shareLoadError = null;
@@ -8930,6 +8954,9 @@ input,select,textarea{min-width:0}
       syncState = status;
       if (status === "loading") setBootStatus("Loading your learning space");
       else if (status === "saving") setBootStatus("Saving your latest changes");
+      else if (status === "generation") setBootStatus("Designing your AI curriculum");
+      else if (status === "generation-saved") setBootStatus("Your AI curriculum is saved");
+      else if (status === "generation-error") setBootStatus("AI generation needs attention");
       else if (status === "error") setBootStatus("Your latest changes need attention");
       else if (status === "offline") setBootStatus("You’re offline");
       else if (!activeTrackId) setBootStatus(authUser ? "Choose a track or create your own" : "Sign in to sync your progress");
@@ -8942,6 +8969,9 @@ input,select,textarea{min-width:0}
         connecting: ["Connecting…", "Checking your connection and account status."],
         loading: ["Loading…", "Loading your learning progress."],
         saving: ["Saving progress…", "Your latest learning progress is being saved."],
+        generation: ["Designing your AI track…", "The AI is organizing your curriculum around your goal and starting point."],
+        "generation-saved": ["Curriculum saved", "Your AI curriculum has been saved. It is ready or awaiting Super Admin approval."],
+        "generation-error": ["Generation failed", "No new track was created. Your existing learning progress remains unchanged."],
         queued: ["Progress waiting to sync", "Your latest progress is saved on this device and is waiting to sync."],
         review: ["Sync paused · Review needed", "Your pending progress is still on this device, but this track has changed. Automatic sync is paused to avoid applying it to the wrong content. Do not clear this browser’s data."],
         signedout: ["Sign in to sync", "Sign in to keep your progress up to date across your devices."],
@@ -8967,9 +8997,9 @@ input,select,textarea{min-width:0}
       const [labelText, detail] = copy[status] || [message || "Checking…", message || "Checking save status."];
       label.textContent = labelText;
       el.dataset.status = status;
-      el.classList.toggle("storage-warning", ["error", "offline", "queued", "review"].includes(status));
-      el.classList.toggle("storage-saving", ["saving", "loading", "connecting"].includes(status));
-      el.classList.toggle("storage-saved", status === "saved");
+      el.classList.toggle("storage-warning", ["error", "offline", "queued", "review", "generation-error"].includes(status));
+      el.classList.toggle("storage-saving", ["saving", "loading", "connecting", "generation"].includes(status));
+      el.classList.toggle("storage-saved", ["saved", "generation-saved"].includes(status));
       el.setAttribute("aria-label", labelText + ". " + detail);
       el.title = detail;
     }
@@ -9918,6 +9948,93 @@ input,select,textarea{min-width:0}
         first.focus();
       }
     }
+    function myAiSubmissionsCacheKey(userId = authUser?.id) {
+      return userId ? "followtrack:ai-submissions:v3:" + userId : "";
+    }
+    function readCachedMyAiSubmissions(userId = authUser?.id) {
+      const key = myAiSubmissionsCacheKey(userId);
+      if (!key) return [];
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || "[]");
+        return Array.isArray(value) ? value : [];
+      } catch { return []; }
+    }
+    function cacheMyAiSubmissions(rows = myAiSubmissions, userId = authUser?.id) {
+      const key = myAiSubmissionsCacheKey(userId);
+      if (!key) return;
+      try { localStorage.setItem(key, JSON.stringify(rows)); } catch (error) {
+        console.warn("Could not cache AI submission status for offline viewing:", error);
+      }
+    }
+    function renderMyAiSubmissions(rows = myAiSubmissions) {
+      const panel = $("myAiSubmissionsPanel"), list = $("myAiSubmissionsList");
+      if (!panel || !list) return;
+      list.replaceChildren();
+      const submissions = authUser && Array.isArray(rows) ? rows : [];
+      panel.hidden = submissions.length === 0;
+      submissions.forEach(submission => {
+        const card = document.createElement("article");
+        card.className = "ft-submission-card";
+        card.setAttribute("role", "listitem");
+        const header = document.createElement("div");
+        header.className = "ft-submission-header";
+        const title = document.createElement("strong");
+        title.textContent = submission.name || "AI learning track";
+        const status = document.createElement("span");
+        status.className = "ft-submission-status " + (submission.approval_status === "rejected" ? "is-rejected" : "is-pending");
+        status.textContent = submission.approval_status === "rejected" ? "Changes requested" : "Waiting for approval";
+        header.append(title, status);
+        card.append(header);
+        const detail = document.createElement("p");
+        detail.textContent = submission.subtitle || submission.description || "AI-generated curriculum";
+        card.append(detail);
+        if (submission.approval_status === "rejected" && submission.review_note) {
+          const note = document.createElement("p");
+          note.className = "ft-submission-review-note";
+          note.textContent = "Admin feedback: " + submission.review_note;
+          card.append(note);
+        }
+        const actions = document.createElement("div");
+        actions.className = "ft-submission-actions";
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn primary";
+        edit.textContent = submission.approval_status === "rejected" ? "Edit and resubmit" : "Edit curriculum";
+        edit.addEventListener("click", async () => {
+          if (edit.disabled) return;
+          edit.disabled = true;
+          try {
+            if (!window.FollowTrackCurriculumEditor?.openForTrack) throw new Error("The curriculum editor is not ready. Refresh and try again.");
+            await window.FollowTrackCurriculumEditor.openForTrack(submission.track_id);
+          } catch (error) {
+            toast(error?.message || "Could not open this curriculum.");
+            edit.disabled = false;
+          }
+        });
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn subtle ft-submission-delete";
+        remove.textContent = "Delete submission";
+        remove.addEventListener("click", async () => {
+          if (!window.confirm("Permanently delete this pending/rejected submission? Its curriculum and saved topic progress will be removed.")) return;
+          remove.disabled = true;
+          try {
+            const { data, error } = await supabaseClient.rpc("delete_my_ai_submission", { p_track_id: submission.track_id });
+            if (error) throw error;
+            if (data !== true) throw new Error("The submission could not be confirmed as deleted.");
+            await refreshAvailableTracks();
+            toast("Submission deleted.");
+          } catch (error) {
+            toast(error?.message || "Could not delete this submission.");
+            remove.disabled = false;
+          }
+        });
+        actions.append(edit, remove);
+        card.append(actions);
+        list.append(card);
+      });
+    }
+
     function renderTrackHome(rows = availableTracks) {
       const list = $("questLibraryList");
       if (!list) return;
@@ -9968,9 +10085,11 @@ input,select,textarea{min-width:0}
           ? "Your assigned tracks and progress are saved to your account. Your new tracks are approved automatically."
           : "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment.")
         : "Sign in to save tracks and progress to your account.";
+      renderMyAiSubmissions();
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (localOnlyMode) {
+        myAiSubmissions = [];
         renderTrackHome(availableTracks);
         syncTrackActions();
         return true;
@@ -9984,16 +10103,28 @@ input,select,textarea{min-width:0}
       if (error) throw error;
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       availableTracks = (data || []).filter(row => row && !row.archived_at);
+      const submissionsResult = await supabaseClient.rpc("list_my_ai_submissions");
+      if (!submissionsResult.error && Array.isArray(submissionsResult.data)) {
+        myAiSubmissions = submissionsResult.data;
+        cacheMyAiSubmissions(myAiSubmissions, expectedUserId);
+      } else {
+        myAiSubmissions = readCachedMyAiSubmissions(expectedUserId);
+        if (submissionsResult.error) console.warn("Could not refresh AI submission status; showing the last saved status:", submissionsResult.error);
+      }
       renderTrackHome(availableTracks);
       syncTrackActions();
       return true;
     }
+    window.addEventListener("followtrack:submission-updated", () => {
+      void refreshAvailableTracks().catch(error => console.warn("Could not refresh submission status:", error));
+    });
     function openTrackHome() {
       if (guestMode && !offlineMode) return;
       if (!authUser) {
         showAuthOverlay();
         return;
       }
+      if (offlineMode && authUser) myAiSubmissions = readCachedMyAiSubmissions(authUser.id);
       renderTrackHome(availableTracks);
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
@@ -10145,25 +10276,35 @@ input,select,textarea{min-width:0}
       const outcome = String(brief.mainGoal || goal).trim();
       if (!goal) throw new Error("Tell us the exact subject, skill, exam or project first.");
       if (!outcome) throw new Error("Tell us what you want to achieve first.");
-      setSyncStatus("saving", "Designing your AI learning journey");
-      const { data: generated, error: generationError } = await supabaseClient.functions.invoke(
-        "generate-learning-track",
-        { body: { brief: {
-          goal, goalCategory: brief.goalCategory || "", currentLevel: level,
-          desiredOutcome: outcome, timeline: brief.timeline || "Flexible",
-          availableTime: brief.availableTime || "Not specified",
-          preferences: brief.preferences || "Practical, accessible and low-cost learning",
-          locale: "en"
-        } } }
-      );
-      if (generationError) throw new Error(generated?.error || generationError.message || "AI generation failed.");
-      if (!generated?.curriculum || generated.meta?.validated !== true || generated.curriculum.schemaVersion !== 3) {
-        throw new Error(generated?.error || "The AI returned an incomplete curriculum. Try again.");
+      setSyncStatus("generation", "Designing your AI learning journey");
+      let trackId;
+      try {
+        const { data: generated, error: generationError } = await supabaseClient.functions.invoke(
+          "generate-learning-track",
+          { body: { brief: {
+            goal, goalCategory: brief.goalCategory || "", currentLevel: level,
+            desiredOutcome: outcome, timeline: brief.timeline || "Flexible",
+            availableTime: brief.availableTime || "Not specified",
+            preferences: brief.preferences || "Practical, accessible and low-cost learning",
+            locale: "en"
+          } } }
+        );
+        if (generationError) throw new Error(generated?.error || generationError.message || "AI generation failed.");
+        if (!generated?.curriculum || generated.meta?.validated !== true || generated.curriculum.schemaVersion !== 3) {
+          throw new Error(generated?.error || "The AI returned an incomplete curriculum. Try again.");
+        }
+        const { data, error: saveError } = await supabaseClient.rpc(
+          "create_ai_track_v3", { p_curriculum: generated.curriculum }
+        );
+        if (saveError) throw saveError;
+        trackId = data;
+      } catch (error) {
+        setSyncStatus("generation-error", error?.message || "AI generation failed.");
+        throw error;
       }
-      const { data: trackId, error: saveError } = await supabaseClient.rpc(
-        "create_ai_track_v3", { p_curriculum: generated.curriculum }
-      );
-      if (saveError) throw saveError;
+      setSyncStatus("generation-saved", isSpecialUser
+        ? "Your AI learning journey is saved."
+        : "Your AI learning journey is saved and waiting for Super Admin approval.");
       closeBuilder();
       await refreshAvailableTracks();
       if (isSpecialUser) toast("Your AI learning journey is ready in My Tracks.", 8000);

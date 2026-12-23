@@ -42,3 +42,26 @@
 .ft-v2-track-resources a{color:#b8a7ff;text-decoration:none}
 .ft-v2-track-resources a:hover{text-decoration:underline}
 @media(max-width:640px){.ft-v2-section{margin-left:0;padding:13px}}
+
+
+/* Expandable, independently inspectable sections */
+.ft-v2-section{display:block}
+.ft-v2-section>summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 12px;cursor:pointer;list-style:none;outline:none}
+.ft-v2-section>summary::-webkit-details-marker{display:none}
+.ft-v2-section>summary:focus-visible{outline:2px solid #a78bfa;outline-offset:4px;border-radius:8px}
+.ft-v2-section-kicker{grid-column:1;color:#a99bff;font-size:10px;font-weight:800;letter-spacing:.14em}
+.ft-v2-section>summary strong{grid-column:1;color:var(--text,#edf2fa);font-size:15px;font-weight:750}
+.ft-v2-section-description{grid-column:1;color:var(--muted,#8d9bb0);font-size:12px;line-height:1.6}
+.ft-v2-section>summary small{grid-column:1;color:var(--muted,#8d9bb0);font-size:11px}
+.ft-v2-section>summary:after{content:"+";grid-column:2;grid-row:1/5;align-self:center;color:#b8a7ff;font-size:20px;font-weight:400}
+.ft-v2-section[open]>summary:after{content:"−"}
+.ft-v2-section-body{padding-top:14px}
+
+.ft-v3-link-trust{display:inline-block;margin-left:7px;color:#d8bd84;font-size:9px;font-weight:650;letter-spacing:.02em}
+
+.ft-v2-details>p{margin:7px 0;color:var(--muted,#aab7c8);font-size:12px;line-height:1.7;white-space:pre-wrap}
+.ft-v2-content-object{display:grid;gap:10px;margin-top:8px}
+.ft-v2-content-object>div{padding:9px 10px;border:1px solid rgba(148,163,184,.13);border-radius:9px;background:rgba(255,255,255,.025)}
+.ft-v2-content-object>div>strong{display:block;margin-bottom:5px;color:var(--text,#e5edf8);font-size:11px}
+.ft-v2-code{max-width:100%;overflow:auto;margin:9px 0 0;padding:12px;border:1px solid rgba(148,163,184,.18);border-radius:9px;background:#070d16;color:#d7e2f2;font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre}
+.ft-v2-details li{margin:5px 0;color:var(--muted,#aab7c8);font-size:12px;line-height:1.65}

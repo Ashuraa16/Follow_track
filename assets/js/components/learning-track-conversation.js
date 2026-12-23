@@ -198,7 +198,7 @@
     if (progressLabel) {
       progressLabel.textContent = complete
         ? "Your brief is ready"
-        : `${captured} of 3 essentials · ${label} remaining`;
+        : `${captured} of ${REQUIRED_FIELDS.length} essentials · ${label} remaining`;
     }
     if (stepCount) stepCount.textContent = complete
       ? "BRIEF READY"
