@@ -7,6 +7,7 @@ const prompt = fs.readFileSync(path.join(root, "supabase/functions/generate-lear
 const edge = fs.readFileSync(path.join(root, "supabase/functions/generate-learning-track/index.ts"), "utf8");
 const schema = JSON.parse(fs.readFileSync(path.join(root, "docs/follow-track-curriculum-v3.schema.json"), "utf8"));
 const migration = fs.readFileSync(path.join(root, "supabase/migrations/20261223210000_hierarchical_curriculum_v3.sql"), "utf8");
+const validatorFix = fs.readFileSync(path.join(root, "supabase/migrations/20261223130258_hierarchical_curriculum_v3_validator_alias_fix.sql"), "utf8");
 const dashboard = fs.readFileSync(path.join(root, "pages/app/dashboard.html"), "utf8");
 
 test("canonical prompt and Edge Function use the same v3 contract", async () => {
@@ -17,6 +18,13 @@ test("canonical prompt and Edge Function use the same v3 contract", async () => 
   expect(edge).toContain('import { CURRICULUM_SYSTEM_PROMPT, PROMPT_VERSION } from "./curriculum-prompt.ts"');
   expect(edge).toContain("content: CURRICULUM_SYSTEM_PROMPT");
   expect(edge).toContain("value.schemaVersion !== 3");
+});
+
+test("database dependency-cycle validator uses unambiguous SQL aliases", async () => {
+  expect(validatorFix).toContain("as module_rows(module_json)");
+  expect(validatorFix).toContain("as section_rows(section_json)");
+  expect(validatorFix).toContain("as topic_rows(topic_json)");
+  expect(validatorFix).not.toContain("from jsonb_array_elements(p_curriculum->'modules') m");
 });
 
 test("JSON schema enforces modules, sections and topics", async () => {
