@@ -891,3 +891,19 @@
     transform: none !important;
   }
 }
+
+
+/* Consistent control sizing and primary action treatment */
+#builderOverlay .builder-tab {
+  min-height: 44px;
+}
+#builderOverlay .builder-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+#builderOverlay .track-create-submit {
+  min-height: 48px;
+  background: linear-gradient(120deg, #7969dc, #597da9) !important;
+  border-color: rgba(180,169,255,.35) !important;
+  box-shadow: 0 8px 22px rgba(102,87,205,.18) !important;
+}
