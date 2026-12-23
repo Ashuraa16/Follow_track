@@ -1206,6 +1206,7 @@ window.SHARE_CONFIG = {
     const { data, error } = await sb.rpc(CFG.rpcName || 'get_track_share', { p_code: code });
     if (error) throw fail('error', error.message);
     if (!data) throw fail('not_found', 'link revoked, inactive or unknown');   // function returns NULL for those
+    if (Number(data.schemaVersion) === 2) return data;
     const taskReviewsRpcName = CFG.taskReviewsRpcName || 'get_track_share_task_reviews';
     let reviewRows = [];
     if (!taskReviewsRpcMissing) {
@@ -1307,13 +1308,15 @@ window.SHARE_CONFIG = {
       totalReviews += m.reviewCount;
       dayKeys.forEach((k) => allDays.add(k));
       dayKeys.sort();
+      const v2Total = (m.topics || []).length;
+      const v2Progress = v2Total ? Math.round((m.topics || []).reduce((sum,x)=>sum+Math.max(0,Math.min(100,Number(x.progressPercent)||0)),0)/v2Total) : m.module_progress;
       return { _first: dayKeys[0], _last: dayKeys[dayKeys.length - 1],
         n: pad(i + 1), t: m.title, s: m.displayState, reviewCount: m.reviewCount,
         remaining: m.total_required_items - m.completed_required_items,
         tp: `${m.completed_topics} / ${m.total_topics}`,
         tq: `${m.completed_interview_questions} / ${m.total_interview_questions}`,
         tk: `${m.completed_practical_tasks} / ${m.total_practical_tasks}`,
-        p: m.module_progress,
+        p: Number(raw.schemaVersion) === 2 ? v2Progress : m.module_progress,
         items: { topics: T, interviewQuestions: Q, tasks: K },
         study: m.studySeconds > 0 ? fmtDur(m.studySeconds) : '—', days: '—' };
     });
@@ -1324,15 +1327,14 @@ window.SHARE_CONFIG = {
 
     /* headline numbers */
     const itemsDone = tot.td + tot.qd + tot.kd;
-    const percent = pct(tot.td, tot.t);
+    const percent = Number(raw.schemaVersion) === 2
+      ? pct((raw.modules || []).reduce((sum,module)=>(module.topics || []).reduce((n,item)=>n+Math.max(0,Math.min(100,Number(item.progressPercent)||0)),sum),0), (raw.modules || []).reduce((n,module)=>n+(module.topics || []).length*100,0))
+      : pct(tot.td, tot.t);
     const modDone = mods.filter((m) => m.s === 'done').length;
     const g = raw.global;
-    const stats = [
-      ['layers', `${modDone} / ${mods.length}`, 'Modules'],
-      ['book', `${tot.td} / ${tot.t}`, 'Learning Topics'],
-      ['target', `${tot.qd} / ${tot.q}`, 'Interview Questions'],
-      ['code', `${tot.kd} / ${tot.k}`, 'Practical Tasks']
-    ];
+    const stats = Number(raw.schemaVersion) === 2
+      ? [['layers', `${modDone} / ${mods.length}`, 'Modules'], ['book', `${tot.td} / ${tot.t}`, 'Learning Activities']]
+      : [['layers', `${modDone} / ${mods.length}`, 'Modules'], ['book', `${tot.td} / ${tot.t}`, 'Learning Topics'], ['target', `${tot.qd} / ${tot.q}`, 'Interview Questions'], ['code', `${tot.kd} / ${tot.k}`, 'Practical Tasks']];
     if (flags.showGlobalStats && g) stats.push(['bolt', Number(g.lifetimeXp || 0).toLocaleString('en'), 'XP']);
 
     /* timeline (day numbers start at 1 on the first day of the journey) */
@@ -1388,6 +1390,7 @@ window.SHARE_CONFIG = {
     });
 
     return {
+      schemaVersion: Number(raw.schemaVersion) || 1,
       owner: { name: (raw.owner && raw.owner.displayName) || 'Learner', handle: raw.owner && raw.owner.username ? '@' + raw.owner.username : '', avatarUrl: raw.owner && raw.owner.avatarUrl || null },
       role: (raw.track && raw.track.name) || 'Learning track',
       dayNo: Math.max(1, diffDays(enrolledKey, todayKey) + 1),
@@ -1453,7 +1456,7 @@ const rowsHtml=(arr)=>arr.map(x=>`<div class="li ${x[1]?'is-done':''}"><span cla
 function body(m){
   const cur=m.s==='cur',done=m.s==='done';
   const T=m.items.topics,Q=m.items.interviewQuestions,K=m.items.tasks;
-  const CT=[['topics','book','Learning Topics','Topics',T.length],['questions','target','Interview Questions','Questions',Q.length],['tasks','code','Practical Tasks','Tasks',K.length]];
+  const CT=Number(D?.schemaVersion)===2 ? [['topics','book','Learning Activities','Activities',T.length]] : [['topics','book','Learning Topics','Topics',T.length],['questions','target','Interview Questions','Questions',Q.length],['tasks','code','Practical Tasks','Tasks',K.length]];
   const k=Math.max(0,CT.findIndex(t=>t[0]===tab));
   const tabs=CT.map(t=>`<button class="ct ${tab===t[0]?'on':''}" data-ct="${t[0]}" role="tab" aria-selected="${tab===t[0]}" aria-label="${t[2]}">${I(t[1])}<span class="l">${t[2]}</span><span class="s">${t[3]}</span><b class="n">${t[4]}</b></button>`).join('');
   const data=tab==='topics'?T:tab==='questions'?Q:K,dn=data.filter(x=>x[1]).length,reviewed=data.filter(x=>x[2]).length;
@@ -1465,7 +1468,7 @@ function body(m){
   const facts=[done?['check','Status','All required items completed']:FOC?['play','Next up',next||'—']:['layers','Remaining',m.remaining+' required items left'],['clock','Study time',st],['cal',done?'Time taken':'Days so far',tt]]
     .map((f,i)=>`<div class="fact ${i===0?'lead':''}">${I(f[0])}<div><small>${f[1]}</small><strong>${esc(f[2])}</strong></div></div>`).join('');
   const fr=v=>v.replace(/ /g,''),full=v=>{const a=v.split(' / ');return a[0]===a[1]&&a[0]!=='0'};
-  const ovp=`<aside class="ovp" aria-label="Module overview"><h4>${I('layers')}Module Overview</h4><div class="ob"><div class="bar"><i class="${done?'g':''}" style="width:${m.p}%;${done?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><b>${m.p}%</b></div><div class="ot">${[['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<div>${I(x[0])}<div><b>${fr(x[1])}${full(x[1])?`<i>${I('check')}</i>`:''}</b><span>${x[2]}</span></div></div>`).join('')}</div><div class="of"><div>${I('clock')}<div><small>Study Time</small><strong>${st}</strong></div></div><div>${I('cal')}<div><small>${done?'Time Taken':'Time Taken (So Far)'}</small><strong>${tt}</strong></div></div></div>${!done&&next&&FOC?`<div class="nxr">${I('play')}<span>Next up</span><b>${esc(next)}</b></div>`:''}</aside>`;
+  const ovp=`<aside class="ovp" aria-label="Module overview"><h4>${I('layers')}Module Overview</h4><div class="ob"><div class="bar"><i class="${done?'g':''}" style="width:${m.p}%;${done?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><b>${m.p}%</b></div><div class="ot">${Number(D?.schemaVersion)===2 ? [[ 'book',m.tp,'Learning Activities' ]].map(x=>`<div>${I(x[0])}<div><b>${fr(x[1])}${full(x[1])?`<i>${I('check')}`:''}</b><span>${x[2]}</span></div></div>`).join('') : [['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<div>${I(x[0])}<div><b>${fr(x[1])}${full(x[1])?`<i>${I('check')}`:''}</b><span>${x[2]}</span></div></div>`).join('')}</div><div class="of"><div>${I('clock')}<div><small>Study Time</small><strong>${st}</strong></div></div><div>${I('cal')}<div><small>${done?'Time Taken':'Time Taken (So Far)'}</small><strong>${tt}</strong></div></div></div>${!done&&next&&FOC?`<div class="nxr">${I('play')}<span>Next up</span><b>${esc(next)}</b></div>`:''}</aside>`;
   return `<div class="mb"><div class="facts">${facts}</div>${ovp}
   <div class="ctabs seg" role="tablist" style="--n:3;--k:${k}"><i class="seg-thumb"></i>${tabs}</div>
   <div class="ltool"><span class="cnt"><b>${dn}</b> of ${data.length} completed</span>${reviewed?`<span class="review-summary">${reviewIcon()}${reviewed} to review</span>`:''}<div class="chips">${chips}</div></div>
@@ -1645,7 +1648,7 @@ function render(){
     const prev=mods[i-1];
     return `<div class="row ${i===0?'first':''} ${i===mods.length-1?'last':''}" style="--i:${i};--lc:${lc(m)};--lp:${prev?lc(prev):'transparent'}">${node}
     <div class="card ${open?'open':''}"><div class="hdr v2" data-i="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Module ${m.n}: ${esc(m.t)}, ${m.s==='done'?'completed':m.s==='cur'?'in progress, '+m.p+' percent':'up next'}">
-    <div class="nb ${m.s}" aria-hidden="true">${m.n}</div><div class="mt"><h3><span class="mn">${m.n}</span><span class="tn" title="${esc(m.t)}">${esc(m.t)}</span></h3><div class="mm">${[['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<span>${I(x[0])}${x[1]} ${x[2]}</span>`).join('')}</div></div>
+    <div class="nb ${m.s}" aria-hidden="true">${m.n}</div><div class="mt"><h3><span class="mn">${m.n}</span><span class="tn" title="${esc(m.t)}">${esc(m.t)}</span></h3><div class="mm">${Number(D?.schemaVersion)===2 ? `<span>${I('book')}${m.tp} Learning Activities</span>` : [['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<span>${I(x[0])}${x[1]} ${x[2]}</span>`).join('')}</div></div>
     <div class="mp"><div class="bar${m.s==='up'&&m.p===0?' emp':''}"><i class="${m.s==='done'?'g':''}" style="width:${m.p}%;${m.s==='done'?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><span class="mv ${m.s}">${m.s==='done'?I('check')+'Done':m.s==='cur'?m.p+'%':'Up next'}</span><span class="pcv">${m.p}%</span></div>
     <span class="badge ${m.s==='done'?'b-done':m.s==='cur'?'b-cur':'b-up'}">${label}</span><div class="chev">${I('down')}</div></div>
     <div class="bw"><div class="bwi">${open?`<div class="body ${opening?'fresh':''}">${body(m)}</div>`:''}</div></div></div></div>`;
