@@ -839,8 +839,13 @@
   #builderOverlay .builder-tab {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 44px;
     padding: 0 8px;
     font-size: 11px;
+  }
+  #builderOverlay .builder-close {
+    width: 44px;
+    height: 44px;
   }
   #builderOverlay .builder-body {
     padding: 17px 13px calc(24px + env(safe-area-inset-bottom)) !important;
