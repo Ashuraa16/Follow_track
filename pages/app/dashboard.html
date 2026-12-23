@@ -8314,7 +8314,7 @@ input,select,textarea{min-width:0}
         </div>
       </div>
       <div class="top-right"><span class="storage-indicator" id="storageIndicator" role="status"
-          title="Your learning progress is saved in Supabase"><i></i><span id="storageIndicatorText">Connecting to Supabase</span></span><button class="btn subtle" id="editTrack"
+          title="Your current progress status"><i></i><span id="storageIndicatorText">Checking progress…</span></span><button class="btn subtle" id="editTrack"
           title="Edit modules, topics and learning tasks">Edit track</button><button class="btn subtle" id="export"
           title="Export a reusable track content file or a personal progress backup">Export</button><button
           class="btn subtle" id="import"
@@ -8924,32 +8924,42 @@ input,select,textarea{min-width:0}
       if (!el || !label) return;
       el.dataset.status = status;
       const hasPending = [...pendingProgressSnapshots.values()].some(snapshot => snapshot.userId === authUser?.id && snapshot.trackId === activeTrackId);
+      const pendingAccount = accountSessionState === "pending";
+      const rejectedOffline = offlineAccessState === "rejected";
+      const deviceOnlyDetail = rejectedOffline
+        ? "Your account access was not approved. Your learning is still available on this device."
+        : "Your progress stays on this device and will not sync across devices until you sign in to an approved account.";
+      const pendingDetail = "Your account is waiting for review. Your learning is saved on this device until access is approved.";
       const copy = {
-        connecting: ["Connecting…", "Checking your connection and account status."],
-        loading: ["Loading…", "Loading your learning progress."],
+        connecting: ["Checking progress…", "Checking whether your latest learning progress is up to date."],
+        loading: ["Loading progress…", "Loading your learning progress."],
         saving: ["Saving progress…", "Your latest learning progress is being saved."],
         queued: ["Progress waiting to sync", "Your latest progress is saved on this device and is waiting to sync."],
-        review: ["Sync paused · Review needed", "Your pending progress is still on this device, but this track has changed. Automatic sync is paused to avoid applying it to the wrong content. Do not clear this browser’s data."],
+        review: ["Sync paused · Review needed", "Your pending progress is still safe on this device, but this track has changed. Review is needed before it can be synced. Do not clear this browser’s data."],
         signedout: ["Sign in to sync", "Sign in to keep your progress up to date across your devices."],
-        offline: guestMode || localOnlyMode
-          ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
-          : hasPending
-            ? ["Offline · Progress queued", "Your pending progress is saved on this device and will sync when the connection returns."]
-            : !authUser
-              ? ["Offline", "Reconnect to sign in and access your account progress."]
-              : ["You're offline", "No connection is available. New changes cannot be confirmed as synced yet."],
+        offline: pendingAccount
+          ? ["Approval pending", pendingDetail]
+          : guestMode || offlineMode || localOnlyMode
+            ? ["Saved on this device", deviceOnlyDetail]
+            : hasPending
+              ? ["Offline · Progress queued", "Your pending progress is saved on this device and will sync when the connection returns."]
+              : !authUser
+                ? ["Offline", "Reconnect to sign in and access your account progress."]
+                : ["You're offline", "Your latest changes are waiting for a connection."],
         error: hasPending
-          ? ["Progress sync paused", "Your pending progress is kept on this device. Reconnect and retry."]
+          ? ["Progress sync paused", "Your pending progress is kept safe on this device. Reconnect and retry."]
           : /browser storage|recovery copy|local change/i.test(message || "")
-            ? ["Couldn't save", "We couldn't keep a recovery copy on this device. Check your browser storage before continuing."]
+            ? ["Couldn't save", "We couldn't keep a recovery copy on this device. Check available device storage before continuing."]
             : ["Couldn't sync progress", "We couldn't confirm that your latest progress was saved. Check your connection and try again."],
-        saved: guestMode || localOnlyMode
-          ? ["Saved on this device", "Your progress is stored in this browser only. It is not synced across devices."]
-          : authUser && activeTrackId
-            ? ["Online · Progress saved", "Your latest learning progress has been confirmed as saved to your account."]
-            : authUser ? ["You're online", "Your account is connected. Choose a track to start saving progress."]
-              : ["Sign in to sync", "Your progress is not connected to an account."]
-      };
+        saved: pendingAccount
+          ? ["Approval pending", pendingDetail]
+          : guestMode || offlineMode || localOnlyMode
+            ? ["Saved on this device", deviceOnlyDetail]
+            : authUser && activeTrackId
+              ? ["Online · Progress saved", "Your latest learning progress has been confirmed as saved to your account."]
+              : authUser ? ["You're online", "Your account is connected. Choose a track to start saving progress."]
+                : ["Sign in to sync", "Your progress is not connected to an account."]
+      };;
       const [labelText, detail] = copy[status] || [message || "Checking…", message || "Checking save status."];
       label.textContent = labelText;
       el.dataset.status = status;
