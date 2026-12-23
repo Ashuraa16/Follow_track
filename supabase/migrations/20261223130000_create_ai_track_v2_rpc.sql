@@ -39,7 +39,7 @@ begin
     v_position := v_position + 1;
     for v_item in select value from jsonb_array_elements(coalesce(v_module->'items','[]'::jsonb)) loop
       insert into public.track_items (id,track_id,parent_item_id,item_key,item_type,title,description,position,estimated_minutes,is_required,completion_criteria,content,resources,dependencies)
-      values ((v_item->>'id')::uuid,v_track_id,v_module_id,v_item->>'key',v_item->>'type',left(coalesce(v_item->>'title','Untitled activity'),200),coalesce(v_item->>'description',''),greatest(0,coalesce((v_item->>'estimatedMinutes')::integer,0)),greatest(0,coalesce((v_item->>'position')::integer,0)),coalesce((v_item->>'required')::boolean,true),coalesce(v_item->'completionCriteria','[]'::jsonb),coalesce(v_item->'content','{}'::jsonb),coalesce(v_item->'resources','[]'::jsonb),coalesce(v_item->'dependsOnKeys','[]'::jsonb));
+      values ((v_item->>'id')::uuid,v_track_id,v_module_id,v_item->>'key',v_item->>'type',left(coalesce(v_item->>'title','Untitled activity'),200),coalesce(v_item->>'description',''),greatest(0,coalesce((v_item->>'position')::integer,0)),greatest(0,coalesce((v_item->>'estimatedMinutes')::integer,0)),coalesce((v_item->>'required')::boolean,true),coalesce(v_item->'completionCriteria','[]'::jsonb),coalesce(v_item->'content','{}'::jsonb),coalesce(v_item->'resources','[]'::jsonb),coalesce(v_item->'dependsOnKeys','[]'::jsonb));
     end loop;
   end loop;
   return v_track_id;
