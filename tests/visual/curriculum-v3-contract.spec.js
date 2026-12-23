@@ -43,6 +43,7 @@ test("database contract validates nested exam links and preserves curriculum met
   expect(migration).toContain("v_has_cycle boolean");
   expect(migration).toContain("follow_track.share_import.");
   expect(migration).toContain("import_key");
+  expect(migration).not.toMatch(/^\$;$/m);
   expect(migration).toContain("create or replace function public.list_my_ai_submissions");
   expect(migration).toContain("create or replace function public.get_my_ai_submission_v3");
   expect(migration).toContain("create or replace function public.resubmit_ai_track_v3");

@@ -675,7 +675,7 @@ begin
   select exists(select 1 from walk where cycle) into v_has_cycle;
   if v_has_cycle then raise exception using errcode='22023',message='Curriculum dependencies contain a cycle.'; end if;
 end;
-$;
+$$;
 revoke all on function public.validate_ai_curriculum_v3(jsonb) from public, anon, authenticated;
 
 
