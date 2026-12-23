@@ -123,16 +123,19 @@
     document.querySelector(".shell")?.classList.remove("track-home-active");
     render();
     try {
-      const [{data:track,error:trackError},{data:rows,error:itemsError},{data:saved,error:progressError}] = await Promise.all([
+      const [{data:track,error:trackError},{data:rows,error:itemsError}] = await Promise.all([
         client.from("learning_tracks").select("id,name,subtitle,description,schema_version").eq("id",trackId).single(),
-        client.from("track_items").select("*").eq("track_id",trackId).order("position"),
-        client.from("track_item_progress").select("*")
+        client.from("track_items").select("*").eq("track_id",trackId).order("position")
       ]);
       if (trackError) throw trackError;
       if (itemsError) throw itemsError;
-      if (progressError) throw progressError;
       if (Number(track.schema_version) !== 2) throw new Error("This is not a v2 AI curriculum.");
       items = rows || [];
+      const itemIds = items.map(item=>item.id);
+      const {data:saved,error:progressError} = itemIds.length
+        ? await client.from("track_item_progress").select("*").in("item_id",itemIds)
+        : {data:[],error:null};
+      if (progressError) throw progressError;
       progress = new Map((saved || []).map(row=>[row.item_id,row]));
       setHeading(track);
       loading = false;
