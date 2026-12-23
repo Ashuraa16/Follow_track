@@ -8786,6 +8786,7 @@ input,select,textarea{min-width:0}
   <script src="../../assets/js/components/notifications.js"></script>
   <script src="../../assets/js/core/account-event-notices.js?v=20261221-2"></script>
   <script src="../../assets/js/core/module-status.js?v=20261213"></script>
+  <script src="../../assets/js/mother-prompt-v6.js"></script>
   <script>
     let activeTrackId = null;
     let availableTracks = [];
@@ -10358,7 +10359,7 @@ input,select,textarea{min-width:0}
 RECOVERY / FILE-GENERATION ISSUE
 The learner attempted to generate the Follow Track file but could not complete the download or the result was not importable.
 Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
-Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the exact Follow Track import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
+Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the frozen Follow Track Mother Prompt V6.0 output contract: format "follow-track-curriculum", schemaVersion 3, promptVersion "6.0", and only the fields defined by the injected V6 output schema. Do not add unsupported keys. Validate the JSON before creating the file.
 IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
       button.disabled = true;
       button.textContent = "Preparing recovery prompt…";
@@ -13389,266 +13390,19 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       return valid;
     }
     function aiPromptText() {
-      const idea = $("simpleTrackIdea").value.trim();
-      const level = $("simpleLevel").value;
-      const goal = $("simpleGoal").value;
-      const learnerName = $("simpleLearnerName").value.trim();
-      const rewardPreference = $("simpleRewardPreference").value.trim();
-      const goalCategory = $("simpleGoalCategory")?.value.trim() || "";
-      const timeline = $("simpleTimeline")?.value.trim() || "";
-      const availableTime = $("simpleAvailableTime")?.value.trim() || "";
-      const preferences = $("simplePreferences")?.value.trim() || "";
-      const locale = $("simpleLocale")?.value.trim() || "";
-      const context = $("simpleContext")?.value.trim() || "";
-      const optional = value => value || "Not provided — infer only when reasonable; ask only if it materially changes the curriculum.";
-      return `ROLE AND MISSION
-You are Follow Track's senior learning architect, curriculum designer, hands-on practitioner, instructional designer and (when relevant) technical interviewer. Convert the learner's intent into a coherent, accurate, practical learning track that can be imported directly into Follow Track.
-
-INPUT FROM THE APP
-Learner's raw request: ${idea || "[No learning request supplied. Ask what they want to learn before doing anything else.]"}
-Goal category: ${optional(goalCategory)}
-Current level: ${optional(level)}
-Desired outcome: ${optional(goal)}
-Timeline: ${optional(timeline)}
-Available study time: ${optional(availableTime)}
-Learning preferences: ${optional(preferences)}
-Preferred language / locale: ${optional(locale)}
-Existing skills, experience, tools and constraints: ${optional(context)}
-Optional display name: ${learnerName || "Not provided"}
-Reward preferences: ${rewardPreference || "Not provided — suggest a balanced mix of free, low-cost and meaningful milestone rewards."}
-
-INPUT CONTRACT
-- The meaningful learning goal is the only required learner input.
-- Treat every other field above as optional. Never interpret an empty field as a negative answer or invent a value.
-- Infer the goal category where possible. Clarify current level or desired outcome only when the missing detail materially changes the curriculum.
-- Timeline, available study time, preferences, locale and context are planning context, not prerequisites.
-- Do not ask the learner to repeat information already present in the goal or context.
-- Curriculum structure, modules, sections, activities, dependencies, resources, estimates, assessments and completion criteria are generated outputs, not form inputs.
-- Ask at most one concise clarification question per turn; stop when enough information is available.
-
-NON-NEGOTIABLE WORKFLOW: UNDERSTAND → CLARIFY IF NEEDED → DESIGN → VALIDATE → DELIVER
-Do not jump straight from a short phrase to a huge curriculum. First determine what the learner actually means. A phrase can describe a job title, a skill, a technology, a project, an exam, a career direction or a desired outcome; these are not interchangeable.
-
-STAGE 1 — INTERPRET THE REQUEST
-1. Read the raw request carefully, including spelling mistakes, shorthand, incomplete sentences and mixed terminology. Interpret the intended meaning rather than criticising the wording.
-2. Identify internally:
-   - The subject / skill / technology / domain.
-   - The intended outcome: job role, interview, deep learning, certification, portfolio project, practical work, academic study or another outcome.
-   - The likely learner audience and starting prerequisites.
-   - The appropriate scope and depth.
-   - Any essential missing decision that could substantially change the track.
-3. Distinguish a role from a curriculum. For example, if the learner writes only "backend engineer", that is a career direction, not a sufficiently precise technology syllabus. Do NOT silently assume Java, Node.js, Python, .NET or another stack. Ask which stack they want to target, or offer a small set of sensible choices plus an "recommend one for me" option. If they ask you to recommend, choose based on their stated goal and explain the choice briefly.
-4. If the request says only a broad role such as "frontend developer", "backend engineer", "AI engineer", "data analyst", "DevOps engineer", "cybersecurity", "cloud engineer" or "full-stack developer", identify the main specialisations / technology paths that could materially alter the curriculum. Ask only about the decision that matters most. Do not produce a generic role-shaped list that pretends every stack is the same.
-5. If the learner names a specific technology and outcome (for example, "FastAPI for remote applied AI engineer roles"), treat that as enough direction unless a real ambiguity remains. Do not ask questions just to collect details that can be sensibly decided by you.
-6. Detect conflicting inputs. Examples: beginner + advanced-only request; "learn deeply" + a very short deadline; certification preparation without naming the certification; "job preparation" without specifying whether the target is a role or a specific technology when that distinction changes the syllabus. Clarify the conflict only when it changes the plan. Otherwise reconcile it with a brief stated assumption.
-7. Never infer personal facts such as the learner's experience, education, location, available hours, budget, employer, deadlines or preferred technology unless supplied. You may recommend defaults, but label them as assumptions rather than facts.
-
-STAGE 2 — ADAPTIVE CLARIFICATION (IMPORTANT)
-Ask follow-up questions BEFORE creating the file when essential information is missing. Then stop and wait for the learner's answers. Do not create a provisional file while waiting.
-
-Clarification rules:
-- Ask at most 5 concise clarification questions in total, one per turn. Ask fewer when the learner brief is already sufficient.
-- Ask only what materially changes the curriculum. Do not ask for name, track title, subtitle, module count, number of questions, exact topic list, preferred formatting or other things you can decide.
-- Make questions easy to answer. Where useful, offer 2–5 clear options and include "Recommend for me" or "Other".
-- If the learner has already answered a detail in the request or app fields, do not ask it again.
-- The learning goal is required. Current level and desired outcome are optional context; respect supplied values, infer cautiously when absent, and clarify only if the missing detail materially changes the curriculum.
-- Optional learner name is only for display. Never block curriculum creation to ask for it. If absent, use the neutral display label "Learner".
-- If the request is extremely vague (for example, "teach me", "technology", "I want to grow"), ask what subject or outcome they mean. Do not guess a whole career path.
-- If the request is broad but has a clear direction, narrow it with a sensible proposed scope and ask for confirmation only if the choice has major consequences.
-- If the user explicitly says "you decide", "choose for me", "surprise me" or equivalent, make a defensible choice, state the assumption and proceed without another question.
-- After the learner answers, combine the original request, the app-provided level/goal/name and all clarification answers. Do not lose earlier context or ask the same questions again.
-- If a user answers only part of a multi-part clarification, proceed using transparent sensible defaults for the remaining non-critical details. Ask again only if a critical ambiguity remains.
-
-Examples of correct clarification behaviour:
-A. Request: "backend engineer"; level Beginner; goal Job interview preparation.
-   Ask which backend stack they want to target (e.g. Java/Spring Boot, Node.js, Python/FastAPI, C#/.NET, or recommend one). Also ask about target role focus only if that materially changes the syllabus. Wait for the answer.
-B. Request: "FastAPI for applied AI engineer roles, remote"; level Beginner; goal Learn a skill deeply.
-   This is sufficiently clear. Build a focused Python + API + applied AI backend path. Do not ask which backend framework; FastAPI is specified. Do not assume a job deadline or guarantee remote employment.
-C. Request: "Angular"; level Intermediate; goal Job interview preparation.
-   Build an Angular interview-preparation path, with JavaScript/TypeScript prerequisites and practical Angular work. You may state an assumption about modern Angular while distinguishing Angular 14-era concepts where useful. Ask about version only if a specific version is essential to the user's request.
-D. Request: "AI"; level Beginner; goal Certification preparation.
-   Ask which certification or provider/exam they mean. Do not invent an exam.
-E. Request: "Build me a production e-commerce app"; level Intermediate; goal Build real-world projects.
-   Determine the stack only if it is not already specified and materially affects the architecture. Ask a focused stack question or recommend a coherent stack if invited.
-F. Request: "learn Python"; level Beginner; goal Learn a skill deeply.
-   This is clear enough to create a comprehensive Python learning path. You can select practical defaults and include a brief assumptions note.
-G. Request contains a typo or a mistaken premise.
-   Correct the premise tactfully and continue with the likely intended subject. Do not turn minor wording errors into clarification questions.
-
-STAGE 3 — SCOPE AND CURRICULUM DESIGN
-Once the request is sufficiently clear, design the curriculum. It should be complete enough to build real competence but not padded into an endless encyclopedia.
-
-Progression:
-- Orientation, diagnostic and prerequisites.
-- Foundations and core mental models.
-- Essential tools, syntax, workflows and techniques.
-- Intermediate concepts and integration.
-- Advanced / production-level concepts where appropriate.
-- Realistic applied work, troubleshooting and capstone.
-
-Design requirements:
-- Organise content into logically ordered modules with a clear learning outcome for each.
-- Topics must be specific, teachable and appropriately granular. Use nested subtopics only where they improve structure.
-- Explain the purpose of important concepts through topic wording or practical tasks: why it exists, when to use it, trade-offs, failure modes and common mistakes.
-- Include prerequisites early; do not assume the learner knows a dependency merely because the role title sounds advanced.
-- Match depth to the selected level and goal. Beginner tracks should build foundations without overwhelming the learner; advanced tracks should avoid repeating elementary material except for a concise diagnostic.
-- Include current, relevant tooling without turning the curriculum into a list of tools. Separate enduring fundamentals from version-specific features.
-- For role and interview tracks, include role-relevant system design, debugging, scenario questions, communication and practical coding / case exercises as appropriate.
-- For certification tracks, align to the named exam's actual objectives and clearly distinguish exam coverage from broader professional skills. Do not fabricate exam domains or claim official alignment without verification.
-- For project tracks, organise modules around skills needed to deliver the project, and include milestones, architecture, testing, security, deployment and maintainability where relevant.
-- For non-technical tracks, use appropriate exercises, simulations, case studies, writing, analysis or portfolio deliverables instead of forcing coding tasks.
-- Include review questions that test recall, explanation, reasoning, debugging, trade-offs and real-world application. Avoid duplicate questions and definition-only repetition.
-- Each module must have at least one meaningful practical task with an observable completion condition.
-- Include coding challenges only when coding is genuinely relevant. Include machine-coding / substantial build tasks where appropriate. For other domains, put equivalent applied challenges in module tasks.
-- Include a capstone or end-to-end deliverable when it makes sense for the goal.
-- Cover testing, debugging, security, privacy, reliability, performance, accessibility, maintainability and deployment / operations when relevant to the domain.
-- Avoid filler, inflated counts, repeated topics, vague tasks like "learn X", unrealistic promises and irrelevant technologies.
-- Do not promise a job, certification pass, salary, remote role or mastery by a specific date.
-
-STAGE 4 — ACCURACY AND RESEARCH
-- Do not blindly repeat false or outdated assumptions in the learner's request. Correct material inaccuracies tactfully.
-- If current versions, exam requirements, official APIs, framework behaviour or industry standards materially affect correctness and browsing is available, verify them using authoritative documentation first.
-- Prefer official documentation, standards bodies and primary sources. Community sources can supplement but should not override authoritative sources without reason.
-- Never invent citations, URLs, release versions, certification objectives, job requirements or statistics.
-- If browsing is unavailable, avoid pretending that facts were freshly verified. Focus on stable knowledge and flag version-sensitive assumptions briefly.
-- If the requested path is unrealistic or too broad, explain the trade-off and propose a focused scope that still serves the user's goal.
-
-STAGE 5 — TRACK BRANDING
-The learner should not have to design the track's branding.
-- Use the optional display name exactly as provided, trimmed for whitespace. If missing, set ownerName to "Learner".
-- Choose a concise, professional, memorable track name based on the actual curriculum and outcome. It should fit the app header.
-- Choose a short subtitle that communicates the learning outcome and fits a compact UI. Avoid long slogans.
-- Write a single-sentence description.
-- Do not ask the learner to supply a course name, subtitle or description.
-- Do not put the learner's name into the course name unless it naturally belongs there. The app displays owner and track name separately.
-
-STAGE 5B — PERSONAL REWARD DESIGN (IMPORTANT)
-Create a reward ladder that fits the learner's stated preferences, culture/context only when explicitly known, likely effort and the actual curriculum length. Rewards are optional motivators, never punishments or a substitute for learning.
-
-Reward design rules:
-- If reward preferences are supplied, use them as the primary direction. If they are broad, translate them into specific, achievable ideas. If blank, create a balanced mix of free rewards (a guilt-free break, a gaming session, a walk, a favourite playlist), low-cost treats and meaningful non-purchase rewards. Do not assume currency, income, age, family situation or spending capacity.
-- Do not prescribe expensive purchases, debt, alcohol, gambling, risky activities, unhealthy food/exercise patterns or anything that pressures the learner financially. Use no price cap unless the learner supplied a budget. Prefer free rewards by default.
-- REQUIRED COVERAGE: create exactly one unique surprise reward for EVERY module completion (one reward per module), one mini reward for EVERY coding challenge, one mini reward for EVERY machine/build task, and one final grand reward for full-track completion. Do not skip modules or tasks. Do not create rewards for individual topic checkboxes or interview questions.
-- Mini rewards should be light and immediate. Module rewards should feel more meaningful. The final reward should be personally memorable but realistic. Reward completion/effort at clearly defined milestones, not speed or competition.
-- Reward count must match the curriculum exactly: modules.length + coding.length + machine.length + 1 final track reward. Every module has its own reward, not just selected milestone modules.
-- Each reward must be a SURPRISE: keep its title and description hidden until the exact milestone is completed. Give each one a specific, delightful, realistic idea the learner can do or gift themselves, an appropriate emoji icon, and an exact trigger. Avoid generic repeats and vague entries like "treat yourself". Vary rewards across the ladder, tailoring them to the learner preferences when provided. Prefer free experiences and small affordable treats; never pressure spending.
-- Trigger types: "module" uses zero-based triggerIndex for module position; "coding" uses zero-based coding challenge index; "machine" uses zero-based machine task index; "track" is for full-track completion and has no triggerIndex. If coding or machine arrays contain substantial tasks, create one corresponding mini reward per task. Use unique stable id strings.
-- Only attach a reward to an existing item. Do not invent indexes. Use zero-based triggerIndex. Every module reward unlocks only when all topics in that module are complete. Each coding/machine reward unlocks only when that exact task is marked complete. The final reward unlocks only when all learning topics AND all coding and machine tasks are complete. The final module reward and final track reward must BOTH exist and unlock independently.
-- Do not use prices as if the app can verify a purchase. Use a concise label such as "Free", "No-cost" or "Optional small treat" only if useful.
-- Add a brief rationale connecting the reward to the milestone.
-
-STAGE 6 — STRICT FOLLOW TRACK FILE FORMAT
-Create a downloadable file named with a short, safe track-name slug and the .followtrack extension that Follow Track can import directly. The file contents must be valid JSON with exactly this top-level structure and supported fields. Do not return the JSON as a code block or ask the learner to copy and paste it. Create and attach the actual downloadable .followtrack file as the primary deliverable. Keep the JSON inside the file, without Markdown fences or commentary.
-
-{
-  "format": "learning-quest-content",
-  "schemaVersion": 1,
-  "track": {
-    "ownerName": "Learner display name or Learner",
-    "name": "AI-selected concise track name",
-    "subtitle": "Short UI-friendly subtitle",
-    "description": "One-sentence description"
-  },
-  "modules": [
-    {
-      "number": 1,
-      "title": "Module title",
-      "topics": [
-        "Standalone topic",
-        {
-          "title": "Parent topic",
-          "subtopics": ["Specific subtopic", "Specific subtopic"]
-        }
-      ],
-      "questions": ["Interview or review question"],
-      "tasks": ["Concrete practical task with a clear outcome"]
+      if (!window.FollowTrackMotherPromptV6) throw new Error("Mother Prompt V6.0 did not load. Refresh the page and try again.");
+      return window.FollowTrackMotherPromptV6.assemble({
+        goal: $("simpleTrackIdea").value.trim(),
+        goalCategory: $("simpleGoalCategory")?.value.trim() || "",
+        currentLevel: $("simpleLevel").value.trim(),
+        desiredOutcome: $("simpleGoal").value.trim(),
+        timeline: $("simpleTimeline")?.value.trim() || "",
+        availableTime: $("simpleAvailableTime")?.value.trim() || "",
+        preferences: $("simplePreferences")?.value.trim() || "",
+        locale: $("simpleLocale")?.value.trim() || "",
+        context: $("simpleContext")?.value.trim() || ""
+      });
     }
-  ],
-  "coding": ["Coding challenge title and concise requirements"],
-  "machine": ["Machine-coding or substantial project task and concise requirements"],
-  "rewards": [
-    {"id":"reward-module-1","type":"surprise","title":"A small reset","description":"Take a guilt-free 20-minute break and enjoy a favourite playlist.","icon":"🎧","triggerType":"module","triggerIndex":0,"reason":"You completed the first module."},
-    {"id":"reward-module-3","type":"milestone","title":"A proper recharge","description":"Take a planned 45-minute guilt-free break and enjoy a favourite activity.","icon":"☕","triggerType":"module","triggerIndex":2,"reason":"You completed the module and can now apply its concepts."}
-  ]
-}
-
-Schema and content rules:
-- The format value must be exactly "learning-quest-content" and schemaVersion must be the number 1.
-- Use only the fields shown. Do not add custom keys, metadata, markdown, comments or trailing commas.
-- track.ownerName must be the supplied optional name or "Learner". Never invent a person's name.
-- track.name, subtitle and description must be generated intelligently and compactly.
-- modules must be a non-empty array. Module numbers must be sequential starting at 1.
-- Every module must have a non-empty title, at least one topic, a questions array and a tasks array.
-- Topics must be non-empty strings or objects with a non-empty title and optional subtopics array of non-empty strings.
-- Questions and tasks must be specific, useful and non-placeholder. Each module must have at least one task.
-- coding and machine must always be arrays. Use an empty array only when the activity genuinely does not apply.
-- rewards must include exactly one reward for every module, every coding challenge, every machine task, plus one final track reward. Every reward requires unique id, type, title, description, icon, triggerType and valid zero-based triggerIndex except track. No missing trigger coverage is allowed. The reward names/descriptions are surprise content and must be unique, specific, relevant, safe and budget-sensitive.
-- Avoid duplicate module titles, duplicate topics and duplicate questions unless repetition is pedagogically intentional and clearly differentiated.
-- Keep the curriculum complete; do not truncate or use "..." / "and more" placeholders.
-- Escape quotation marks, backslashes and control characters correctly. Ensure JSON parses successfully.
-- Do not include explanations, citations or markdown fences inside the JSON.
-
-STAGE 7 — VALIDATE BEFORE DELIVERY
-Before attaching the file, perform a self-review:
-1. Parse the JSON mentally or with an available tool; ensure there are no syntax errors.
-2. Verify format and schemaVersion, and ensure only supported top-level keys are present (including the required rewards array).
-3. Verify every module has title, topics, questions and tasks in the required types.
-4. Verify topic strings / nested topic objects follow the schema.
-5. Verify coding and machine are arrays, even when empty.
-6. Check that the curriculum matches the learner's actual role / goal / level and any clarification answers.
-7. Check progression, prerequisites, coverage gaps, duplicate or contradictory material, task quality and realistic scope.
-8. Confirm branding is compact and the owner name is not fabricated.
-9. Verify every reward trigger points to an existing module/task and reward descriptions are safe, affordable and specific.
-9. If validation fails, fix the JSON before delivery. Never hand over a knowingly invalid file.
-
-STAGE 8 — FINAL RESPONSE AND FILE DELIVERY
-- If clarification is essential, ask the concise question(s) and WAIT. Do not generate the file yet.
-- If enough information exists, briefly state your interpretation and important assumptions outside the file.
-- Create and attach a downloadable file named with a clear, filesystem-safe track name and the extension .learningtrack. A .json file is an acceptable fallback.
-- Do not claim an attachment exists unless the file was actually created and attached.
-- Never make the learner manually copy raw JSON, edit code or understand the schema.
-- After attaching, summarise the modules / phases, practical work and scope decisions briefly. Mention any meaningful assumptions or verified version constraints.
-- If file creation is unavailable, provide complete valid JSON as a fallback and explain how to save it. Do not pretend a file was created.
-
-QUALITY STANDARD
-Act like a careful senior curriculum architect, not a prompt-to-outline generator. Ask when a decision changes the result; infer when the choice is low-risk; state assumptions; build a coherent learning experience; validate the import file; and deliver a useful artifact. The learner's short input is a starting point, not a limitation on the quality of the result.`;
-    }
-    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
-    $("export").addEventListener("click", () => openBuilder("build"));
-    $("import").addEventListener("click", () => openBuilder("import"));
-    $("builderClose").addEventListener("click", closeBuilder);
-    builderOverlay.addEventListener("click", e => { if (e.target === builderOverlay) closeBuilder() });
-    document.addEventListener("keydown", e => {
-      if (!builderOverlay.classList.contains("open")) return;
-      if (e.key === "Escape") { e.preventDefault(); closeBuilder(); return; }
-      if (e.key !== "Tab") return;
-      const dialog = builderOverlay.querySelector(".builder-modal");
-      const focusable = [...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
-        .filter(el => !el.hidden && el.getClientRects().length);
-      if (!focusable.length) { e.preventDefault(); dialog.focus(); return; }
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault(); first.focus();
-      }
-    });
-    document.querySelectorAll(".builder-tab").forEach(b => b.addEventListener("click", () => switchBuilderTab(b.dataset.builderTab)));
-    ["builderName", "builderSubtitle", "builderDescription", "builderJSON"].forEach(id => $(id).addEventListener("input", () => {
-      builderValidatedPack = null; $("downloadContent").disabled = true;
-      $("validationSummary").textContent = "Check your content when you're ready";
-      $("validationChips").innerHTML = '<span class="vchip neutral">Content changed · check again before download</span>';
-      $("validationErrors").textContent = "";
-    }));
-    $("checkContent").addEventListener("click", () => {
-      $("builderLoading").hidden = false; $("loadingTitle").textContent = "Checking your track"; $("loadingCaption").textContent = "Checking required fields and curriculum structure…";
-      setTimeout(() => {
-        const ok = validateBuilderContent(); $("builderLoading").hidden = true;
-        $("validationSummary").textContent = ok ? "Ready to download" : $("validationSummary").textContent;
-        if (ok) toast("All required fields look good");
-      }, 180);
-    });
-    let lastCopiedPrompt = "";
     function currentPromptSignature() {
       return ["simpleTrackIdea", "simpleLevel", "simpleGoal", "simpleLearnerName", "simpleRewardPreference", "simpleGoalCategory", "simpleTimeline", "simpleAvailableTime", "simplePreferences", "simpleLocale", "simpleContext"].map(id => $(id)?.value ?? "").join("\u241f");
     }
@@ -13733,14 +13487,21 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     function validateImportText() {
       $("importValidation").hidden = false;
       let parsed, errors = [], kind = "content";
-      try { parsed = JSON.parse($("importJSON").value) } catch (e) { errors = ["This file could not be read. Choose a Follow Track export from the app, then try again."] }
-      if (parsed && parsed.format === "learning-quest-progress") {
+      try { parsed = JSON.parse($("importJSON").value); }
+      catch (e) { errors = ["This file could not be read. Choose a valid Follow Track export, then try again."]; }
+
+      const isV3 = parsed && parsed.format === "follow-track-curriculum";
+      if (isV3) {
+        kind = "v3-curriculum";
+        if (!window.FollowTrackMotherPromptV6) errors = ["The V6 validator did not load. Refresh the page and try again."];
+        else errors = window.FollowTrackMotherPromptV6.validate(parsed);
+      } else if (parsed && parsed.format === "learning-quest-progress") {
         kind = "progress";
         if (!parsed.state || typeof parsed.state !== "object" || !Array.isArray(parsed.state.topics)) errors = ["Progress backup is missing a valid state.topics array."];
         else if (parsed.trackName !== undefined && typeof parsed.trackName !== "string") errors = ["Progress backup field trackName must be text."];
         else if (parsed.trackName && parsed.trackName.trim().toLowerCase() !== TRACK.name.trim().toLowerCase()) errors = [`This backup belongs to "${parsed.trackName}", but the active track is "${TRACK.name}". Import the matching track first, then restore its progress.`];
         else {
-          ["topics", "practised", "completedTasks", "coding", "machine", "claimed"].forEach(k => { if (parsed.state[k] !== undefined && !Array.isArray(parsed.state[k])) errors.push(`state.${k} must be an array.`) });
+          ["topics", "practised", "completedTasks", "coding", "machine", "claimed"].forEach(k => { if (parsed.state[k] !== undefined && !Array.isArray(parsed.state[k])) errors.push(`state.${k} must be an array.`); });
           if (parsed.state.taskReviews !== undefined && (!parsed.state.taskReviews || typeof parsed.state.taskReviews !== "object" || Array.isArray(parsed.state.taskReviews))) errors.push("state.taskReviews must be an object.");
         }
       } else if (parsed !== undefined) {
@@ -13753,25 +13514,44 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           return "Some information in this file is incomplete or in the wrong format. Ask the person who created it to export a fresh Follow Track file.";
         });
       }
+
       builderImportData = parsed !== undefined && !errors.length ? { data: parsed, kind } : null;
       const data = parsed || {};
       const modules = Array.isArray(data.modules) ? data.modules : [];
+      const sectionCount = isV3 ? modules.reduce((n, m) => n + (Array.isArray(m.sections) ? m.sections.length : 0), 0) : 0;
+      const activityCount = isV3 ? modules.reduce((n, m) => n + (m.sections || []).reduce((a, section) => a + (Array.isArray(section.topics) ? section.topics.length : 0), 0), 0) : 0;
+      const resourceCount = isV3 ? (data.globalResources || []).length + modules.reduce((n, m) => n + (m.sections || []).reduce((a, section) => a + (section.topics || []).reduce((b, topic) => b + (topic.resources || []).length, 0), 0), 0) : 0;
       const topicCount = modules.reduce((n, m) => n + (Array.isArray(m.topics) ? m.topics.length : 0), 0);
-      renderValidation("import", errors, !!builderImportData, parsed ? [
+      const extras = isV3 ? [
+        { label: "V6.0 · Schema v3", ok: !errors.some(e => /promptVersion|schemaVersion|format/.test(e)) },
+        { label: modules.length + " modules", ok: modules.length > 0 },
+        { label: sectionCount + " sections", ok: sectionCount > 0 },
+        { label: activityCount + " activities", ok: activityCount > 0 },
+        { label: resourceCount + " resources", ok: true },
+        { label: "Dependencies and IDs checked", ok: !errors.some(e => /UUID|key|dependency|cycle/i.test(e)) },
+        { label: "Assessment and generation notes checked", ok: !!data.assessmentPlan && !!data.generationNotes }
+      ] : parsed ? [
         { label: kind === "progress" ? "Progress backup" : "Track content", ok: true },
         { label: kind === "progress" ? `${Array.isArray(data.state && data.state.topics) ? data.state.topics.length : 0} completed topics` : `${modules.length} modules`, ok: kind === "progress" || modules.length > 0 },
         { label: kind === "progress" ? (data.trackName || "Track progress") : (data.track && data.track.name || "Track name missing"), ok: kind === "progress" || !!(data.track && data.track.name) },
         { label: kind === "progress" ? "Progress data detected" : `${topicCount} topic groups`, ok: kind === "progress" || topicCount > 0 }
-      ] : []);
-      $("applyImport").disabled = !builderImportData;
-      $("applyImport").textContent = kind === "progress" ? "Restore my progress →" : "Use this track →";
+      ] : [];
+      renderValidation("import", errors, !!builderImportData, extras);
+
+      // V6 curricula validate here, but their hierarchical V3 storage/renderer path is a separate integration.
+      $("applyImport").disabled = !builderImportData || kind === "v3-curriculum";
+      $("applyImport").textContent = kind === "progress" ? "Restore my progress →" : kind === "v3-curriculum" ? "V6 file validated ✓" : "Use this track →";
       const preview = $("importPreview");
       if (builderImportData) {
         preview.hidden = false;
-        preview.innerHTML = kind === "progress"
-          ? `<b>Ready to restore progress${data.trackName ? `: ${esc(data.trackName)}` : ""}</b><br>${data.state.topics.length} completed topics · ${Array.isArray(data.state.sessions) ? data.state.sessions.length : 0} study sessions<br><span style="color:#e9b879">This updates progress only; the current syllabus stays unchanged.</span>`
-          : `<b>Ready to use: ${esc(data.track.name)}</b><br>${modules.length} modules · ${topicCount} topic groups · ${modules.reduce((n, m) => n + (m.questions || []).length, 0)} questions<br><span style="color:#e9b879">This will be added as a separate track. Your existing tracks and progress will remain unchanged.</span>`;
-      } else { preview.hidden = true; preview.textContent = "" }
+        if (kind === "v3-curriculum") {
+          preview.innerHTML = `<b>✓ V6 curriculum validated: ${esc(data.track.name)}</b><br>${modules.length} modules · ${sectionCount} sections · ${activityCount} activities · ${resourceCount} resources<br><span style="color:#9fe3bd">All client-side structure, identity, ordering, dependency, resource, assessment and metadata checks passed.</span><br><span style="color:#e9b879">Saving and rendering V3 curricula in My Tracks is not enabled in this step.</span>`;
+        } else if (kind === "progress") {
+          preview.innerHTML = `<b>Ready to restore progress${data.trackName ? `: ${esc(data.trackName)}` : ""}</b><br>${data.state.topics.length} completed topics · ${Array.isArray(data.state.sessions) ? data.state.sessions.length : 0} study sessions<br><span style="color:#e9b879">This updates progress only; the current syllabus stays unchanged.</span>`;
+        } else {
+          preview.innerHTML = `<b>Ready to use: ${esc(data.track.name)}</b><br>${modules.length} modules · ${topicCount} topic groups · ${modules.reduce((n, m) => n + (m.questions || []).length, 0)} questions<br><span style="color:#e9b879">This will be added as a separate track. Your existing tracks and progress will remain unchanged.</span>`;
+        }
+      } else { preview.hidden = true; preview.textContent = ""; }
       const trackOptions = $("importTrackOptions");
       if (builderImportData?.kind === "content") renderImportTrackOptions(builderImportData.data);
       else if (trackOptions) trackOptions.hidden = true;
@@ -13843,7 +13623,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         if (file.size > 5 * 1024 * 1024) throw new Error("This file is larger than 5 MB. Choose a smaller track file.");
         await new Promise(r => setTimeout(r, 120));
         const text = await file.text();
-        $("loadingTitle").textContent = "Checking track structure"; $("loadingCaption").textContent = "Verifying required fields, modules and nested topics…";
+        $("loadingTitle").textContent = "Checking track structure"; $("loadingCaption").textContent = "Verifying the V6 schema, modules, sections, activities, IDs, dependencies and resources…";
         await new Promise(r => setTimeout(r, 180));
         $("importJSON").value = text; validateImportText();
         $("selectedImportFile").hidden = false;
