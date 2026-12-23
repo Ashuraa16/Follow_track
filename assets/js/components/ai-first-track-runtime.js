@@ -149,19 +149,20 @@
 
   document.addEventListener("click", event => {
     const openButton = event.target.closest("[data-open-quest]");
-    if (openButton) {
+    if (openButton && openButton.dataset.ftV2Replay !== "1") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
       const trackId = openButton.dataset.openQuest;
-      const row = openButton.closest(".quest-library-item");
-      const title = row?.querySelector(".quest-library-item-copy b")?.textContent || "";
-      if (title) {
-        void client.from("learning_tracks").select("schema_version").eq("id",trackId).maybeSingle().then(({data}) => {
-          if (Number(data?.schema_version) === 2) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            void open(trackId);
-          }
-        });
-      }
+      void client.from("learning_tracks").select("schema_version").eq("id",trackId).maybeSingle().then(({data,error}) => {
+        if (error) throw error;
+        if (Number(data?.schema_version) === 2) return open(trackId);
+        openButton.dataset.ftV2Replay = "1";
+        openButton.click();
+        delete openButton.dataset.ftV2Replay;
+      }).catch(error => {
+        console.error("Could not determine the track format:",error);
+      });
+      return;
     }
     const viewButton = event.target.closest("[data-view]");
     if (viewButton && activeTrackId) {
