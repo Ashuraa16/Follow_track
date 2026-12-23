@@ -179,6 +179,7 @@
 
   async function resumePendingShareImport() {
     if (!["login", "signup"].includes(mode) || !pendingShareCode()) return;
+    const hadShareImport = Boolean(pendingShareCode());
     if (resumingShareImport) return;
     const recoveryMarker = `${window.location.search}${window.location.hash}`;
     if (mode === "login" && /(?:^|[&#?&])(?:type=recovery|error_description=recovery)/.test(recoveryMarker)) return;
@@ -230,7 +231,7 @@
         window.location.replace(target.toString());
         return;
       }
-      showError(pendingShareCode() ? "Shared track copy created. If track approval is required, it will appear after administrator review. Opening your workspace." : "Sign-in successful. Opening your workspace.", true);
+      showError(hadShareImport ? "Shared track copy created. If track approval is required, it will appear after administrator review. Opening your workspace." : "Sign-in successful. Opening your workspace.", true);
       window.location.replace(destination);
     } catch (importError) {
       console.error("Could not resume the shared-track import:", importError);
