@@ -56,14 +56,18 @@ function validateCurriculum(value: unknown): string[] {
   if (!Array.isArray(value.modules) || value.modules.length < 1 || value.modules.length > 40) errors.push("Curriculum must contain between 1 and 40 modules.");
   const ids = new Set<string>();
   const keys = new Set<string>();
+  const moduleKeys = new Set<string>();
+  const itemDependencies: Array<{ key: string; dependencies: string[] }> = [];
   const allowedTypes = new Set(["lesson","concept","reading","video","exercise","drill","coding_task","research_task","project","quiz","reflection","simulation","field_practice","review","checkpoint","other"]);
   for (const [mi, module] of (Array.isArray(value.modules) ? value.modules : []).entries()) {
     if (!isRecord(module)) { errors.push(`Module ${mi + 1} must be an object.`); continue; }
     if (!isUuid(module.id) || ids.has(String(module.id))) errors.push(`Module ${mi + 1} has an invalid or duplicate UUID.`);
     else ids.add(String(module.id));
     if (!String(module.key ?? "").trim() || keys.has(String(module.key))) errors.push(`Module ${mi + 1} has a missing or duplicate key.`);
-    else keys.add(String(module.key));
+    else { keys.add(String(module.key)); moduleKeys.add(String(module.key)); }
     if (module.position !== mi) errors.push(`Module ${mi + 1} has a non-contiguous position.`);
+    if (!Number.isInteger(module.estimatedMinutes) || Number(module.estimatedMinutes) < 0) errors.push(`Module ${mi + 1} has invalid estimated minutes.`);
+    if (module.prerequisiteModuleKeys !== undefined && !Array.isArray(module.prerequisiteModuleKeys)) errors.push(`Module ${mi + 1} prerequisiteModuleKeys must be an array.`);
     if (!Array.isArray(module.items) || module.items.length > 100) errors.push(`Module ${mi + 1} items must be an array (maximum 100).`);
     for (const [ii, item] of (Array.isArray(module.items) ? module.items : []).entries()) {
       if (!isRecord(item)) { errors.push(`Item ${mi + 1}.${ii + 1} must be an object.`); continue; }
@@ -71,6 +75,8 @@ function validateCurriculum(value: unknown): string[] {
       else ids.add(String(item.id));
       if (!String(item.key ?? "").trim() || keys.has(String(item.key))) errors.push(`Item ${mi + 1}.${ii + 1} has a missing or duplicate key.`);
       else keys.add(String(item.key));
+      if (Array.isArray(item.dependsOnKeys)) itemDependencies.push({ key: String(item.key ?? ""), dependencies: item.dependsOnKeys.map(String) });
+      else if (item.dependsOnKeys !== undefined) errors.push(`Item ${mi + 1}.${ii + 1} dependsOnKeys must be an array.`);
       if (item.position !== ii) errors.push(`Item ${mi + 1}.${ii + 1} has a non-contiguous position.`);
       if (!allowedTypes.has(String(item.type))) errors.push(`Item ${mi + 1}.${ii + 1} has an unsupported type.`);
       if (!String(item.title ?? "").trim()) errors.push(`Item ${mi + 1}.${ii + 1} needs a title.`);
@@ -82,6 +88,34 @@ function validateCurriculum(value: unknown): string[] {
         if (!isRecord(resource) || typeof resource.url !== "string" || !/^https:\/\//i.test(resource.url)) errors.push(`Item ${mi + 1}.${ii + 1} contains a resource without an HTTPS URL.`);
       }
     }
+  }
+  for (const [mi, module] of (Array.isArray(value.modules) ? value.modules : []).entries()) {
+    if (!isRecord(module) || !Array.isArray(module.prerequisiteModuleKeys)) continue;
+    for (const dependency of module.prerequisiteModuleKeys) {
+      if (!moduleKeys.has(String(dependency)) || String(dependency) === String(module.key)) errors.push(`Module ${mi + 1} has an unresolved or self-referencing prerequisite.`);
+    }
+  }
+  const dependencyMap = new Map(itemDependencies.map(entry => [entry.key, entry.dependencies]));
+  for (const entry of itemDependencies) {
+    for (const dependency of entry.dependencies) {
+      if (!keys.has(dependency) || dependency === entry.key) errors.push(`Item "${entry.key}" has an unresolved or self-referencing dependency.`);
+    }
+  }
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (key: string): boolean => {
+    if (visiting.has(key)) return false;
+    if (visited.has(key)) return true;
+    visiting.add(key);
+    for (const dependency of dependencyMap.get(key) ?? []) {
+      if (dependencyMap.has(dependency) && !visit(dependency)) return false;
+    }
+    visiting.delete(key);
+    visited.add(key);
+    return true;
+  };
+  for (const key of dependencyMap.keys()) {
+    if (!visit(key)) { errors.push("Curriculum item dependencies contain a cycle."); break; }
   }
   return errors.slice(0, 30);
 }
