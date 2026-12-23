@@ -1492,7 +1492,7 @@ const HLV=m=>m<=0?0:m<2?1:m<4?2:m<7?3:4,fmtM=m=>m>=60?N(Math.floor(m/60))+'h'+(m
 let HM='w',HMI=-1,HSEL=null;
 const hCell=d=>{const pre=d<START,fut=d>TODAY,a=pre||fut?null:(ACT[dkey(d)]||null),m=a?a.score:0,yr=d.getFullYear()!==TODAY.getFullYear();
   const date=d.toLocaleDateString('en',{weekday:'short',month:'short',day:'numeric',...(yr?{year:'numeric'}:{})});
-  const counts=a?[a.topics&&`${N(a.topics)} Learning Topics`,a.interviewQuestions&&`${N(a.interviewQuestions)} Interview Questions`,a.tasks&&`${N(a.tasks)} Practical Tasks`,a.minutes&&`${fmtM(a.minutes)} studied`].filter(Boolean):[];
+  const counts=a?[a.topics&&`${N(a.topics)} ${Number(D?.schemaVersion)===2?'Learning Activities':'Learning Topics'}`,a.interviewQuestions&&`${N(a.interviewQuestions)} Interview Questions`,a.tasks&&`${N(a.tasks)} Practical Tasks`,a.minutes&&`${fmtM(a.minutes)} studied`].filter(Boolean):[];
   const modules=a&&a.modules.length?`Modules: ${a.modules.slice(0,3).join(', ')}${a.modules.length>3?` +${a.modules.length-3} more`:''}`:a?'No module-specific details recorded':'';
   const t=fut?`${date} · Upcoming`:pre?`${date} · Before this journey`:a?`${date}\n${counts.join(' · ')||'Activity recorded'}\n${modules}`:`${date} · No activity`;
   return{d,k:dkey(d),pre,fut,m,l:HLV(m),t}};
@@ -1828,7 +1828,7 @@ function mountImport(){
   if(document.getElementById('imp'))return;
   const nm=document.querySelector('.nm').firstChild.textContent.trim(),role=document.querySelector('.role').textContent.trim();
   const sum=STATS.slice(0,4).map(x=>`<div><b>${esc(x[1].split(' / ')[1])}</b><span>${esc(x[2])}</span></div>`).join('');
-  const pts=['Starts at 0%, so the progress is yours','Same modules, Learning Topics, Interview Questions and Practical Tasks','Tracked on your own dashboard'].map(t=>`<li>${I('check')}${t}</li>`).join('');
+  const pts=['Starts at 0%, so the progress is yours','Number(D?.schemaVersion)===2?'Same modules and their AI-generated learning activities':'Same modules, Learning Topics, Interview Questions and Practical Tasks'','Tracked on your own dashboard'].map(t=>`<li>${I('check')}${t}</li>`).join('');
   const sheet=`<div class="imh">${I('imp')}</div><h2 id="imp-t">Import this track</h2><p class="imp-sub">${esc(role)} by ${esc(nm)}</p><div class="isum">${sum}</div><ul class="ipts">${pts}</ul><button class="cta big" data-imp-go="signup">Create account &amp; import</button><button class="lnk" data-imp-go="login">I already have an account</button>`;
   document.body.insertAdjacentHTML('beforeend',`<div class="ov2" id="imp" aria-hidden="true"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="imp-t"><i class="grab"></i><button class="sx" data-imp-close aria-label="Close">${I('x')}</button><div id="imp-body">${sheet}</div></div></div><div class="dock" id="dock"><p><b>Start ${esc(nm.split(' ')[0])}’s track</b><span>Import it and begin at 0%.</span></p><button class="cta" data-import>Import this track</button><button class="dock-x" aria-label="Dismiss">${I('x')}</button></div>`);
   document.getElementById('imp').dataset.sheet=sheet;
