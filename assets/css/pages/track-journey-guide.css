@@ -69,3 +69,12 @@
   font-size:13px;line-height:1.5;text-align:center
 }
 #builderOverlay .track-flow-steps[hidden] {display:none!important}
+
+
+/* Choice-first learning brief */
+.learning-guide-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+.learning-guide-choice{min-height:42px;padding:10px 12px;border:1px solid rgba(148,163,184,.24);border-radius:11px;background:rgba(255,255,255,.035);color:inherit;text-align:left;font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:border-color .16s ease,background .16s ease,transform .16s ease}
+.learning-guide-choice:hover:not(:disabled){border-color:rgba(167,139,250,.7);background:rgba(139,92,246,.12);transform:translateY(-1px)}
+.learning-guide-choice:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.learning-guide-choice:disabled{opacity:.55;cursor:default}
+@media(max-width:560px){.learning-guide-choices{grid-template-columns:1fr}}

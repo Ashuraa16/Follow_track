@@ -23,3 +23,22 @@
 .ft-v2-resources a{color:var(--cyan);font-size:12px;text-decoration:none;border-bottom:1px solid rgba(116,220,229,.3)}
 .ft-v2-resources a:hover{border-color:currentColor}
 @media(max-width:640px){.ft-v2-module{padding:13px}.ft-v2-module>header h3{font-size:17px}.ft-v2-item{display:block;padding:12px}.ft-v2-item-actions{flex-direction:row;align-items:center;justify-content:space-between;margin-top:12px}.ft-v2-complete{min-height:40px}}
+
+
+/* Hierarchical curriculum v3 */
+.ft-v2-section{margin:18px 0 0 18px;padding:18px;border:1px solid rgba(148,163,184,.16);border-radius:16px;background:rgba(15,23,42,.34)}
+.ft-v2-section>header{margin-bottom:14px}
+.ft-v2-section>header>span{display:inline-block;color:#a99bff;font-size:10px;font-weight:800;letter-spacing:.14em;margin-bottom:7px}
+.ft-v2-section>header h4{font-size:15px;font-weight:750;color:var(--text,#edf2fa);margin:0}
+.ft-v2-section>header p{font-size:12px;line-height:1.6;color:var(--muted,#8d9bb0);margin:6px 0}
+.ft-v2-section>header small{display:block;margin-top:7px;color:var(--muted,#8d9bb0);font-size:11px}
+.ft-v2-sync-note{padding:10px 13px;margin:0 0 14px;border:1px solid rgba(129,140,248,.22);border-radius:10px;color:#c7c9ff;background:rgba(99,102,241,.08);font-size:12px}
+.ft-v2-track-resources{display:flex;flex-wrap:wrap;gap:14px;margin:12px 0 18px;padding:12px 14px;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:rgba(15,23,42,.28)}
+.ft-v2-track-resources[hidden]{display:none}
+.ft-v2-track-resources>div{min-width:min(100%,260px);flex:1}
+.ft-v2-track-resources strong{display:block;margin-bottom:6px;color:var(--text,#edf2fa);font-size:11px;letter-spacing:.04em}
+.ft-v2-track-resources ul{display:flex;flex-wrap:wrap;gap:7px 14px;margin:0;padding:0;list-style:none}
+.ft-v2-track-resources li,.ft-v2-track-resources a,.ft-v2-track-resources span{font-size:11px;color:var(--muted,#9aa9bd);line-height:1.5}
+.ft-v2-track-resources a{color:#b8a7ff;text-decoration:none}
+.ft-v2-track-resources a:hover{text-decoration:underline}
+@media(max-width:640px){.ft-v2-section{margin-left:0;padding:13px}}

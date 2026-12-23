@@ -8,8 +8,9 @@
   <link rel="icon" type="image/png" href="../../assets/images/app-icon.png">
   <link rel="apple-touch-icon" href="../../assets/images/app-icon.png">
   <link rel="stylesheet" href="../../assets/css/pages/share-controls.css">
-  <link rel="stylesheet" href="../../assets/css/pages/track-journey-guide.css?v=20261221-1">
-  <link rel="stylesheet" href="../../assets/css/pages/ai-first-track-runtime.css?v=20261223-1">
+  <link rel="stylesheet" href="../../assets/css/pages/track-journey-guide.css?v=20261223-3">
+  <link rel="stylesheet" href="../../assets/css/pages/ai-first-track-runtime.css?v=20261223-3">
+  <link rel="stylesheet" href="../../assets/css/pages/ai-curriculum-editor.css?v=20261223-3">
   <title>Follow Track — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
@@ -10132,164 +10133,41 @@ input,select,textarea{min-width:0}
     }
 
     async function createCustomDraftFromBrief(brief = {}) {
-      if (!authUser || (!supabaseClient && !offlineMode)) {
+      if (!authUser || !supabaseClient) {
         showAuthOverlay();
-        throw new Error("Sign in to create and save a custom track.");
+        throw new Error("Sign in with an active account to generate and save an AI curriculum.");
       }
-      const goal = String(brief.goal || "My learning goal").trim();
+      if (localOnlyMode || !navigator.onLine) {
+        throw new Error("AI curriculum generation requires an online, approved account. Your existing offline learning progress remains available; Follow Track will not substitute a generic placeholder course.");
+      }
+      const goal = String(brief.goal || "").trim();
       const level = String(brief.level || "Starting level not specified").trim();
       const outcome = String(brief.mainGoal || goal).trim();
-
-      // Approved online sessions use the server-side AI architect and the v2
-      // generic curriculum store. Local-only sessions retain the legacy local
-      // workspace path until they can safely authenticate and sync.
-      if (!localOnlyMode) {
-        if (!supabaseClient || !authUser) throw new Error("Sign in with an approved account to generate an AI learning track.");
-        setSyncStatus("saving", "Preparing your AI learning journey");
-        const { data: generated, error: generationError } = await supabaseClient.functions.invoke(
-          "generate-learning-track",
-          { body: { brief: {
-            goal,
-            currentLevel: level,
-            desiredOutcome: outcome,
-            timeline: brief.timeline || "Flexible",
-            availableTime: brief.availableTime || "Not specified",
-            preferences: brief.preferences || "Practical, accessible and low-cost learning",
-            locale: "en"
-          } } }
-        );
-        if (generationError) {
-          const detail = generated?.error || generationError.message || "AI generation failed.";
-          throw new Error(detail);
-        }
-        if (!generated?.curriculum || generated.meta?.validated !== true) {
-          throw new Error(generated?.error || "The AI returned an incomplete curriculum. Try again.");
-        }
-        const { data: trackId, error: saveError } = await supabaseClient.rpc(
-          "create_ai_track_v2",
-          { p_curriculum: generated.curriculum }
-        );
-        if (saveError) throw saveError;
-        closeBuilder();
-        await refreshAvailableTracks();
-        if (isSpecialUser) {
-          toast("Your AI learning journey is ready in My Tracks.", 8000);
-        } else {
-          toast("Your AI learning journey has been submitted for Super Admin approval. It will appear after access is granted.", 10000);
-        }
-        openTrackHome();
-        return trackId;
+      if (!goal) throw new Error("Tell us the exact subject, skill, exam or project first.");
+      if (!outcome) throw new Error("Tell us what you want to achieve first.");
+      setSyncStatus("saving", "Designing your AI learning journey");
+      const { data: generated, error: generationError } = await supabaseClient.functions.invoke(
+        "generate-learning-track",
+        { body: { brief: {
+          goal, goalCategory: brief.goalCategory || "", currentLevel: level,
+          desiredOutcome: outcome, timeline: brief.timeline || "Flexible",
+          availableTime: brief.availableTime || "Not specified",
+          preferences: brief.preferences || "Practical, accessible and low-cost learning",
+          locale: "en"
+        } } }
+      );
+      if (generationError) throw new Error(generated?.error || generationError.message || "AI generation failed.");
+      if (!generated?.curriculum || generated.meta?.validated !== true || generated.curriculum.schemaVersion !== 3) {
+        throw new Error(generated?.error || "The AI returned an incomplete curriculum. Try again.");
       }
-
-      const subject = titleFromLearningGoal(goal);
-      const ownerName = authUser.user_metadata?.display_name || authUser.user_metadata?.username || "Learner";
-
-      const starterModules = [
-        {
-          number: 1,
-          title: "Foundations and setup",
-          topics: [
-            { title: "Understand the foundations of " + subject, subtopics: [] },
-            { title: "Set up the tools and learning environment", subtopics: [] },
-            { title: "Learn the essential terminology", subtopics: [] }
-          ],
-          questions: ["What are the core ideas behind this subject?", "Which tools or concepts are essential to get started?"],
-          tasks: ["Create a simple setup checklist and explain the first concepts in your own words."]
-        },
-        {
-          number: 2,
-          title: "Core skills",
-          topics: [
-            { title: "Learn the core skills used in " + subject, subtopics: [] },
-            { title: "Understand common workflows and patterns", subtopics: [] },
-            { title: "Connect the concepts into a complete process", subtopics: [] }
-          ],
-          questions: ["How do the key concepts work together?", "Which common mistakes should a learner avoid?"],
-          tasks: ["Complete a guided exercise that uses the main skills together."]
-        },
-        {
-          number: 3,
-          title: "Applied practice",
-          topics: [
-            { title: "Work through realistic practice scenarios", subtopics: [] },
-            { title: "Solve problems independently", subtopics: [] },
-            { title: "Review, debug and improve your work", subtopics: [] }
-          ],
-          questions: ["How would you approach a practical problem in this field?", "How can you verify that your solution works?"],
-          tasks: ["Complete a small practical challenge and write a short review of what you learned."]
-        },
-        {
-          number: 4,
-          title: "Build and demonstrate",
-          topics: [
-            { title: "Plan a project that demonstrates " + subject, subtopics: [] },
-            { title: "Build the project in clear milestones", subtopics: [] },
-            { title: "Test, refine and present the result", subtopics: [] }
-          ],
-          questions: ["What would make this project a convincing demonstration of your skills?", "What evidence will show that the target outcome has been reached?"],
-          tasks: ["Create a project plan with milestones, deliverables and a final demonstration."]
-        },
-        {
-          number: 5,
-          title: "Review and next steps",
-          topics: [
-            { title: "Review the skills and concepts learned", subtopics: [] },
-            { title: "Identify remaining knowledge gaps", subtopics: [] },
-            { title: "Prepare for the target outcome: " + outcome, subtopics: [] }
-          ],
-          questions: ["Which skills can you now demonstrate independently?", "What should you practise next?"],
-          tasks: ["Create a final self-assessment and a next-step learning plan."]
-        }
-      ];
-      const modules = starterModules;
-      const pack = {
-        format: "learning-quest-content",
-        schemaVersion: 1,
-        track: {
-          ownerName,
-          name: subject + " — Custom Starter",
-          subtitle: "Editable starter structure · 5 modules",
-          description: "Created from your Follow Track brief. Starting point: " + level +
-            ". Target outcome: " + outcome +
-            ". This editable starter structure is created instantly without a model download or external AI service. Expand its topics and practice tasks as you learn."
-        },
-        modules,
-        coding: [],
-        machine: [],
-        rewards: defaultRewardsForTrack(modules, [], [])
-      };
-
-      if (offlineMode) {
-        if (activeTrackId) throw new Error("Offline mode supports one learning track. Sign in to create additional tracks.");
-        restoreTrackContent(pack);
-        setOfflineTrackIdentity("offline-local-track");
-        state = normalizeProgressState(null, DATA);
-        saveLocalOnlySnapshot(pack);
-        closeBuilder();
-        render(); renderSession(); syncTrackActions();
-        if (!$("trackHomePage").hidden) closeTrackHome();
-        toast("Your track is ready. Progress is saved on this device.");
-        return activeTrackId;
-      }
-      if (offlineMode) {
-        if (activeTrackId) throw new Error("Offline mode supports one learning track. Sign in to create additional tracks.");
-        restoreTrackContent(pack);
-        setOfflineTrackIdentity("offline-local-track");
-        state = normalizeProgressState(null, DATA);
-        saveLocalOnlySnapshot(pack);
-        closeBuilder();
-        render(); renderSession(); syncTrackActions();
-        if (!$("trackHomePage").hidden) closeTrackHome();
-        toast("Your track is ready. Progress is saved on this device.");
-        return activeTrackId;
-      }
-      const { data: trackId, error } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: pack });
-      if (error) throw error;
+      const { data: trackId, error: saveError } = await supabaseClient.rpc(
+        "create_ai_track_v3", { p_curriculum: generated.curriculum }
+      );
+      if (saveError) throw saveError;
       closeBuilder();
       await refreshAvailableTracks();
-      toast(isSpecialUser
-        ? "Your track has been approved automatically and is ready in My Tracks."
-        : "Your track has been submitted successfully and is now waiting for Super Admin approval. You will see it in My Tracks once access is assigned.", 9000);
+      if (isSpecialUser) toast("Your AI learning journey is ready in My Tracks.", 8000);
+      else toast("Your AI learning journey has been submitted for Super Admin approval. It will appear after access is granted.", 10000);
       openTrackHome();
       return trackId;
     }
@@ -14504,10 +14382,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
 
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
-  <script src="../../assets/js/components/learning-track-conversation.js"></script>
+  <script src="../../assets/js/components/learning-track-conversation.js?v=20261223-3"></script>
   <script src="../../assets/js/components/track-journey-guide.js?v=20261221-1"></script>
   <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
-  <script src="../../assets/js/components/ai-first-track-runtime.js?v=20261223-1"></script>
+  <script src="../../assets/js/components/ai-first-track-runtime.js?v=20261223-3"></script>
+  <script src="../../assets/js/components/ai-curriculum-editor.js?v=20261223-3"></script>
 
 </body>
 

@@ -1089,6 +1089,7 @@ html{scrollbar-gutter:stable}
 
 /* hidden-by-privacy helpers */
 [hidden]{display:none!important}
+.share-section-label{margin:14px 0 7px;padding:8px 11px;border-left:2px solid rgba(168,85,247,.72);border-radius:0 8px 8px 0;background:rgba(168,85,247,.07);color:var(--muted,#aab4c5);font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}.share-section-label:first-child{margin-top:0}
 </style>
 <style>.type-chip{display:inline-flex;align-items:center;margin-left:9px;padding:2px 8px;border:1px solid rgba(192,132,252,.25);border-radius:999px;background:rgba(124,58,237,.12);color:#cfc1f7;font-size:11px;font-weight:650;letter-spacing:.02em;vertical-align:middle}.td{white-space:nowrap}</style></head>
 <body>
@@ -1287,7 +1288,7 @@ window.SHARE_CONFIG = {
           mastery[ms in mastery ? ms : 'learning']++;
         }
         const stamp = x.completedAt || x.reviewedAt;
-        return [x.title, complete ? (stamp ? fmtDate(stamp, tz) : 'Review') : null, reviewed, Number(x.progressPercent) || (complete ? 100 : 0), String(x.itemType || 'activity').replace(/[_-]+/g, ' ').replace(/\\b\\w/g, c => c.toUpperCase())];
+        return [x.title, complete ? (stamp ? fmtDate(stamp, tz) : 'Review') : null, reviewed, Number(x.progressPercent) || (complete ? 100 : 0), String(x.itemType || 'activity').replace(/[_-]+/g, ' ').replace(/\\b\\w/g, c => c.toUpperCase()), x.sectionTitle || ''];
       });
       const K = (m.practicalTasks || []).map((x) => {
         const reviewed = window.FollowTrackModuleStatus.isReviewed(x);
@@ -1462,7 +1463,7 @@ function body(m){
   const data=tab==='topics'?T:tab==='questions'?Q:K,dn=data.filter(x=>x[1]).length,reviewed=data.filter(x=>x[2]).length;
   const chips=[['all','All',data.length],['done','Done',dn],['todo','To do',data.length-dn],['review','Review',reviewed]].map(c=>`<button class="chip ${flt===c[0]?'on':''}" data-f="${c[0]}">${c[1]}<i>${c[2]}</i></button>`).join('');
   const shown=flt==='done'?data.filter(x=>x[1]):flt==='todo'?data.filter(x=>!x[1]):flt==='review'?data.filter(x=>x[2]):data;
-  const rows=shown.length?shown.map((x,j)=>`<div class="ti ${x[1]?'is-done':''} ${!x[1]&&j===shown.findIndex(y=>!y[1])&&!done?'nx':''}" style="--j:${j}"><span class="ck ${x[1]?'y':'n'}" aria-label="${x[1]?'Completed':'Not started'}">${x[1]?I('check'):''}</span><div class="tx"><span class="nmx">${esc(x[0])}</span>${x[1]?`<span class="td">${esc(x[1])}</span>`:Number(D?.schemaVersion)===2&&Number(x[3])>0?`<span class="td">${Number(x[3])}% in progress</span>`:''}${x[2]?`<span class="review-mark">${reviewIcon()}Review</span>`:''}</div></div>`).join(''):`<div class="empty">${flt==='done'?'Nothing completed here yet':flt==='todo'?'All caught up — nothing left to do':flt==='review'?'Nothing needs review here yet':'Nothing here yet'}</div>`;
+  const rows=shown.length?shown.map((x,j)=>`${x[5]&&(j===0||shown[j-1][5]!==x[5])?`<div class="share-section-label">${esc(x[5])}</div>`:''}<div class="ti ${x[1]?'is-done':''} ${!x[1]&&j===shown.findIndex(y=>!y[1])&&!done?'nx':''}" style="--j:${j}"><span class="ck ${x[1]?'y':'n'}" aria-label="${x[1]?'Completed':'Not started'}">${x[1]?I('check'):''}</span><div class="tx"><span class="nmx">${esc(x[0])}</span>${x[1]?`<span class="td">${esc(x[1])}</span>`:Number(D?.schemaVersion)===2&&Number(x[3])>0?`<span class="td">${Number(x[3])}% in progress</span>`:''}${x[2]?`<span class="review-mark">${reviewIcon()}Review</span>`:''}</div></div>`).join(''):`<div class="empty">${flt==='done'?'Nothing completed here yet':flt==='todo'?'All caught up — nothing left to do':flt==='review'?'Nothing needs review here yet':'Nothing here yet'}</div>`;
   const next=(T.find(x=>!x[1])||[])[0];
   const st=m.study,tt=m.days,FOC=!!FLAGS.showCurrentFocus;
   const facts=[done?['check','Status','All required items completed']:FOC?['play','Next up',next||'—']:['layers','Remaining',m.remaining+' required items left'],['clock','Study time',st],['cal',done?'Time taken':'Days so far',tt]]

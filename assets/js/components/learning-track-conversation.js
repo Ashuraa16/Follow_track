@@ -23,8 +23,9 @@
 
   const MAX_TURNS = 12;
   const SESSION_LIMIT_MS = 10 * 60 * 1000;
-  const REQUIRED_FIELDS = ["goal", "level", "mainGoal"];
+  const REQUIRED_FIELDS = ["goalCategory", "goal", "level", "mainGoal"];
   const profile = {
+    goalCategory: "",
     goal: "",
     level: "",
     mainGoal: "",
@@ -119,16 +120,26 @@
   }
 
   function nextField() {
+    if (!hasField("goalCategory")) return "goalCategory";
     if (!hasField("goal")) return "goal";
     if (!hasField("level")) return "level";
     if (!hasField("mainGoal")) return "outcome";
     return "";
   }
 
+  function choicesFor(field) {
+    const options = {
+      goalCategory: [["Exam / certification","Prepare for an exam or certification"],["Technical skill","Learn a technical skill"],["Professional skill","Develop a professional skill"],["Project / portfolio","Build a project or portfolio"],["Language / creative","Learn a language or creative skill"],["Personal interest","Personal interest or practical skill"]],
+      level: [["Complete beginner","Complete beginner"],["Know the basics","I know the basics"],["Some hands-on experience","I have some hands-on experience"],["Intermediate","Intermediate"],["Advanced","Advanced"],["Revision / refresher","I want a revision or refresher path"]],
+      outcome: [["Build something practical","Build a real project or practical outcome"],["Pass an exam","Prepare for and pass an exam or certification"],["Become job-ready","Become job-ready for a target role"],["Improve at work","Improve performance in my current work"],["Personal growth","Learn for personal interest or personal growth"]]
+    };
+    return options[field] || [];
+  }
+
   function questionFor(field) {
-    if (field === "goal") {
-      return "What do you want to learn or become? Name the subject, skill or role. You can describe it in one sentence or give me the full picture.";
-    }
+    if (field === "goalCategory") return "What kind of learning journey are you planning? Choose the closest fit, or type your own answer.";
+    if (field === "goal") return "Which exact subject, skill, exam, role or project should the track cover? Be as specific as you can.";
+    
     if (field === "level") {
       return "Where are you starting from? Tell me what you already know, what you have tried, and whether you are a beginner or have some experience.";
     }
@@ -140,6 +151,7 @@
 
   function acknowledgeAndAsk(value, field) {
     const shortGoal = cleanText(profile.goal, 100);
+    if (field === "goal") return "Good. Now name the exact subject, skill, exam or project. " + questionFor("goal");
     if (field === "level") {
       return `Got it — we're shaping a track around ${shortGoal || "your learning goal"}. ${questionFor("level")}`;
     }
@@ -182,7 +194,7 @@
     const seconds = Math.floor((left % 60000) / 1000);
     const label = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
     const captured = REQUIRED_FIELDS.filter(hasField).length;
-    if (progressBar) progressBar.style.width = Math.round(captured / 3 * 100) + "%";
+    if (progressBar) progressBar.style.width = Math.round(captured / REQUIRED_FIELDS.length * 100) + "%";
     if (progressLabel) {
       progressLabel.textContent = complete
         ? "Your brief is ready"
@@ -240,6 +252,20 @@
         message.role === "user" ? "learning-guide-answer" : "learning-guide-help",
         message.content));
       if (message.role === "assistant") addSpeechControl(bubble, message.content);
+      if (message.role === "assistant" && Array.isArray(message.choices) && message.choices.length) {
+        const choices = make("div", "learning-guide-choices");
+        message.choices.forEach(([label, value]) => {
+          const option = make("button", "learning-guide-choice", label);
+          option.type = "button";
+          option.addEventListener("click", () => {
+            if (busy || complete || !active) return;
+            choices.querySelectorAll("button").forEach(button => { button.disabled = true; });
+            void processAnswer(value);
+          });
+          choices.appendChild(option);
+        });
+        bubble.appendChild(choices);
+      }
       row.appendChild(bubble);
       thread.appendChild(row);
     });
@@ -256,8 +282,8 @@
     updateProgress();
   }
 
-  function appendMessage(role, content) {
-    messages.push({ role, content: cleanText(content, 1800) });
+  function appendMessage(role, content, choices = []) {
+    messages.push({ role, content: cleanText(content, 1800), choices: role === "assistant" ? choices : [] });
     renderThread();
   }
 
@@ -267,22 +293,26 @@
       void finishBrief("Your learning goal, starting point and target outcome are clear.");
       return;
     }
-    appendMessage("assistant", acknowledgeAndAsk("", currentField));
+    appendMessage("assistant", acknowledgeAndAsk("", currentField), choicesFor(currentField));
   }
 
   function captureProfile(value) {
     const text = cleanText(value);
-    if (!hasField("goal")) profile.goal = text;
+    if (currentField === "goalCategory" && !hasField("goalCategory")) {
+      const knownCategories = choicesFor("goalCategory").map(option => option[1]);
+      if (knownCategories.includes(text)) profile.goalCategory = text;
+      else { profile.goalCategory = "Custom learning goal"; profile.goal = text; }
+    } else if (currentField === "goal" && !hasField("goal")) profile.goal = text;
     else if (currentField === "level" && !hasField("level")) profile.level = /\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i.test(text) ? "Has prior exposure and wants a revision/refresher path" : text;
     else if (currentField === "outcome" && !hasField("mainGoal")) profile.mainGoal = text;
 
     // Capture additional details when the learner puts them in one message.
-      if (!hasField("level") && LEVEL_CUES.test(text)) {
+      if (!hasField("level") && currentField !== "goalCategory" && LEVEL_CUES.test(text)) {
         profile.level = /\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i.test(text)
           ? "Has prior exposure and wants a revision/refresher path"
           : text;
       }
-    if (!hasField("mainGoal")) {
+    if (!hasField("mainGoal") && currentField !== "goalCategory") {
       const outcome = inferOutcome(text);
       if (outcome) profile.mainGoal = outcome;
     }
@@ -326,7 +356,7 @@
       return;
     }
     busy = false;
-    appendMessage("assistant", reply);
+    appendMessage("assistant", reply, choicesFor(currentField));
     currentField = nextField();
   }
 
@@ -510,8 +540,10 @@
       sendButton.disabled = false;
       sendButton.textContent = "Send answer ↑";
     }
+    currentField = "goalCategory";
     appendMessage("assistant",
-      "Hi! I’m your Follow Track learning assistant. Tell me what you’re aiming for — a new skill, a job role, an interview or an exam. I’ll understand your goal, check the available track library, and show you the closest matches before suggesting a custom track.");
+      "Hi! I’m your Follow Track learning assistant. I’ll collect only the details needed, then design the complete curriculum for you. Choose the closest goal type below, or type your own answer.",
+      choicesFor("goalCategory"));
     answerInput.placeholder = "Tell me what you want to learn, build or prepare for…";
     answerInput.focus();
     timerHandle = window.setInterval(() => {

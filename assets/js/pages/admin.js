@@ -890,10 +890,14 @@
       area.querySelector("textarea").classList.add("admin-json-editor");
       const contentActions = document.createElement("div");
       contentActions.className = "admin-form-actions";
+      const loadAi = createAdminButton("Load AI curriculum JSON", "admin-button secondary");
+      loadAi.dataset.loadAiCurriculum = track.id;
+      loadAi.hidden = Number(track.schema_version) !== 3;
       const load = createAdminButton("Load content JSON", "admin-button secondary");
       load.dataset.loadTrackContent = track.id;
-      const saveContent = createAdminButton("Save full content", "admin-button primary", "submit");
-      contentActions.append(load, saveContent);
+      load.hidden = Number(track.schema_version) === 3;
+      const saveContent = createAdminButton(Number(track.schema_version) === 3 ? "Save AI curriculum" : "Save full content", "admin-button primary", "submit");
+      contentActions.append(loadAi, load, saveContent);
       contentForm.append(area, contentActions);
       contentGroup.append(contentForm);
 
@@ -1621,7 +1625,19 @@
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
     } else if (content) {
       let pack; try { pack = JSON.parse(String(new FormData(content).get("content_json") || "")); } catch { showMessage("Content JSON is invalid.", "error"); return; }
-      if (pack?.format !== "learning-quest-content" || !Array.isArray(pack.modules)) { showMessage('Expected a learning-quest-content JSON object with a "modules" array.', "error"); return; }
+      if (pack?.format === "follow-track-curriculum" && Number(pack.schemaVersion) === 3) {
+        if (!window.confirm("Save this AI curriculum? Topics removed from the JSON will also lose their saved progress. Unchanged semantic keys keep their existing progress.")) return;
+        const saveButton = content.querySelector('[type="submit"]');
+        setButtonBusy(saveButton, true, "Saving curriculum…");
+        try {
+          await rpc("save_ai_track_v3", { p_track_id: content.dataset.trackContentForm, p_curriculum: pack });
+          showMessage("AI curriculum saved. Progress for unchanged topic keys was preserved.", "success");
+          await Promise.all([loadTracks(), loadOverview()]);
+        } catch (error) { showRpcError("Could not save AI curriculum", error); }
+        finally { setButtonBusy(saveButton, false); }
+        return;
+      }
+      if (pack?.format !== "learning-quest-content" || !Array.isArray(pack.modules)) { showMessage('Expected a v3 follow-track-curriculum JSON object or a legacy learning-quest-content pack.', "error"); return; }
       if (!window.confirm("Save the full content pack? Items omitted from the JSON may be deleted.")) return;
       const saved = await submitForm(content, "admin_save_track_content", { p_track: content.dataset.trackContentForm, p_pack: pack }, "Full track content saved.");
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
@@ -1664,6 +1680,17 @@
         showMessage("Track deleted permanently.", "success"); await Promise.all([loadTracks(), loadOverview()]);
       } catch (error) { showRpcError("Could not delete track", error); }
       finally { setButtonBusy(remove, false); } return;
+    }
+    const loadAi = event.target.closest("[data-load-ai-curriculum]");
+    if (loadAi) {
+      setButtonBusy(loadAi, true, "Loading…");
+      try {
+        const curriculum = await rpc("admin_get_ai_track_v3", { p_track: loadAi.dataset.loadAiCurriculum });
+        loadAi.closest("form").querySelector('[name="content_json"]').value = JSON.stringify(curriculum, null, 2);
+        showMessage("AI curriculum loaded. Review the hierarchy and save when ready.", "success");
+      } catch (error) { showRpcError("Could not load AI curriculum", error); }
+      finally { setButtonBusy(loadAi, false); }
+      return;
     }
     const load = event.target.closest("[data-load-track-content]");
     if (load) {
