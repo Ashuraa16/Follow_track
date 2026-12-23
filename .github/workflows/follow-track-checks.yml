@@ -20,6 +20,6 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/generate-learning-track/index.ts
+      - run: deno check --node-modules-dir=auto supabase/functions/generate-learning-track/index.ts
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
