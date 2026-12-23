@@ -442,26 +442,19 @@
     await new Promise(resolve => window.setTimeout(resolve, 650));
     busy = false;
     typingMessage = "Preparing your next track question…";
-    updatePromptPreview();
-    if (promptActions && recommendations?.parentNode) {
-      recommendations.parentNode.insertBefore(promptActions, recommendations);
-    }
+    // Direct AI generation replaces the old copy-a-prompt/download/import detour.
     if (promptActions) {
-      promptActions.hidden = false;
-      promptActions.classList.add("is-generated");
+      promptActions.hidden = true;
+      promptActions.classList.remove("is-generated");
     }
     const preview = $("learningGuidePromptPreview");
-    if (preview) preview.open = true;
+    if (preview) preview.hidden = true;
     const copyStatus = $("copyStatus");
-    if (copyStatus) copyStatus.textContent = "Your learning brief is ready. Generate a personalised AI curriculum directly in Follow Track.";
+    if (copyStatus) copyStatus.textContent = "Your brief is ready. Generate a personalised curriculum directly in Follow Track.";
     const promptPill = $("promptLivePill");
     if (promptPill) promptPill.textContent = "BRIEF READY";
-    if (completeCard) {
-      completeCard.hidden = false;
-      const copy = completeCard.querySelector("p");
-      if (copy) copy.textContent = "Your prompt is ready. Copy it into an AI assistant if you want a detailed custom curriculum, or choose a matching track from the library below.";
-    }
-    appendMessage("assistant", "Your learning brief is ready. Choose a matching catalogue track or generate a new AI curriculum directly in Follow Track.");
+    if (completeCard) completeCard.hidden = true;
+    appendMessage("assistant", "Your learning brief is ready. Review the matching tracks below, or generate a new AI-built curriculum directly in Follow Track.");
     updateProgress();
     await loadRecommendations();
   }
