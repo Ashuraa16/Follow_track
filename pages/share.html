@@ -1090,7 +1090,7 @@ html{scrollbar-gutter:stable}
 /* hidden-by-privacy helpers */
 [hidden]{display:none!important}
 </style>
-</head>
+<style>.type-chip{display:inline-flex;align-items:center;margin-left:9px;padding:2px 8px;border:1px solid rgba(192,132,252,.25);border-radius:999px;background:rgba(124,58,237,.12);color:#cfc1f7;font-size:11px;font-weight:650;letter-spacing:.02em;vertical-align:middle}.td{white-space:nowrap}</style></head>
 <body>
 <a class="skip" href="#list">Skip to progress</a>
 <noscript><p style="padding:48px 20px;text-align:center;color:#fff;font:16px/1.5 sans-serif">Follow Track needs JavaScript to show this progress page.</p></noscript>
@@ -1287,7 +1287,7 @@ window.SHARE_CONFIG = {
           mastery[ms in mastery ? ms : 'learning']++;
         }
         const stamp = x.completedAt || x.reviewedAt;
-        return [x.title, complete ? (stamp ? fmtDate(stamp, tz) : 'Review') : null, reviewed, Number(x.progressPercent) || (complete ? 100 : 0)];
+        return [x.title, complete ? (stamp ? fmtDate(stamp, tz) : 'Review') : null, reviewed, Number(x.progressPercent) || (complete ? 100 : 0), String(x.itemType || 'activity').replace(/[_-]+/g, ' ').replace(/\\b\\w/g, c => c.toUpperCase())];
       });
       const K = (m.practicalTasks || []).map((x) => {
         const reviewed = window.FollowTrackModuleStatus.isReviewed(x);
@@ -1451,7 +1451,7 @@ let mods=[],D=null,FLAGS={},FOOT={};
 let openIdx=-1,tab='topics',first=true,opening=false,view='j',flt='all';
 
 const reviewIcon=()=>window.FollowTrackIcons.create('rotate-ccw','review-icon').outerHTML;
-const rowsHtml=(arr)=>arr.map(x=>`<div class="li ${x[1]?'is-done':''}"><span class="ck ${x[1]?'y':'n'}">${x[1]?I('check'):''}</span><span class="nmx">${esc(x[0])}</span>${x[1]?`<span class="dt">${I('cal')}${x[1]}</span>`:`<span class="dt e"><b class="d">—</b><b class="p">Pending</b></span>`}</div>`).join('');
+const rowsHtml=(arr)=>arr.map(x=>`<div class="li ${x[1]?'is-done':''}"><span class="ck ${x[1]?'y':'n'}">${x[1]?I('check'):''}</span><span class="nmx">${esc(x[0])}</span>${Number(D?.schemaVersion)===2&&x[4]?`<span class="type-chip">${esc(x[4])}</span>`:'' }${x[1]?`<span class="dt">${I('cal')}${x[1]}</span>`:`<span class="dt e"><b class="d">—</b><b class="p">Pending</b></span>`}</div>`).join('');
 
 function body(m){
   const cur=m.s==='cur',done=m.s==='done';
