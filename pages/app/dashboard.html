@@ -12766,7 +12766,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
               : null;
       const moduleProgress = moduleProgressData();
       stats(moduleProgress); updateViewHeader(); renderRewardTease(); renderFocus(); root.innerHTML = ""; if (view === "coding" || view === "machine") { renderTasks(root, view); return } if (view === "workspace") { renderWorkspace(root); return }
-      let found = 0; const phaseCount = Math.min(4, DATA.modules.length); DATA.modules.forEach((m, mi) => {
+      let found = 0; DATA.modules.forEach((m, mi) => {
         const progress = moduleProgress[mi];
         const done = progress.completed_required_items;
         const pct = progress.module_progress;
@@ -13447,11 +13447,11 @@ STAGE 2 — ADAPTIVE CLARIFICATION (IMPORTANT)
 Ask follow-up questions BEFORE creating the file when essential information is missing. Then stop and wait for the learner's answers. Do not create a provisional file while waiting.
 
 Clarification rules:
-- Ask at most 1–3 concise, high-value questions in one message. Prefer one question if it resolves the key ambiguity.
+- Ask at most 5 concise clarification questions in total, one per turn. Ask fewer when the learner brief is already sufficient.
 - Ask only what materially changes the curriculum. Do not ask for name, track title, subtitle, module count, number of questions, exact topic list, preferred formatting or other things you can decide.
 - Make questions easy to answer. Where useful, offer 2–5 clear options and include "Recommend for me" or "Other".
 - If the learner has already answered a detail in the request or app fields, do not ask it again.
-- The app's selected level and goal are meaningful inputs. Respect them, but use the raw request to detect when they do not fit and clarify only if necessary.
+- The learning goal is required. Current level and desired outcome are optional context; respect supplied values, infer cautiously when absent, and clarify only if the missing detail materially changes the curriculum.
 - Optional learner name is only for display. Never block curriculum creation to ask for it. If absent, use the neutral display label "Learner".
 - If the request is extremely vague (for example, "teach me", "technology", "I want to grow"), ask what subject or outcome they mean. Do not guess a whole career path.
 - If the request is broad but has a clear direction, narrow it with a sensible proposed scope and ask for confirmation only if the choice has major consequences.
