@@ -230,7 +230,7 @@
         window.location.replace(target.toString());
         return;
       }
-      showError(pendingShareCode() ? "Track imported. Opening your workspace." : "Sign-in successful. Opening your workspace.", true);
+      showError(pendingShareCode() ? "Shared track copy created. If track approval is required, it will appear after administrator review. Opening your workspace." : "Sign-in successful. Opening your workspace.", true);
       window.location.replace(destination);
     } catch (importError) {
       console.error("Could not resume the shared-track import:", importError);
