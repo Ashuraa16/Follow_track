@@ -993,3 +993,8 @@
   #builderOverlay .builder-modal{width:100vw!important;min-width:100vw!important;max-width:100vw!important;flex:0 0 100vw!important;box-sizing:border-box!important}
   #builderOverlay .builder-body{width:100%!important;min-width:0!important;box-sizing:border-box!important}
 }
+
+@media(max-width:680px){
+  #builderOverlay>.simple-utilities{display:none!important}
+  #builderOverlay>.builder-modal{width:100%!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}
+}
