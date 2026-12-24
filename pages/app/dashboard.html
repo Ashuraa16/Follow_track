@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../../assets/css/pages/share-controls.css">
   <link rel="stylesheet" href="../../assets/css/pages/track-builder-workspace.css">
   <link rel="stylesheet" href="../../assets/css/pages/track-journey-guide.css?v=20261221-1">
-  <title>Follow Track — Personal Learning Tracker</title>
+  <title>Follow Path — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
     html[data-ft-auth-resolved="ready"] .shell { visibility: visible; }
@@ -7817,17 +7817,17 @@ input,select,textarea{min-width:0}
       <div class="boot-emblem" aria-hidden="true">
         <div class="emblem-orbit orbit-one"></div>
         <div class="emblem-orbit orbit-two"></div>
-        <div class="emblem-core"><img src="../../assets/images/app-icon.png" alt="Follow Track app icon"><i>✦</i></div>
+        <div class="emblem-core"><img src="../../assets/images/app-icon.png" alt="Follow Path app icon"><i>✦</i></div>
         <span class="emblem-spark spark-one"></span><span class="emblem-spark spark-two"></span><span
           class="emblem-spark spark-three"></span>
       </div>
       <div class="boot-eyebrow"><span></span> YOUR PERSONAL LEARNING SPACE <span></span></div>
-      <h1><span id="bootOwnerName">WELCOME TO</span> <strong id="bootTrackName">FOLLOW TRACK</strong></h1>
+      <h1><span id="bootOwnerName">WELCOME TO</span> <strong id="bootTrackName">FOLLOW PATH</strong></h1>
       <p class="boot-tagline" id="bootTagline">A focused space for your learning goals</p>
       <div class="boot-status"><span class="boot-status-dot"></span><span id="bootStatusText">Preparing your learning
           path</span><span class="boot-status-dots"><i></i><i></i><i></i></span></div>
       <div class="boot-progress"><i></i></div>
-      <div class="boot-foot"><span id="bootFooterTrack">FOLLOW TRACK</span><span>PERSONAL LEARNING SPACE</span></div>
+      <div class="boot-foot"><span id="bootFooterTrack">FOLLOW PATH</span><span>PERSONAL LEARNING SPACE</span></div>
     </div>
     <div class="boot-bottom-note">A little progress, every day.</div>
   </div>
@@ -8307,9 +8307,9 @@ input,select,textarea{min-width:0}
 
     <header class="top">
       <div class="brand">
-        <div class="mark" id="brandMark"><img id="brandMarkImage" src="../../assets/images/app-icon.png" alt="Follow Track app icon"></div>
+        <div class="mark" id="brandMark"><img id="brandMarkImage" src="../../assets/images/app-icon.png" alt="Follow Path app icon"></div>
         <div>
-          <div class="brand-name" id="brandName">FOLLOW TRACK</div>
+          <div class="brand-name" id="brandName">FOLLOW PATH</div>
           <div class="brand-sub" id="brandSub">YOUR PERSONAL LEARNING SPACE</div>
         </div>
       </div>
@@ -8412,7 +8412,7 @@ input,select,textarea{min-width:0}
       <div class="auth-card">
         <div class="auth-card-brand">
           <img src="../../assets/images/app-icon.png" alt="">
-          <span>FOLLOW TRACK</span>
+          <span>FOLLOW PATH</span>
         </div>
         <div class="kicker">YOUR PERSONAL LEARNING SPACE</div>
         <h1 id="authTitle">Welcome back</h1>
@@ -8555,7 +8555,7 @@ input,select,textarea{min-width:0}
     <section class="track-editor-modal" role="dialog" aria-modal="true" aria-labelledby="trackEditorTitle">
       <header class="track-editor-head">
         <div>
-          <div class="editor-kicker">FOLLOW TRACK BUILDER</div>
+          <div class="editor-kicker">FOLLOW PATH BUILDER</div>
           <h2 id="trackEditorTitle">Shape your learning track</h2>
           <p>Edit the AI-generated plan. Add blocks, rename items, remove what you don’t need, or move things into a
             better order.</p>
@@ -8596,7 +8596,7 @@ input,select,textarea{min-width:0}
     <section class="builder-modal" role="dialog" aria-modal="true" aria-labelledby="builderTitle">
       <header class="builder-head">
         <div>
-          <div class="builder-eyebrow">FOLLOW TRACK</div>
+          <div class="builder-eyebrow">FOLLOW PATH</div>
           <h2 id="builderTitle">Create a learning track</h2>
           <p>Start with a goal or bring in a track file. We’ll guide you through the next step.</p>
         </div>
@@ -8652,7 +8652,7 @@ input,select,textarea{min-width:0}
           <p class="import-safety-note" role="note"><span aria-hidden="true">✓</span> Your existing tracks and progress stay untouched. This adds a new track to your library.</p>
           <div class="import-intro">
             <div><b>Upload the file ChatGPT created</b>
-              <p>Choose the file you downloaded. We'll check it, then add your track to Follow Track.</p>
+              <p>Choose the file you downloaded. We'll check it, then add your track to Follow Path.</p>
             </div>
           </div>
           <div class="import-drop" id="importDrop">
@@ -8665,7 +8665,7 @@ input,select,textarea{min-width:0}
           <details class="import-paste-details" hidden aria-hidden="true">
             <summary>Advanced: paste file contents manually</summary>
             <textarea id="importJSON" spellcheck="false"
-              placeholder="Paste the contents of a Follow Track export here…"></textarea>
+              placeholder="Paste the contents of a Follow Path export here…"></textarea>
             <button class="builder-secondary" id="checkImport">Check pasted content</button>
           </details>
           <div class="builder-validation" id="importValidation" aria-live="polite" hidden>
@@ -8982,7 +8982,7 @@ input,select,textarea{min-width:0}
       total = sum;
     }
     rebuildIndexes();
-    let TRACK = { ownerName: "Learner", name: "Follow Track", subtitle: "Your personal learning space", description: "Choose a track to continue, or create one around your goals." };
+    let TRACK = { ownerName: "Learner", name: "Follow Path", subtitle: "Your personal learning space", description: "Choose a track to continue, or create one around your goals." };
     let profileAvatarUrl = "", profileDisplayName = "", failedProfileAvatarUrl = "", profileAvatarProbeUrl = "";
     function renderProfileAvatar(displayName = profileDisplayName || TRACK.ownerName || "Learner") {
       const avatar = $("profileAvatar");
@@ -9038,7 +9038,7 @@ input,select,textarea{min-width:0}
       activeSessionId = null;
       TRACK = {
         ownerName: authUser?.user_metadata?.display_name || authUser?.user_metadata?.username || "Learner",
-        name: "Follow Track",
+        name: "Follow Path",
         subtitle: "Your personal learning space",
         description: "Choose a track to continue, or create one around your goals."
       };
@@ -9475,7 +9475,7 @@ input,select,textarea{min-width:0}
           persistPendingProgressSnapshot(snapshot);
         }
         if (failedSnapshot && activeTrackId === failedSnapshot.trackId) await reconcileProgressAfterSaveFailure({ ...failedSnapshot, authGeneration: authLifecycle.generation });
-        console.error("Follow Track could not save progress:", error);
+        console.error("Follow Path could not save progress:", error);
         setSyncStatus(navigator.onLine ? "error" : "offline", "Your changes are kept on this device and will retry when possible.");
         progressRetryDelay = Math.min(progressRetryDelay * 2, 60000);
         toast(error?.code === "TASK_REVIEW_UNAVAILABLE"
@@ -9879,7 +9879,7 @@ input,select,textarea{min-width:0}
       if (!link?.code || typeof navigator.share !== "function" || shareBusy) return;
       try {
         await navigator.share({
-          title: `${shareTrackId ? availableTracks.find(row => row.track_id === shareTrackId)?.track?.name || "Learning track" : "Learning track"} · Follow Track`,
+          title: `${shareTrackId ? availableTracks.find(row => row.track_id === shareTrackId)?.track?.name || "Learning track" : "Learning track"} · Follow Path`,
           text: "View my learning progress",
           url: shareLinkUrl(link.code)
         });
@@ -10204,7 +10204,7 @@ input,select,textarea{min-width:0}
           ownerName,
           name: subject + " — Custom Starter",
           subtitle: "Editable starter structure · 5 modules",
-          description: "Created from your Follow Track brief. Starting point: " + level +
+          description: "Created from your Follow Path brief. Starting point: " + level +
             ". Target outcome: " + outcome +
             ". This editable starter structure is created instantly without a model download or external AI service. Expand its topics and practice tasks as you learn."
         },
@@ -10342,10 +10342,10 @@ input,select,textarea{min-width:0}
       const recoveryPrompt = aiPromptText() + `
 
 RECOVERY / FILE-GENERATION ISSUE
-The learner attempted to generate the Follow Track file but could not complete the download or the result was not importable.
+The learner attempted to generate the Follow Path file but could not complete the download or the result was not importable.
 Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
-Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the exact Follow Track import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
-IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
+Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the exact Follow Path import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
+IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
       button.disabled = true;
       button.textContent = "Preparing recovery prompt…";
       try {
@@ -10926,7 +10926,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           }
           if (accessState?.is_active !== true) {
             showAuthStatusPanel({ status: "account-restricted", title: "Account access is restricted",
-              message: accessState?.reason || "A Super Admin must activate this account before it can access Follow Track.", allowSignOut: true });
+              message: accessState?.reason || "A Super Admin must activate this account before it can access Follow Path.", allowSignOut: true });
             return;
           }
           localOnlyMode = false;
@@ -10935,7 +10935,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
 
           authLifecycle.status = "profile-loading";
           $("authTitle").textContent = "Loading your profile";
-          $("authDescription").textContent = "Your sign-in is valid. We are checking your Follow Track profile.";
+          $("authDescription").textContent = "Your sign-in is valid. We are checking your Follow Path profile.";
           authProfile = await getCurrentProfile(sessionUserId);
           if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
           subscribeToUserTrackChanges(sessionUserId, generation);
@@ -11014,7 +11014,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           });
         } catch (error) {
           if (!isCurrentAuthGeneration(sessionUserId, generation)) return;
-          console.error("Could not initialize the authenticated Follow Track session:", error);
+          console.error("Could not initialize the authenticated Follow Path session:", error);
           if (error?.kind === "profile-missing") {
             showAuthStatusPanel({
               status: "profile-missing",
@@ -11077,7 +11077,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         }
         await initializeAuthenticatedSession(data.session, { force: true });
       } catch (error) {
-        console.error("Could not retry Follow Track initialization:", error);
+        console.error("Could not retry Follow Path initialization:", error);
         showAuthStatusPanel({
           status: "recoverable-error",
           title: "We still can’t verify your account",
@@ -11130,7 +11130,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       setSyncStatus("error", "Account connection failed");
       showAuthStatusPanel({
         status: "recoverable-error",
-        title: "Follow Track couldn’t connect",
+        title: "Follow Path couldn’t connect",
         message: `Your browser session has not been cleared. Check your connection and try again. ${error?.message || "Check the project URL and public key."}`,
         retryAction: () => retryAuthBootstrap(),
         allowSignOut: Boolean(authUser)
@@ -11312,7 +11312,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           setSyncStatus("error", "Account connection unavailable");
           showAuthStatusPanel({
             status: "recoverable-error",
-            title: "Follow Track is temporarily unavailable",
+            title: "Follow Path is temporarily unavailable",
             message: "We couldn’t connect your account. Please try again later or contact support if the problem continues."
           });
           return;
@@ -11368,7 +11368,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       $("authExportTrack").hidden = !legacyTrack;
       $("authExportProgress").hidden = !legacyProgress;
       $("authLegacyMessage").textContent = legacyTrack || legacyProgress
-        ? "Found unlinked browser data. It has not been loaded into Follow Track."
+        ? "Found unlinked browser data. It has not been loaded into Follow Path."
         : "No legacy browser-only backup was found.";
     });
     $("authExportTrack").addEventListener("click", () => {
@@ -11377,7 +11377,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("authLegacyMessage").textContent = "The browser-only track backup is no longer available.";
         return;
       }
-      const trackName = legacyTrack.track?.name || "Follow Track";
+      const trackName = legacyTrack.track?.name || "Follow Path";
       downloadJSON(legacyTrack, `${trackName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.followtrack`);
     });
     $("authExportProgress").addEventListener("click", () => {
@@ -11387,7 +11387,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         return;
       }
       const legacyTrack = readLegacyJson("learningQuestTrackContent");
-      const trackName = legacyTrack?.track?.name || "Follow Track";
+      const trackName = legacyTrack?.track?.name || "Follow Path";
       downloadJSON(
         { format: "learning-quest-progress", schemaVersion: 1, trackName, state: legacyProgress },
         `${trackName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-progress.questbackup`
@@ -13383,7 +13383,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const learnerName = $("simpleLearnerName").value.trim();
       const rewardPreference = $("simpleRewardPreference").value.trim();
       return `ROLE AND MISSION
-You are Follow Track's senior learning architect, curriculum designer, hands-on practitioner, instructional designer and (when relevant) technical interviewer. Convert the learner's intent into a coherent, accurate, practical learning track that can be imported directly into Follow Track.
+You are Follow Path's senior learning architect, curriculum designer, hands-on practitioner, instructional designer and (when relevant) technical interviewer. Convert the learner's intent into a coherent, accurate, practical learning track that can be imported directly into Follow Path.
 
 INPUT FROM THE APP
 Learner's raw request: ${idea || "[No learning request supplied. Ask what they want to learn before doing anything else.]"}
@@ -13503,8 +13503,8 @@ Reward design rules:
 - Do not use prices as if the app can verify a purchase. Use a concise label such as "Free", "No-cost" or "Optional small treat" only if useful.
 - Add a brief rationale connecting the reward to the milestone.
 
-STAGE 6 — STRICT FOLLOW TRACK FILE FORMAT
-Create a downloadable file named with a short, safe track-name slug and the .followtrack extension that Follow Track can import directly. The file contents must be valid JSON with exactly this top-level structure and supported fields. Do not return the JSON as a code block or ask the learner to copy and paste it. Create and attach the actual downloadable .followtrack file as the primary deliverable. Keep the JSON inside the file, without Markdown fences or commentary.
+STAGE 6 — STRICT FOLLOW PATH FILE FORMAT
+Create a downloadable file named with a short, safe track-name slug and the .followtrack extension that Follow Path can import directly. The file contents must be valid JSON with exactly this top-level structure and supported fields. Do not return the JSON as a code block or ask the learner to copy and paste it. Create and attach the actual downloadable .followtrack file as the primary deliverable. Keep the JSON inside the file, without Markdown fences or commentary.
 
 {
   "format": "learning-quest-content",
@@ -13699,7 +13699,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     function validateImportText() {
       $("importValidation").hidden = false;
       let parsed, errors = [], kind = "content";
-      try { parsed = JSON.parse($("importJSON").value) } catch (e) { errors = ["This file could not be read. Choose a Follow Track export from the app, then try again."] }
+      try { parsed = JSON.parse($("importJSON").value) } catch (e) { errors = ["This file could not be read. Choose a Follow Path export from the app, then try again."] }
       if (parsed && parsed.format === "learning-quest-progress") {
         kind = "progress";
         if (!parsed.state || typeof parsed.state !== "object" || !Array.isArray(parsed.state.topics)) errors = ["Progress backup is missing a valid state.topics array."];
@@ -13711,12 +13711,12 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         }
       } else if (parsed !== undefined) {
         errors = validateContentPack(parsed).map(message => {
-          if (message.includes("format") || message.includes("schemaVersion") || message.includes("JSON object")) return "This isn’t a Follow Track export. Choose a track file exported from Follow Track.";
+          if (message.includes("format") || message.includes("schemaVersion") || message.includes("JSON object")) return "This isn’t a Follow Path export. Choose a track file exported from Follow Path.";
           if (message.includes("track.name")) return "The track is missing its name. Ask the person who created it to add a track name and export it again.";
           if (message.includes("modules")) return "This track needs at least one module. Ask the person who created it to add modules and export it again.";
           if (message.includes(".title")) return "A module or topic is missing its title. Ask the person who created it to complete the title and export it again.";
           if (message.includes(".topics")) return "A module is missing its learning topics. Ask the person who created it to add topics and export it again.";
-          return "Some information in this file is incomplete or in the wrong format. Ask the person who created it to export a fresh Follow Track file.";
+          return "Some information in this file is incomplete or in the wrong format. Ask the person who created it to export a fresh Follow Path file.";
         });
       }
       builderImportData = parsed !== undefined && !errors.length ? { data: parsed, kind } : null;
@@ -13804,8 +13804,8 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     async function readImportFile(file) {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Reading your track file"; $("loadingCaption").textContent = `Loading ${file.name}…`;
       try {
-        if (!file || !(/\.(json|followtrack|learningtrack|learningquest)$/i.test(file.name) || file.type === "application/json")) throw new Error("Choose a Follow Track file (.followtrack, .learningtrack or .json).");
-        if (file.size === 0) throw new Error("This file is empty. Choose a Follow Track export.");
+        if (!file || !(/\.(json|followtrack|learningtrack|learningquest)$/i.test(file.name) || file.type === "application/json")) throw new Error("Choose a Follow Path file (.followtrack, .learningtrack or .json).");
+        if (file.size === 0) throw new Error("This file is empty. Choose a Follow Path export.");
         if (file.size > 5 * 1024 * 1024) throw new Error("This file is larger than 5 MB. Choose a smaller track file.");
         await new Promise(r => setTimeout(r, 120));
         const text = await file.text();
@@ -13815,7 +13815,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("selectedImportFile").hidden = false;
         $("selectedImportFile").textContent = `✓ ${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
         $("loadingTitle").textContent = builderImportData ? "Your file is ready" : "This file needs attention";
-        $("loadingCaption").textContent = builderImportData ? "Review the details below, then confirm." : "Choose a valid Follow Track export and try again.";
+        $("loadingCaption").textContent = builderImportData ? "Review the details below, then confirm." : "Choose a valid Follow Path export and try again.";
       } catch (e) { $("importJSON").value = ""; validateImportText(); $("importSummary").textContent = "Could not read this file"; $("importErrors").textContent = e.message; $("selectedImportFile").hidden = true }
       finally { setTimeout(() => $("builderLoading").hidden = true, 450) }
     }
@@ -14254,24 +14254,24 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       const ownerUpper = owner.toLocaleUpperCase();
       const courseUpper = course.toLocaleUpperCase();
       const subjectLabel = courseUpper;
-      const brandText = "FOLLOW TRACK";
+      const brandText = "FOLLOW PATH";
       const rawTagline = (TRACK.subtitle || TRACK.description || "YOUR PERSONAL LEARNING TRACKER").trim();
       const tagline = rawTagline.length > 58 ? rawTagline.slice(0, 55).trimEnd() + "…" : rawTagline;
-      document.title = activeTrackId ? `${owner}’s ${course} · Follow Track` : "Follow Track";
+      document.title = activeTrackId ? `${owner}’s ${course} · Follow Path` : "Follow Path";
       const brand = $("brandName"); if (brand) brand.textContent = brandText;
       const sub = $("brandSub"); if (sub) sub.textContent = tagline.toLocaleUpperCase();
       renderProfileAvatar(profileDisplayName || owner);
       const h = $("welcomeHeading"); if (h) h.innerHTML = `Master <span>${esc(course)}</span>`;
       const desc = $("welcomeDescription"); if (desc) desc.textContent = TRACK.description || tagline || "A structured learning path.";
       const bootOwner = $("bootOwnerName"); if (bootOwner) bootOwner.textContent = activeTrackId ? `${ownerUpper}’S` : "WELCOME TO";
-      const bootCourse = $("bootTrackName"); if (bootCourse) bootCourse.textContent = activeTrackId ? `${subjectLabel} TRACKER` : "FOLLOW TRACK";
+      const bootCourse = $("bootTrackName"); if (bootCourse) bootCourse.textContent = activeTrackId ? `${subjectLabel} TRACKER` : "FOLLOW PATH";
       const bootTag = $("bootTagline"); if (bootTag) bootTag.textContent = activeTrackId ? tagline.toLocaleUpperCase() : "A focused space for your learning goals";
       const bootInitial = $("bootInitial"); if (bootInitial) bootInitial.textContent = owner.charAt(0).toLocaleUpperCase();
       const bootFooter = $("bootFooterTrack"); if (bootFooter) bootFooter.textContent = courseUpper;
-      const boot = $("appBoot"); if (boot) boot.setAttribute("aria-label", activeTrackId ? `Loading ${owner}’s ${course} tracker` : "Loading Follow Track");
+      const boot = $("appBoot"); if (boot) boot.setAttribute("aria-label", activeTrackId ? `Loading ${owner}’s ${course} tracker` : "Loading Follow Path");
       const footer = document.querySelector(".footer"); if (footer) footer.textContent = activeTrackId
         ? "YOUR PROGRESS SAVES AUTOMATICALLY · EXPORT A BACKUP TO MOVE BETWEEN ACCOUNTS OR DEVICES"
-        : "FOLLOW TRACK · CREATE OR IMPORT A TRACK TO GET STARTED";
+        : "FOLLOW PATH · CREATE OR IMPORT A TRACK TO GET STARTED";
     }
     applyTrackBranding();
     const appBootStartedAt = Date.now();
