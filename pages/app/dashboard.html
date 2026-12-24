@@ -8942,8 +8942,8 @@ input,select,textarea{min-width:0}
           <textarea id="trackCreateContext" rows="2" maxlength="600" placeholder="e.g. projects, interview preparation, a specific tool or deadline…"></textarea>
         </div>
       </div>
-      <input type="hidden" id="trackCreateLevel" value="Beginner">
-      <input type="hidden" id="trackCreateOutcome" value="Learn a skill deeply">
+      <input type="hidden" id="trackCreateLevel" value="">
+      <input type="hidden" id="trackCreateOutcome" value="">
       <div class="track-create-footer">
         <span>Your goal is used to prepare a detailed prompt.</span>
         <button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Next <span aria-hidden="true">→</span></button>
@@ -10668,8 +10668,8 @@ input,select,textarea{min-width:0}
       const goal = $("trackCreateGoal").value.trim();
       if (!goal) { $("trackCreateGoal").focus(); return; }
       $("simpleTrackIdea").value = goal;
-      $("simpleLevel").value = $("trackCreateLevel").value;
-      $("simpleGoal").value = $("trackCreateOutcome").value;
+      $("simpleLevel").value = $("trackCreateLevel").value || "Not specified — infer only when the learner provides enough context";
+      $("simpleGoal").value = $("trackCreateOutcome").value || "Not specified — clarify if this changes the learning path";
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
       $("trackFlowCopyStatus").textContent = "Copy the prompt to continue. Your goal will stay here.";
