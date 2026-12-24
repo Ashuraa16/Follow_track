@@ -13474,7 +13474,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
         "",
         "For the final delivery, return exactly one JSON object that satisfies the output file contract. Do not include explanatory prose outside the JSON."
       ].join("\n");
-    } = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
+    }
+    window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
     $("export").addEventListener("click", () => openBuilder("build"));
     $("import").addEventListener("click", () => openBuilder("import"));
     $("builderClose").addEventListener("click", closeBuilder);

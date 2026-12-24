@@ -84,7 +84,7 @@
     else if(field==="currentLevel"){profile.currentLevel=v;skipped.delete(field);}
     else if(field==="desiredOutcome"){profile.desiredOutcome=v;skipped.delete(field);}
     else if(field==="schedule"){
-      if(/^(no|none|not sure|skip|n\\/a)$/i.test(v)){skipped.add("schedule");return;}
+      if(/^(no|none|not sure|skip|n\/a)$/i.test(v)){skipped.add("schedule");return;}
       if(/\b(week|weekly|hours?|minutes?|days? per)\b/i.test(v))profile.availableTime=v;
       if(/\b(by|before|in \d+|this year|next year|deadline|month|date|exam|summer|winter)\b/i.test(v))profile.timeline=v;
       if(!profile.availableTime&&!profile.timeline)profile.timeline=v;
@@ -112,7 +112,9 @@
   }
   function backToConversation(){
     reviewed=false;review.hidden=true;session.hidden=false;active=true;
-    const pending=nextField();\n    if(!pending){skipped.delete("preferences");profile.preferences="";profile.locale="";profile.context="";}\n    addMessage("assistant","Sure—let’s carry on. "+question(nextField()||"preferences"));
+    const pending=nextField();
+    if(!pending){skipped.delete("preferences");profile.preferences="";profile.locale="";profile.context="";}
+    addMessage("assistant","Sure—let’s carry on. "+question(nextField()||"preferences"));
     updateProgress();answerInput.focus();
   }
   function start(){
