@@ -86,13 +86,25 @@
     });
 
     let currentIndex = resolved.findIndex((module) =>
-      (module.module_id === opts.currentModuleId || module.id === opts.currentModuleId) && module.baseState !== "done"
+      (module.module_id === opts.currentModuleId || module.id === opts.currentModuleId)
+      && module.baseState !== "done"
+      && module.module_progress > 0
     );
-    if (currentIndex < 0) currentIndex = resolved.findIndex((module) => module.baseState !== "done");
+    if (currentIndex < 0) currentIndex = resolved.findIndex((module) =>
+      module.baseState !== "done" && module.module_progress > 0
+    );
+    const nextIndex = resolved.findIndex((module, index) =>
+      module.baseState !== "done" && index > currentIndex
+    );
+    const firstIncompleteIndex = resolved.findIndex((module) => module.baseState !== "done");
+    const upNextIndex = currentIndex >= 0 ? nextIndex : firstIncompleteIndex;
 
     return resolved.map((module, index) => ({
       ...module,
-      displayState: module.baseState === "done" ? "done" : index === currentIndex ? "cur" : "up"
+      displayState: module.baseState === "done" ? "done"
+        : index === currentIndex ? "cur"
+        : index === upNextIndex ? "up"
+        : "pending"
     }));
   }
 
