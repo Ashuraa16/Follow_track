@@ -7645,6 +7645,19 @@ input,select,textarea{min-width:0}
 </style>
 
 <style id="offline-learning-navigation">.shell.offline-mode #trackHomePage{display:block}.shell.offline-mode #authOverlay,.shell.offline-mode #authStatusActions{display:none!important}.shell.offline-mode .top{position:sticky;top:0;z-index:50}.shell.offline-mode #guestAccountLabel{color:#b7c3d7}.shell.offline-mode #guestAuthActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.shell.offline-mode #guestAuthActions [role="menuitem"]{min-height:44px}.shell.offline-mode .track-home-hero-actions button[hidden]{display:none!important}@media(max-width:520px){.shell.offline-mode #guestAuthActions{grid-template-columns:1fr}.shell.offline-mode .track-home-hero-actions{display:grid;grid-template-columns:1fr;width:100%}.shell.offline-mode .track-home-hero-actions button{width:100%;min-height:46px}}</style>
+<style id="track-v6-creation-polish">
+.track-flow-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+.track-create-wide{grid-column:1/-1}
+.track-create-grid .track-field input,.track-create-grid .track-field textarea{width:100%;box-sizing:border-box}
+.track-ai-steps{margin:0;padding-left:21px;color:#b8c4d7;font-size:12px;line-height:1.7}
+.track-ai-steps li+li{margin-top:5px}
+.track-ai-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid rgba(151,164,194,.22);border-radius:11px;color:#e7eaff;text-decoration:none;font-size:12px;font-weight:750}
+.track-ai-link:hover,.track-ai-link:focus-visible{border-color:rgba(169,156,255,.65);background:rgba(135,116,255,.12);outline:none}
+.track-prompt-preview{border-top:1px solid rgba(255,255,255,.08);padding-top:12px;color:#c6d0e0;font-size:11px}
+.track-prompt-preview summary{cursor:pointer;font-weight:700}
+.track-prompt-preview textarea{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid #2a3a51;border-radius:10px;background:#0b1321;color:#dce5f3;font:11px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+@media(max-width:600px){.track-flow-steps{grid-template-columns:1fr}.track-create-wide{grid-column:auto}.track-ai-link{width:100%}}
+</style>
 </head>
 
 <body>
@@ -10351,8 +10364,8 @@ input,select,textarea{min-width:0}
 RECOVERY / FILE-GENERATION ISSUE
 The learner attempted to generate the Follow Path file but could not complete the download or the result was not importable.
 Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
-Then correct the issue and regenerate a complete downloadable file named safely with the extension .followpath. The file must contain valid JSON matching the exact Follow Path import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
-IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
+Then correct the issue and regenerate a complete downloadable file named safely with the extension .followpath. The file must contain valid JSON matching the Follow Path V3 curriculum contract in the prompt: format "follow-track-curriculum", schemaVersion 3, promptVersion "6.0", with canonical modules, sections and topics. Do not add unsupported fields. Validate it before creating the file.
+IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not return a code block as the preferred deliverable. Create and attach the actual downloadable .followpath file. If attachments are unavailable, provide the complete JSON as a fallback and tell the learner to save it with a .json extension. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
       button.disabled = true;
       button.textContent = "Preparing recovery prompt…";
       try {
@@ -13583,7 +13596,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
         const mp = "modules[" + mi + "]";
         if (!module || typeof module !== "object" || Array.isArray(module)) { errors.push(mp + " must be an object."); return; }
         addIdentity(module, mp);
-        if (!module.title?.trim() || typeof module.summary !== "string") errors.push(mp + " needs a title and summary.");
+        if (typeof module.title !== "string" || !module.title.trim() || typeof module.summary !== "string") errors.push(mp + " needs a title and summary.");
         if (module.position !== mi) errors.push(mp + ".position must be " + mi + ".");
         if (!Number.isInteger(module.estimatedMinutes) || module.estimatedMinutes < 0) errors.push(mp + ".estimatedMinutes must be a non-negative whole number.");
         if (!Array.isArray(module.prerequisiteModuleKeys)) errors.push(mp + ".prerequisiteModuleKeys must be a list.");
@@ -13593,7 +13606,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
           const sp = mp + ".sections[" + si + "]";
           if (!section || typeof section !== "object" || Array.isArray(section)) { errors.push(sp + " must be an object."); return; }
           addIdentity(section, sp);
-          if (!section.title?.trim() || typeof section.summary !== "string") errors.push(sp + " needs a title and summary.");
+          if (typeof section.title !== "string" || !section.title.trim() || typeof section.summary !== "string") errors.push(sp + " needs a title and summary.");
           if (section.position !== si) errors.push(sp + ".position must be " + si + ".");
           if (!Number.isInteger(section.estimatedMinutes) || section.estimatedMinutes < 0) errors.push(sp + ".estimatedMinutes must be a non-negative whole number.");
           if (!Array.isArray(section.prerequisiteSectionKeys)) errors.push(sp + ".prerequisiteSectionKeys must be a list.");
@@ -13603,7 +13616,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
             const tp = sp + ".topics[" + ti + "]";
             if (!topic || typeof topic !== "object" || Array.isArray(topic)) { errors.push(tp + " must be an object."); return; }
             addIdentity(topic, tp);
-            if (!topic.title?.trim() || typeof topic.description !== "string") errors.push(tp + " needs a title and description.");
+            if (typeof topic.title !== "string" || !topic.title.trim() || typeof topic.description !== "string") errors.push(tp + " needs a title and description.");
             if (!topicTypes.has(topic.type)) errors.push(tp + ".type is not supported.");
             if (topic.position !== ti) errors.push(tp + ".position must be " + ti + ".");
             if (!Number.isInteger(topic.estimatedMinutes) || topic.estimatedMinutes < 0) errors.push(tp + ".estimatedMinutes must be a non-negative whole number.");
