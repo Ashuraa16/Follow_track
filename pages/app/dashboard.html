@@ -4917,7 +4917,31 @@
       letter-spacing: .4px;
       margin-top: 3px
     }
-  </style>
+  
+    .goal-textarea-shell{position:relative}
+    .goal-textarea-shell textarea{width:100%;box-sizing:border-box;padding:16px 62px 18px 16px;min-height:148px;resize:vertical}
+    .learning-goal-voice-button{position:absolute;right:12px;bottom:12px;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(169,154,255,.42);background:rgba(133,111,255,.18);color:#e9e4ff;cursor:pointer;z-index:2}
+    .learning-goal-voice-button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    .learning-goal-voice-button span{display:none!important}
+    .learning-goal-voice-button.is-listening{background:#b83d55;border-color:#e77b8c;box-shadow:0 0 0 5px rgba(219,80,106,.15);animation:goalMicPulse 1.35s ease-in-out infinite}
+    @keyframes goalMicPulse{50%{box-shadow:0 0 0 9px rgba(219,80,106,.04)}}
+    .learning-goal-voice-status{margin:7px 0 0;font-size:11px;color:#93a2b8}
+    .learning-goal-voice-status.is-error{color:#ff9eaa}
+    .goal-optional-fields{margin-top:17px;display:grid;gap:8px}
+    .goal-optional-label{font-size:11px;color:#9ba9bd}
+    .goal-optional-fields label{font-size:12px;color:#dce4f1;display:flex;gap:7px;align-items:center}
+    .goal-optional-fields textarea{width:100%;box-sizing:border-box;min-height:62px;padding:11px 13px;resize:vertical}
+    .optional-tag{font-size:10px;color:#9ba9bd;border:1px solid #3a4960;border-radius:999px;padding:2px 7px}
+    .import-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:220px;padding:28px 20px;border:1px dashed #6674a0;border-radius:16px;background:linear-gradient(145deg,rgba(126,106,255,.12),rgba(37,54,80,.28));cursor:pointer;box-sizing:border-box}
+    .import-drop .drop-icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:rgba(139,119,255,.18);font-size:26px;color:#c6bbff}
+    .import-drop b{font-size:15px;color:#f0f4fb}
+    .import-drop span{font-size:12px;line-height:1.5;color:#aab8cb;max-width:390px}
+    .import-drop .builder-secondary{min-width:150px;min-height:42px}
+    .import-upload-location{font-size:10px;color:#8796ad}
+    .builder-pane[hidden]{display:none!important}
+    @media(max-width:600px){.goal-textarea-shell textarea{min-height:132px;padding-right:58px}.learning-goal-voice-button{right:9px;bottom:9px;width:40px;height:40px}.goal-optional-fields{margin-top:14px}.import-drop{min-height:200px;padding:22px 14px}.builder-tabs{padding:10px 14px}.builder-body{padding:16px 14px 20px}}
+    @media(prefers-reduced-motion:reduce){.learning-goal-voice-button.is-listening{animation:none}}
+</style>
   <link rel="stylesheet" href="../../assets/css/pages/learning-track-builder.css?v=20261224-1">
 
   <style id="simple-builder-overrides">
@@ -8903,20 +8927,23 @@ input,select,textarea{min-width:0}
   </ol>
   <form id="trackCreateForm" class="track-create-form">
     <section class="track-flow-card is-active" id="trackFlowStep1">
-      <div class="track-field">
+      <div class="track-field goal-input-wrap">
         <label for="trackCreateGoal"><span>What do you want to learn?</span></label>
-        <textarea id="trackCreateGoal" rows="5" maxlength="500" required placeholder="Example: Teach me Python and help me build practical AI applications."></textarea>
-        <div class="learning-goal-toolbar">
-          <span class="learning-goal-hint">Type your goal or dictate it. You can edit the text.</span>
-          <button class="learning-goal-voice-button" id="trackGoalVoiceButton" type="button" aria-pressed="false">
+        <div class="goal-textarea-shell">
+          <textarea id="trackCreateGoal" rows="5" maxlength="500" required placeholder="Describe what you want to learn, build or achieve…"></textarea>
+          <button class="learning-goal-voice-button" id="trackGoalVoiceButton" type="button" aria-label="Start live voice input" aria-pressed="false" title="Speak your goal">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
-            <span id="trackGoalVoiceLabel">Use voice</span>
           </button>
         </div>
-        <p class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Voice transcription runs on your device after its first model download.</p>
+        <p class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Speak naturally. Your words will appear here and remain editable.</p>
+        <div class="goal-optional-fields">
+          <span class="goal-optional-label">Optional — add detail only if it matters to your goal.</span>
+          <label for="trackCreateContext">Anything specific you want included? <span class="optional-tag">Optional</span></label>
+          <textarea id="trackCreateContext" rows="2" maxlength="600" placeholder="e.g. projects, interview preparation, a specific tool or deadline…"></textarea>
+        </div>
       </div>
-      <input type="hidden" id="trackCreateLevel" value="Beginner">
-      <input type="hidden" id="trackCreateOutcome" value="Learn a skill deeply">
+      <input type="hidden" id="trackCreateLevel" value="">
+      <input type="hidden" id="trackCreateOutcome" value="">
       <div class="track-create-footer">
         <span>Your goal is used to prepare a detailed prompt.</span>
         <button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Next <span aria-hidden="true">→</span></button>
@@ -10641,8 +10668,8 @@ input,select,textarea{min-width:0}
       const goal = $("trackCreateGoal").value.trim();
       if (!goal) { $("trackCreateGoal").focus(); return; }
       $("simpleTrackIdea").value = goal;
-      $("simpleLevel").value = $("trackCreateLevel").value;
-      $("simpleGoal").value = $("trackCreateOutcome").value;
+      $("simpleLevel").value = $("trackCreateLevel").value || "Not specified — infer only when the learner provides enough context";
+      $("simpleGoal").value = $("trackCreateOutcome").value || "Not specified — clarify if this changes the learning path";
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
       $("trackFlowCopyStatus").textContent = "Copy the prompt to continue. Your goal will stay here.";
@@ -13749,6 +13776,7 @@ You are Follow Track's senior learning architect, curriculum designer, hands-on 
 
 INPUT FROM THE APP
 Learner's raw request: ${idea || "[No learning request supplied. Ask what they want to learn before doing anything else.]"}
+Additional optional context: ${$("trackCreateContext")?.value.trim() || "Not provided"}
 Self-assessed level: ${level}
 Primary goal: ${goal}
 Optional display name: ${learnerName || "Not provided"}
