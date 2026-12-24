@@ -24,8 +24,8 @@
   async function mountAvatar(){
     if(renderer||!canvas.isConnected)return;
     try{
-      T=await import("https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js");
-      const {GLTFLoader}=await import("https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/loaders/GLTFLoader.js");
+      T=await import("https://esm.sh/three@0.186.1");
+      const {GLTFLoader}=await import("https://esm.sh/three@0.186.1/examples/jsm/loaders/GLTFLoader.js");
       scene=new T.Scene();
       camera=new T.PerspectiveCamera(32,1,.1,40);camera.position.set(0,1.55,5.6);camera.lookAt(0,1.35,0);
       renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
