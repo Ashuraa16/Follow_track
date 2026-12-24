@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow Track · Mouse Companion Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#080d17;--panel:#111b2c;--line:#2a3a54;--text:#eef3ff;--muted:#9babc4;--mint:#83e4ca;--violet:#a99aff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 24% 0%,#39305c 0,transparent 42%),var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif;padding:24px}
+.shell{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,.8fr);gap:18px}
+.stage,.panel{border:1px solid var(--line);border-radius:22px;background:linear-gradient(145deg,#18243aee,#0d1523f5);box-shadow:0 24px 70px #0007;overflow:hidden}
+.stage{position:relative;min-height:650px}.stage canvas{width:100%;height:650px;display:block}
+.brand{position:absolute;z-index:2;top:20px;left:22px;color:#c7c0ff;font-size:11px;letter-spacing:1.8px;font-weight:800}
+.state{position:absolute;z-index:2;right:20px;top:17px;border:1px solid #ffffff22;background:#0a1422cc;border-radius:99px;padding:9px 13px;color:var(--mint);font-size:11px}
+.caption{position:absolute;z-index:2;bottom:20px;left:50%;transform:translateX(-50%);width:max-content;max-width:88%;padding:11px 15px;border:1px solid #ffffff22;background:#0a1422d9;border-radius:14px;text-align:center;backdrop-filter:blur(10px)}
+.panel{padding:23px;display:flex;flex-direction:column;gap:15px}.eyebrow{color:var(--mint);font-size:10px;letter-spacing:1.8px;font-weight:800;text-transform:uppercase}h1{font-size:25px;line-height:1.12;margin:0}p{margin:0;color:var(--muted);line-height:1.55}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button,.filelabel{border:1px solid var(--line);background:#1b2940;color:var(--text);border-radius:11px;padding:11px 12px;font:inherit;font-weight:700;cursor:pointer;text-align:center}
+button:hover,.filelabel:hover{border-color:var(--violet)}button.active{background:#554a8d;border-color:#b4a7ff}
+.upload{border:1px dashed #7182a1;border-radius:13px;padding:13px;background:#0b1422}.upload input{display:block;width:100%;margin-top:10px;color:var(--muted)}
+.small{font-size:11px;color:var(--muted);line-height:1.5}.small strong{color:#f0dba0}
+textarea{width:100%;min-height:78px;resize:vertical;background:#0a1321;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px;font:inherit;line-height:1.45}
+.actions{display:flex;gap:8px}.actions button{flex:1}.primary{background:linear-gradient(120deg,#8878e9,#557fc3);border:0}
+#loadStatus{font-size:12px;color:var(--mint);min-height:18px}
+@media(max-width:800px){body{padding:12px}.shell{grid-template-columns:1fr}.stage{min-height:470px}.stage canvas{height:470px}.panel{padding:17px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<section class="stage">
+<div class="brand">FOLLOW TRACK · MOUSE COMPANION LAB</div><div class="state" id="state">● Waiting for model</div>
+<canvas id="view"></canvas><div class="caption" id="caption">Load your mouse GLB to preview the companion.</div>
+</section>
+<aside class="panel">
+<div class="eyebrow">Interactive character preview</div>
+<h1>Bring the mouse to life.</h1>
+<p>Test the companion's emotional states and motion. The original downloaded GLB is a static mesh, so this lab adds a procedural expression and gesture layer around it.</p>
+<div class="upload"><strong>1 · Load the supplied mouse model</strong><input id="modelFile" type="file" accept=".glb,model/gltf-binary"><div class="small">Choose <strong>follow-track-mouse.glb</strong> from the upload package. The file stays in this browser session; it is not sent to a server.</div></div>
+<div class="eyebrow">2 · Emotional states</div>
+<div class="controls">
+<button data-mode="idle" class="active">✦ Idle</button><button data-mode="greeting">👋 Greeting</button>
+<button data-mode="listening">◉ Listening</button><button data-mode="thinking">… Thinking</button>
+<button data-mode="happy">☺ Happy</button><button data-mode="confused">? Confused</button>
+<button data-mode="sad">☹ Concerned</button><button data-mode="celebrating">✧ Celebrate</button>
+<button data-mode="speaking">▸ Speaking</button><button data-mode="sleepy">☾ Sleepy</button>
+</div>
+<div class="eyebrow">3 · Voice test</div>
+<textarea id="line">Hey! I'm glad you're here. Let's turn your learning goal into a plan.</textarea>
+<div class="actions"><button class="primary" id="speak">▶ Speak line</button><button id="stop">Stop</button></div>
+<div id="loadStatus">Waiting for the GLB file.</div>
+<div class="small"><strong>Rigging limitation:</strong> eyelid/mouth expressions and the waving hand are preview overlays, not deformations of the original mesh. A true production rig needs bones and facial morph targets in the source GLB. This lab makes the visual states testable without pretending the source mesh is rigged.</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/loaders/GLTFLoader.js';
+const canvas=document.querySelector('#view'),status=document.querySelector('#state'),caption=document.querySelector('#caption'),loadStatus=document.querySelector('#loadStatus');
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x10182a,8,18);
+const camera=new THREE.PerspectiveCamera(34,1,.1,50);camera.position.set(0,1.55,7.3);camera.lookAt(0,1.35,0);
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xfff4ec,0x655d87,2.4));
+const key=new THREE.DirectionalLight(0xffe9d7,3);key.position.set(-3,6,6);scene.add(key);
+const rim=new THREE.DirectionalLight(0xaabaff,1.8);rim.position.set(4,3,-4);scene.add(rim);
+const root=new THREE.Group();scene.add(root);
+const overlay=new THREE.Group();root.add(overlay);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.55});
+const dark=mat(0x302027),white=mat(0xfff8ef),iris=mat(0x33251f),pink=mat(0xd96f78),brown=mat(0x9b6749);
+function ball(parent,m,p,s){const o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m);o.position.set(...p);o.scale.set(...s);parent.add(o);return o}
+function capsule(parent,m,a,b,r){const d=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const o=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.01,d.length()-r*2),5,10),m);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(o);return o}
+let model=null,modelUrl=null,eyeL=[],eyeR=[],lids=[],mouth=null,handRig=null,mode='idle',speech=false,speechAt=0,blink=0,nextBlink=performance.now()+1500,waveUntil=0,baseY=0;
+function buildFace(box){
+ overlay.clear();const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3()),front=box.max.z+.025;
+ const y=center.y+size.y*.16,eyeX=size.x*.105,eyeY=size.y*.035,eyeZ=front;
+ for(const x of [-eyeX,eyeX]){ball(overlay,white,[x,y,eyeZ],[size.x*.025,size.y*.035,.018]);const e=ball(overlay,iris,[x,y,eyeZ+.018],[size.x*.012,size.y*.022,.012]);eyeL.push(e);const lid=ball(overlay,brown,[x,y+size.y*.025,eyeZ+.035],[size.x*.026,.001,.018]);lids.push(lid);}
+ mouth=ball(overlay,dark,[0,center.y-size.y*.02,front+.025],[size.x*.018,size.y*.009,.014]);
+ const cheekMat=new THREE.MeshBasicMaterial({color:0xe98b86,transparent:true,opacity:.62});
+ ball(overlay,cheekMat,[-eyeX*1.55,y-size.y*.075,front],[size.x*.025,size.y*.012,.006]);
+ ball(overlay,cheekMat,[eyeX*1.55,y-size.y*.075,front],[size.x*.025,size.y*.012,.006]);
+ // A clearly separated gesture prop: it does not deform or claim to be the mesh's own arm.
+ handRig=new THREE.Group();handRig.position.set(size.x*.43,center.y-size.y*.05,front+.05);overlay.add(handRig);
+ capsule(handRig,brown,[0,0,0],[size.x*.06,size.y*.13,0],size.x*.025);
+ ball(handRig,brown,[size.x*.06,size.y*.14,0],[size.x*.045,size.y*.045,size.x*.035]);
+ for(let i=0;i<3;i++)capsule(handRig,brown,[size.x*.06,size.y*.15,0],[size.x*(.035+i*.025),size.y*(.21+(i===1?.025:0)),0],size.x*.009);
+ handRig.visible=false;
+}
+async function loadFile(file){if(!file)return;loadStatus.textContent='Loading model…';try{const url=URL.createObjectURL(file);const gltf=await new GLTFLoader().loadAsync(url);if(model){root.remove(model);model=null;}model=gltf.scene;root.add(model);const raw=new THREE.Box3().setFromObject(model),rs=raw.getSize(new THREE.Vector3());if(rs.z>rs.y*1.15)model.rotation.x=Math.PI/2;let box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());const scale=2.65/Math.max(size.y,size.z,.01);model.scale.setScalar(scale);model.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);box=new THREE.Box3().setFromObject(model);size=box.getSize(new THREE.Vector3());baseY=0;camera.position.set(0,size.y*.58,Math.max(5.3,size.z*2.25));camera.lookAt(0,size.y*.48,0);buildFace(box);loadStatus.textContent='Mouse loaded. Select an emotional state.';setMode('greeting');if(modelUrl)URL.revokeObjectURL(modelUrl);modelUrl=url;}catch(e){console.error(e);loadStatus.textContent='Could not load this GLB. Try the original .glb file.';}}
+document.querySelector('#modelFile').addEventListener('change',e=>loadFile(e.target.files?.[0]));
+function setMode(next){mode=next;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===next));const labels={idle:'Idle',greeting:'Greeting',listening:'Listening',thinking:'Thinking',happy:'Happy',confused:'Confused',sad:'Concerned',celebrating:'Celebrating',speaking:'Speaking',sleepy:'Sleepy'};status.textContent='● '+labels[next];const lines={idle:'I’m right here whenever you need me.',greeting:'Hey! Great to see you. 👋',listening:'I’m listening. Take your time.',thinking:'Hmm… let me think this through.',happy:'That’s a lovely bit of progress!',confused:'Wait… let me make sure I understand.',sad:'That sounds difficult. We can take it slowly.',celebrating:'You did it! That deserves a little celebration!',speaking:'Here is what I wanted to tell you.',sleepy:'Long day? Let’s take one small step.'};caption.textContent=lines[next];waveUntil=next==='greeting'||next==='celebrating'?performance.now()+2600:0;if(handRig)handRig.visible=next==='greeting'||next==='celebrating';}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{speechSynthesis.cancel();speech=false;setMode(b.dataset.mode)}));
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function animate(now){requestAnimationFrame(animate);const t=now*.001;if(model){const thinking=mode==='thinking',listen=mode==='listening';root.rotation.y=THREE.MathUtils.lerp(root.rotation.y,thinking?Math.sin(t*1.4)*.18:listen?Math.sin(t*2)*.06:Math.sin(t*.55)*.025,.07);root.rotation.z=THREE.MathUtils.lerp(root.rotation.z,mode==='confused'?.10:mode==='sad'?.08:0,.06);root.position.y=Math.sin(t*1.7)*.025+(mode==='happy'||mode==='celebrating'?Math.abs(Math.sin(t*5))*.055:0);if(handRig){handRig.rotation.z=(now<waveUntil)?Math.sin(now*.018)*.72-.5:THREE.MathUtils.lerp(handRig.rotation.z,0,.08);}if(mouth){mouth.scale.y=speech?.009+Math.abs(Math.sin((now-speechAt)/85))*.035:THREE.MathUtils.lerp(mouth.scale.y,mode==='happy'||mode==='celebrating'?.018:mode==='sad'?.004:.009,.12);}if(now>nextBlink){blink=1;nextBlink=now+2100+Math.random()*2400;}if(blink>0){blink=Math.max(0,blink-.16);lids.forEach(l=>l.scale.y=.001+blink*.03);eyeL.forEach(e=>e.scale.y=.022*(1-blink*.9));}else{lids.forEach(l=>l.scale.y=THREE.MathUtils.lerp(l.scale.y,.001,.25));eyeL.forEach(e=>e.scale.y=THREE.MathUtils.lerp(e.scale.y,.022,.25));}}renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+function voice(){const text=document.querySelector('#line').value.trim();if(!text)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.94;u.pitch=1.06;u.onstart=()=>{speech=true;speechAt=performance.now();setMode('speaking')};u.onend=()=>{speech=false;setMode('idle')};u.onerror=()=>{speech=false;setMode('idle')};speechSynthesis.speak(u)}
+document.querySelector('#speak').addEventListener('click',voice);document.querySelector('#stop').addEventListener('click',()=>{speechSynthesis.cancel();speech=false;setMode('idle')});
+</script>
+</body></html>
