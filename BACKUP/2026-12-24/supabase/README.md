@@ -13,6 +13,7 @@ This checkpoint branch is based on the latest production GitHub commit, includin
 - `schema-catalog.json`: live public tables/columns, constraints, indexes, views, extensions, and Storage bucket configuration.
 - `security-and-routines.json`: public RLS policies, SQL routine definitions, and triggers.
 - `migration-manifest.json`: the live migration ledger and deployed Edge Function versions/configuration metadata.
+- `reference-schema-context-only.sql`: the schema text you supplied, preserved verbatim as a planning reference. It is explicitly not executable migration SQL and must be reconciled with the live catalog before use.
 
 The previous 2026-12-23 snapshot had fewer recorded migrations and omitted the deployed `generate-learning-track` function from its inventory. This snapshot was re-read from the active production project.
 
