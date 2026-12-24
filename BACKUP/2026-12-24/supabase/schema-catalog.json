@@ -1,0 +1,4311 @@
+{
+  "captured_at_utc": "2026-12-24T06:28:08.375502",
+  "project_ref": "fhgnnmaftduhmojcehfc",
+  "tables": [
+    {
+      "name": "account_event_notices",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "acknowledged_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "account_event_notices_pkey",
+          "definition": "CREATE UNIQUE INDEX account_event_notices_pkey ON public.account_event_notices USING btree (id)"
+        },
+        {
+          "name": "account_event_notices_user_idx",
+          "definition": "CREATE INDEX account_event_notices_user_idx ON public.account_event_notices USING btree (user_id, created_at DESC)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "account_event_notices_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "account_restrictions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "lifted_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "lifted_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "account_restrictions_pkey",
+          "definition": "CREATE UNIQUE INDEX account_restrictions_pkey ON public.account_restrictions USING btree (id)"
+        },
+        {
+          "name": "account_restrictions_user_active_idx",
+          "definition": "CREATE INDEX account_restrictions_user_active_idx ON public.account_restrictions USING btree (user_id, lifted_at, expires_at)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "account_restrictions_kind_check",
+          "type": "c",
+          "definition": "CHECK (kind = ANY (ARRAY['suspended'::text, 'deactivated'::text]))"
+        },
+        {
+          "name": "account_restrictions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "account_restrictions_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "achievement_claims",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "achievement_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "event_key",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "achievement_claims_pkey",
+          "definition": "CREATE UNIQUE INDEX achievement_claims_pkey ON public.achievement_claims USING btree (id)"
+        },
+        {
+          "name": "achievement_claims_user_id_event_key_key",
+          "definition": "CREATE UNIQUE INDEX achievement_claims_user_id_event_key_key ON public.achievement_claims USING btree (user_id, event_key)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "achievement_claims_achievement_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (achievement_id) REFERENCES achievement_definitions(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "achievement_claims_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "achievement_claims_user_id_event_key_key",
+          "type": "u",
+          "definition": "UNIQUE (user_id, event_key)"
+        },
+        {
+          "name": "achievement_claims_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "achievement_definitions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "icon",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "default": "'milestone'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "target_value",
+          "type": "integer",
+          "default": "1",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "achievement_definitions_code_key",
+          "definition": "CREATE UNIQUE INDEX achievement_definitions_code_key ON public.achievement_definitions USING btree (code)"
+        },
+        {
+          "name": "achievement_definitions_pkey",
+          "definition": "CREATE UNIQUE INDEX achievement_definitions_pkey ON public.achievement_definitions USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "achievement_definitions_code_key",
+          "type": "u",
+          "definition": "UNIQUE (code)"
+        },
+        {
+          "name": "achievement_definitions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "admin_audit_logs",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "actor_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "target_user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "target_track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "target_type",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "target_id",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "before",
+          "type": "jsonb",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "after",
+          "type": "jsonb",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "admin_audit_logs_created_at_idx",
+          "definition": "CREATE INDEX admin_audit_logs_created_at_idx ON public.admin_audit_logs USING btree (created_at DESC)"
+        },
+        {
+          "name": "admin_audit_logs_pkey",
+          "definition": "CREATE UNIQUE INDEX admin_audit_logs_pkey ON public.admin_audit_logs USING btree (id)"
+        },
+        {
+          "name": "admin_audit_logs_target_idx",
+          "definition": "CREATE INDEX admin_audit_logs_target_idx ON public.admin_audit_logs USING btree (target_type, target_id, created_at DESC)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "admin_audit_logs_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "admin_notifications",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "target_path",
+          "type": "text",
+          "default": "'/pages/admin/index.html'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "admin_notifications_pkey",
+          "definition": "CREATE UNIQUE INDEX admin_notifications_pkey ON public.admin_notifications USING btree (id)"
+        },
+        {
+          "name": "admin_notifications_unread_idx",
+          "definition": "CREATE INDEX admin_notifications_unread_idx ON public.admin_notifications USING btree (created_at DESC) WHERE (read_at IS NULL)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "admin_notifications_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "focus_sessions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "duration_seconds",
+          "type": "integer",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "topics_completed",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'active'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "paused_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "accumulated_paused_seconds",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "topic_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "configured_duration_seconds",
+          "type": "integer",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "module_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "focus_sessions_id_user_track_unique",
+          "definition": "CREATE UNIQUE INDEX focus_sessions_id_user_track_unique ON public.focus_sessions USING btree (id, user_id, track_id)"
+        },
+        {
+          "name": "focus_sessions_pkey",
+          "definition": "CREATE UNIQUE INDEX focus_sessions_pkey ON public.focus_sessions USING btree (id)"
+        },
+        {
+          "name": "focus_sessions_track_user_started_idx",
+          "definition": "CREATE INDEX focus_sessions_track_user_started_idx ON public.focus_sessions USING btree (track_id, user_id, started_at DESC)"
+        },
+        {
+          "name": "focus_sessions_user_track_started_shared_idx",
+          "definition": "CREATE INDEX focus_sessions_user_track_started_shared_idx ON public.focus_sessions USING btree (user_id, track_id, started_at DESC)"
+        },
+        {
+          "name": "one_active_session_per_user_track",
+          "definition": "CREATE UNIQUE INDEX one_active_session_per_user_track ON public.focus_sessions USING btree (user_id, track_id) WHERE (status = 'active'::text)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "focus_sessions_configured_duration_check",
+          "type": "c",
+          "definition": "CHECK (configured_duration_seconds IS NULL OR configured_duration_seconds >= 1800 AND configured_duration_seconds <= 10800)"
+        },
+        {
+          "name": "focus_sessions_id_user_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, user_id, track_id)"
+        },
+        {
+          "name": "focus_sessions_module_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (module_id, track_id) REFERENCES track_modules(id, track_id) ON DELETE SET NULL"
+        },
+        {
+          "name": "focus_sessions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "focus_sessions_topic_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (topic_id, track_id) REFERENCES track_topics(id, track_id) ON DELETE SET NULL"
+        },
+        {
+          "name": "focus_sessions_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "focus_sessions_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "focus_sessions_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "interview_question_progress",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "question_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "default": "'new'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "interview_question_progress_pkey",
+          "definition": "CREATE UNIQUE INDEX interview_question_progress_pkey ON public.interview_question_progress USING btree (user_id, question_id)"
+        },
+        {
+          "name": "interview_question_progress_track_user_idx",
+          "definition": "CREATE INDEX interview_question_progress_track_user_idx ON public.interview_question_progress USING btree (track_id, user_id)"
+        },
+        {
+          "name": "interview_question_progress_user_track_state_shared_idx",
+          "definition": "CREATE INDEX interview_question_progress_user_track_state_shared_idx ON public.interview_question_progress USING btree (user_id, track_id, state, updated_at)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "interview_question_progress_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, question_id)"
+        },
+        {
+          "name": "interview_question_progress_question_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (question_id) REFERENCES interview_questions(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "interview_question_progress_question_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (question_id, track_id) REFERENCES interview_questions(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "interview_question_progress_state_admin_check",
+          "type": "c",
+          "definition": "CHECK (state = ANY (ARRAY['new'::text, 'practised'::text, 'review'::text]))"
+        },
+        {
+          "name": "interview_question_progress_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "interview_question_progress_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "interview_questions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "module_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "interview_questions_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX interview_questions_id_track_unique ON public.interview_questions USING btree (id, track_id)"
+        },
+        {
+          "name": "interview_questions_pkey",
+          "definition": "CREATE UNIQUE INDEX interview_questions_pkey ON public.interview_questions USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "interview_questions_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "interview_questions_module_id_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (module_id, track_id) REFERENCES track_modules(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "interview_questions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "interview_questions_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "league_memberships",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "season_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "league_tier_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "points",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "league_memberships_pkey",
+          "definition": "CREATE UNIQUE INDEX league_memberships_pkey ON public.league_memberships USING btree (user_id, season_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "league_memberships_league_tier_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (league_tier_id) REFERENCES league_tiers(id)"
+        },
+        {
+          "name": "league_memberships_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, season_id)"
+        },
+        {
+          "name": "league_memberships_season_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (season_id) REFERENCES league_seasons(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "league_memberships_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "league_points_transactions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "season_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "event_key",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "points",
+          "type": "integer",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "league_points_transactions_pkey",
+          "definition": "CREATE UNIQUE INDEX league_points_transactions_pkey ON public.league_points_transactions USING btree (id)"
+        },
+        {
+          "name": "league_points_transactions_user_id_event_key_key",
+          "definition": "CREATE UNIQUE INDEX league_points_transactions_user_id_event_key_key ON public.league_points_transactions USING btree (user_id, event_key)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "league_points_transactions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "league_points_transactions_season_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (season_id) REFERENCES league_seasons(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "league_points_transactions_user_id_event_key_key",
+          "type": "u",
+          "definition": "UNIQUE (user_id, event_key)"
+        },
+        {
+          "name": "league_points_transactions_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "league_seasons",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "starts_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "default": "false",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "league_seasons_pkey",
+          "definition": "CREATE UNIQUE INDEX league_seasons_pkey ON public.league_seasons USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "league_seasons_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "league_tiers",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "minimum_points",
+          "type": "integer",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "league_tiers_minimum_points_key",
+          "definition": "CREATE UNIQUE INDEX league_tiers_minimum_points_key ON public.league_tiers USING btree (minimum_points)"
+        },
+        {
+          "name": "league_tiers_pkey",
+          "definition": "CREATE UNIQUE INDEX league_tiers_pkey ON public.league_tiers USING btree (id)"
+        },
+        {
+          "name": "league_tiers_position_key",
+          "definition": "CREATE UNIQUE INDEX league_tiers_position_key ON public.league_tiers USING btree (\"position\")"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "league_tiers_minimum_points_key",
+          "type": "u",
+          "definition": "UNIQUE (minimum_points)"
+        },
+        {
+          "name": "league_tiers_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "league_tiers_position_key",
+          "type": "u",
+          "definition": "UNIQUE (\"position\")"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "learning_events",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "event_key",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "learning_events_pkey",
+          "definition": "CREATE UNIQUE INDEX learning_events_pkey ON public.learning_events USING btree (id)"
+        },
+        {
+          "name": "learning_events_track_user_created_idx",
+          "definition": "CREATE INDEX learning_events_track_user_created_idx ON public.learning_events USING btree (track_id, user_id, created_at DESC)"
+        },
+        {
+          "name": "learning_events_user_id_event_key_key",
+          "definition": "CREATE UNIQUE INDEX learning_events_user_id_event_key_key ON public.learning_events USING btree (user_id, event_key)"
+        },
+        {
+          "name": "learning_events_user_track_created_shared_idx",
+          "definition": "CREATE INDEX learning_events_user_track_created_shared_idx ON public.learning_events USING btree (user_id, track_id, created_at DESC)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "learning_events_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "learning_events_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "learning_events_user_id_event_key_key",
+          "type": "u",
+          "definition": "UNIQUE (user_id, event_key)"
+        },
+        {
+          "name": "learning_events_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "learning_events_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "learning_tracks",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "subtitle",
+          "type": "text",
+          "default": "''::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": "''::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "owner_display_name",
+          "type": "text",
+          "default": "'Learner'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "visibility",
+          "type": "text",
+          "default": "'private'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "default": "'manual'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "schema_version",
+          "type": "integer",
+          "default": "1",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "content_version",
+          "type": "integer",
+          "default": "1",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "import_key",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "approval_status",
+          "type": "text",
+          "default": "'approved'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "submitted_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "reviewed_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "review_note",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "curriculum_metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "learning_tracks_owner_content_hash_uidx",
+          "definition": "CREATE UNIQUE INDEX learning_tracks_owner_content_hash_uidx ON public.learning_tracks USING btree (owner_id, content_hash) WHERE (content_hash IS NOT NULL)"
+        },
+        {
+          "name": "learning_tracks_owner_import_key_idx",
+          "definition": "CREATE UNIQUE INDEX learning_tracks_owner_import_key_idx ON public.learning_tracks USING btree (owner_id, import_key) WHERE (import_key IS NOT NULL)"
+        },
+        {
+          "name": "learning_tracks_pending_review_idx",
+          "definition": "CREATE INDEX learning_tracks_pending_review_idx ON public.learning_tracks USING btree (submitted_at DESC) WHERE ((approval_status = 'pending'::text) AND (archived_at IS NULL))"
+        },
+        {
+          "name": "learning_tracks_pkey",
+          "definition": "CREATE UNIQUE INDEX learning_tracks_pkey ON public.learning_tracks USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "learning_tracks_approval_status_check",
+          "type": "c",
+          "definition": "CHECK (approval_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))"
+        },
+        {
+          "name": "learning_tracks_curriculum_metadata_object",
+          "type": "c",
+          "definition": "CHECK (jsonb_typeof(curriculum_metadata) = 'object'::text)"
+        },
+        {
+          "name": "learning_tracks_owner_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (owner_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "learning_tracks_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "learning_tracks_reviewed_by_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (reviewed_by) REFERENCES profiles(id) ON DELETE SET NULL"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "practice_task_progress",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "task_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "practice_task_progress_pkey",
+          "definition": "CREATE UNIQUE INDEX practice_task_progress_pkey ON public.practice_task_progress USING btree (user_id, task_id)"
+        },
+        {
+          "name": "practice_task_progress_track_user_idx",
+          "definition": "CREATE INDEX practice_task_progress_track_user_idx ON public.practice_task_progress USING btree (track_id, user_id)"
+        },
+        {
+          "name": "practice_task_progress_user_track_completed_shared_idx",
+          "definition": "CREATE INDEX practice_task_progress_user_track_completed_shared_idx ON public.practice_task_progress USING btree (user_id, track_id, completed_at)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "practice_task_progress_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, task_id)"
+        },
+        {
+          "name": "practice_task_progress_task_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (task_id) REFERENCES practice_tasks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "practice_task_progress_task_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (task_id, track_id) REFERENCES practice_tasks(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "practice_task_progress_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "practice_task_progress_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "practice_tasks",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "module_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "practice_tasks_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX practice_tasks_id_track_unique ON public.practice_tasks USING btree (id, track_id)"
+        },
+        {
+          "name": "practice_tasks_pkey",
+          "definition": "CREATE UNIQUE INDEX practice_tasks_pkey ON public.practice_tasks USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "practice_tasks_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "practice_tasks_module_id_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (module_id, track_id) REFERENCES track_modules(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "practice_tasks_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "practice_tasks_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "profiles",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "username",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "default": "'Learner'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "avatar_url",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "timezone",
+          "type": "text",
+          "default": "'UTC'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "locale",
+          "type": "text",
+          "default": "'en-US'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "reward_preferences",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "default_level",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "default_goal",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "active_track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "settings",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "avatar_removed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "profiles_pkey",
+          "definition": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+        },
+        {
+          "name": "profiles_username_case_insensitive_idx",
+          "definition": "CREATE UNIQUE INDEX profiles_username_case_insensitive_idx ON public.profiles USING btree (lower(username)) WHERE (username IS NOT NULL)"
+        },
+        {
+          "name": "profiles_username_lower_idx",
+          "definition": "CREATE UNIQUE INDEX profiles_username_lower_idx ON public.profiles USING btree (lower(username)) WHERE (username IS NOT NULL)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "profiles_active_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (active_track_id) REFERENCES learning_tracks(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "profiles_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "profiles_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "rank_tiers",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "minimum_xp",
+          "type": "integer",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "icon",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "color",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "rank_tiers_minimum_xp_key",
+          "definition": "CREATE UNIQUE INDEX rank_tiers_minimum_xp_key ON public.rank_tiers USING btree (minimum_xp)"
+        },
+        {
+          "name": "rank_tiers_name_key",
+          "definition": "CREATE UNIQUE INDEX rank_tiers_name_key ON public.rank_tiers USING btree (name)"
+        },
+        {
+          "name": "rank_tiers_pkey",
+          "definition": "CREATE UNIQUE INDEX rank_tiers_pkey ON public.rank_tiers USING btree (id)"
+        },
+        {
+          "name": "rank_tiers_position_key",
+          "definition": "CREATE UNIQUE INDEX rank_tiers_position_key ON public.rank_tiers USING btree (\"position\")"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "rank_tiers_minimum_xp_key",
+          "type": "u",
+          "definition": "UNIQUE (minimum_xp)"
+        },
+        {
+          "name": "rank_tiers_name_key",
+          "type": "u",
+          "definition": "UNIQUE (name)"
+        },
+        {
+          "name": "rank_tiers_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "rank_tiers_position_key",
+          "type": "u",
+          "definition": "UNIQUE (\"position\")"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "reward_claims",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "reward_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "claimed_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "reward_claims_pkey",
+          "definition": "CREATE UNIQUE INDEX reward_claims_pkey ON public.reward_claims USING btree (user_id, reward_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "reward_claims_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, reward_id)"
+        },
+        {
+          "name": "reward_claims_reward_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (reward_id) REFERENCES rewards(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "reward_claims_reward_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (reward_id, track_id) REFERENCES rewards(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "reward_claims_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "reward_claims_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "reward_claims_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "rewards",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "trigger_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "trigger_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "icon",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "default": "'milestone'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "cost_label",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "default": "'fallback'::text",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "rewards_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX rewards_id_track_unique ON public.rewards USING btree (id, track_id)"
+        },
+        {
+          "name": "rewards_pkey",
+          "definition": "CREATE UNIQUE INDEX rewards_pkey ON public.rewards USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "rewards_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "rewards_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "rewards_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "signup_approval_receipts",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "receipt_hash",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'pending'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "signup_approval_receipts_pkey",
+          "definition": "CREATE UNIQUE INDEX signup_approval_receipts_pkey ON public.signup_approval_receipts USING btree (user_id)"
+        },
+        {
+          "name": "signup_approval_receipts_receipt_hash_key",
+          "definition": "CREATE UNIQUE INDEX signup_approval_receipts_receipt_hash_key ON public.signup_approval_receipts USING btree (receipt_hash)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "signup_approval_receipts_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "signup_approval_receipts_receipt_hash_check",
+          "type": "c",
+          "definition": "CHECK (receipt_hash ~ '^[0-9a-f]{64}$'::text)"
+        },
+        {
+          "name": "signup_approval_receipts_receipt_hash_key",
+          "type": "u",
+          "definition": "UNIQUE (receipt_hash)"
+        },
+        {
+          "name": "signup_approval_receipts_status_check",
+          "type": "c",
+          "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'disapproved'::text]))"
+        },
+        {
+          "name": "signup_approval_receipts_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "topic_progress",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "topic_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "mastery",
+          "type": "text",
+          "default": "'learning'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "completed_by_topic_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "topic_progress_pkey",
+          "definition": "CREATE UNIQUE INDEX topic_progress_pkey ON public.topic_progress USING btree (user_id, topic_id)"
+        },
+        {
+          "name": "topic_progress_track_user_idx",
+          "definition": "CREATE INDEX topic_progress_track_user_idx ON public.topic_progress USING btree (track_id, user_id)"
+        },
+        {
+          "name": "topic_progress_user_track_shared_idx",
+          "definition": "CREATE INDEX topic_progress_user_track_shared_idx ON public.topic_progress USING btree (user_id, track_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "topic_progress_completed_by_topic_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (completed_by_topic_id, track_id) REFERENCES track_topics(id, track_id) ON DELETE SET NULL (completed_by_topic_id)"
+        },
+        {
+          "name": "topic_progress_mastery_admin_check",
+          "type": "c",
+          "definition": "CHECK (mastery = ANY (ARRAY['confident'::text, 'learning'::text, 'review'::text]))"
+        },
+        {
+          "name": "topic_progress_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, topic_id)"
+        },
+        {
+          "name": "topic_progress_topic_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (topic_id) REFERENCES track_topics(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_progress_track_topic_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (topic_id, track_id) REFERENCES track_topics(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_progress_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_progress_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "topic_progress_history",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "topic_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "previous_completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "previous_mastery",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "mastery",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "event_key",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "topic_progress_history_pkey",
+          "definition": "CREATE UNIQUE INDEX topic_progress_history_pkey ON public.topic_progress_history USING btree (id)"
+        },
+        {
+          "name": "topic_progress_history_user_id_event_key_key",
+          "definition": "CREATE UNIQUE INDEX topic_progress_history_user_id_event_key_key ON public.topic_progress_history USING btree (user_id, event_key)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "topic_progress_history_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "topic_progress_history_topic_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (topic_id, track_id) REFERENCES track_topics(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_progress_history_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_progress_history_user_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_progress_history_user_id_event_key_key",
+          "type": "u",
+          "definition": "UNIQUE (user_id, event_key)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "topic_resources",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "topic_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "resource_type",
+          "type": "text",
+          "default": "'link'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "content",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "topic_resources_pkey",
+          "definition": "CREATE UNIQUE INDEX topic_resources_pkey ON public.topic_resources USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "topic_resources_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "topic_resources_topic_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (topic_id) REFERENCES track_topics(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_resources_topic_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (topic_id, track_id) REFERENCES track_topics(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "topic_resources_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_access_restrictions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "lifted_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "lifted_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_access_restrictions_pkey",
+          "definition": "CREATE UNIQUE INDEX track_access_restrictions_pkey ON public.track_access_restrictions USING btree (id)"
+        },
+        {
+          "name": "track_access_restrictions_user_track_active_idx",
+          "definition": "CREATE INDEX track_access_restrictions_user_track_active_idx ON public.track_access_restrictions USING btree (user_id, track_id, lifted_at, expires_at)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_access_restrictions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "track_access_restrictions_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_access_restrictions_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_item_progress",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "item_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'not_started'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "progress_percent",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "default": "''::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "evidence",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "revision",
+          "type": "integer",
+          "default": "1",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_item_progress_item_idx",
+          "definition": "CREATE INDEX track_item_progress_item_idx ON public.track_item_progress USING btree (item_id)"
+        },
+        {
+          "name": "track_item_progress_pkey",
+          "definition": "CREATE UNIQUE INDEX track_item_progress_pkey ON public.track_item_progress USING btree (id)"
+        },
+        {
+          "name": "track_item_progress_user_item_unique",
+          "definition": "CREATE UNIQUE INDEX track_item_progress_user_item_unique ON public.track_item_progress USING btree (user_id, item_id)"
+        },
+        {
+          "name": "track_item_progress_user_updated_idx",
+          "definition": "CREATE INDEX track_item_progress_user_updated_idx ON public.track_item_progress USING btree (user_id, updated_at DESC)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_item_progress_completion_consistent",
+          "type": "c",
+          "definition": "CHECK (status = 'completed'::text AND progress_percent = 100 AND completed_at IS NOT NULL OR status <> 'completed'::text)"
+        },
+        {
+          "name": "track_item_progress_evidence_object",
+          "type": "c",
+          "definition": "CHECK (jsonb_typeof(evidence) = 'object'::text)"
+        },
+        {
+          "name": "track_item_progress_item_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (item_id) REFERENCES track_items(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_item_progress_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "track_item_progress_progress_percent_check",
+          "type": "c",
+          "definition": "CHECK (progress_percent >= 0 AND progress_percent <= 100)"
+        },
+        {
+          "name": "track_item_progress_revision_check",
+          "type": "c",
+          "definition": "CHECK (revision > 0)"
+        },
+        {
+          "name": "track_item_progress_status_check",
+          "type": "c",
+          "definition": "CHECK (status = ANY (ARRAY['not_started'::text, 'in_progress'::text, 'completed'::text, 'skipped'::text, 'blocked'::text]))"
+        },
+        {
+          "name": "track_item_progress_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_item_progress_user_item_unique",
+          "type": "u",
+          "definition": "UNIQUE (user_id, item_id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_items",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "parent_item_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "item_key",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "item_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": "''::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "estimated_minutes",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "is_required",
+          "type": "boolean",
+          "default": "true",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "completion_criteria",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "content",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "resources",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "dependencies",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_items_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX track_items_id_track_unique ON public.track_items USING btree (id, track_id)"
+        },
+        {
+          "name": "track_items_pkey",
+          "definition": "CREATE UNIQUE INDEX track_items_pkey ON public.track_items USING btree (id)"
+        },
+        {
+          "name": "track_items_track_key_unique",
+          "definition": "CREATE UNIQUE INDEX track_items_track_key_unique ON public.track_items USING btree (track_id, item_key)"
+        },
+        {
+          "name": "track_items_track_parent_position_idx",
+          "definition": "CREATE INDEX track_items_track_parent_position_idx ON public.track_items USING btree (track_id, parent_item_id, \"position\")"
+        },
+        {
+          "name": "track_items_track_type_idx",
+          "definition": "CREATE INDEX track_items_track_type_idx ON public.track_items USING btree (track_id, item_type)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_items_completion_array",
+          "type": "c",
+          "definition": "CHECK (jsonb_typeof(completion_criteria) = 'array'::text)"
+        },
+        {
+          "name": "track_items_content_object",
+          "type": "c",
+          "definition": "CHECK (jsonb_typeof(content) = 'object'::text)"
+        },
+        {
+          "name": "track_items_dependencies_array",
+          "type": "c",
+          "definition": "CHECK (jsonb_typeof(dependencies) = 'array'::text)"
+        },
+        {
+          "name": "track_items_estimated_minutes_check",
+          "type": "c",
+          "definition": "CHECK (estimated_minutes >= 0)"
+        },
+        {
+          "name": "track_items_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "track_items_no_self_parent",
+          "type": "c",
+          "definition": "CHECK (parent_item_id IS NULL OR parent_item_id <> id)"
+        },
+        {
+          "name": "track_items_parent_fk",
+          "type": "f",
+          "definition": "FOREIGN KEY (parent_item_id, track_id) REFERENCES track_items(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_items_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "track_items_position_check",
+          "type": "c",
+          "definition": "CHECK (\"position\" >= 0)"
+        },
+        {
+          "name": "track_items_resources_array",
+          "type": "c",
+          "definition": "CHECK (jsonb_typeof(resources) = 'array'::text)"
+        },
+        {
+          "name": "track_items_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_items_track_key_unique",
+          "type": "u",
+          "definition": "UNIQUE (track_id, item_key)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_modules",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "default": "''::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_modules_id_track_id_key",
+          "definition": "CREATE UNIQUE INDEX track_modules_id_track_id_key ON public.track_modules USING btree (id, track_id)"
+        },
+        {
+          "name": "track_modules_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX track_modules_id_track_unique ON public.track_modules USING btree (id, track_id)"
+        },
+        {
+          "name": "track_modules_pkey",
+          "definition": "CREATE UNIQUE INDEX track_modules_pkey ON public.track_modules USING btree (id)"
+        },
+        {
+          "name": "track_modules_track_content_hash_uidx",
+          "definition": "CREATE UNIQUE INDEX track_modules_track_content_hash_uidx ON public.track_modules USING btree (track_id, content_hash) WHERE (content_hash IS NOT NULL)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_modules_id_track_id_key",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "track_modules_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "track_modules_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "track_modules_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_progress",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "expected_revision",
+          "type": "integer",
+          "default": "1",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "active_session_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_progress_pkey",
+          "definition": "CREATE UNIQUE INDEX track_progress_pkey ON public.track_progress USING btree (user_id, track_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_progress_active_session_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (active_session_id, user_id, track_id) REFERENCES focus_sessions(id, user_id, track_id) ON DELETE SET NULL"
+        },
+        {
+          "name": "track_progress_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, track_id)"
+        },
+        {
+          "name": "track_progress_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_progress_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_progress_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_share_links",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "show_global_stats",
+          "type": "boolean",
+          "default": "true",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "show_activity",
+          "type": "boolean",
+          "default": "true",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "show_current_focus",
+          "type": "boolean",
+          "default": "false",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_share_links_code_uidx",
+          "definition": "CREATE UNIQUE INDEX track_share_links_code_uidx ON public.track_share_links USING btree (code)"
+        },
+        {
+          "name": "track_share_links_one_active_per_track_uidx",
+          "definition": "CREATE UNIQUE INDEX track_share_links_one_active_per_track_uidx ON public.track_share_links USING btree (user_id, track_id) WHERE (is_active AND (revoked_at IS NULL))"
+        },
+        {
+          "name": "track_share_links_pkey",
+          "definition": "CREATE UNIQUE INDEX track_share_links_pkey ON public.track_share_links USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_share_links_code_check",
+          "type": "c",
+          "definition": "CHECK (code ~ '^[0-9A-Za-z]{8}$'::text)"
+        },
+        {
+          "name": "track_share_links_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "track_share_links_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "track_topics",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "module_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "parent_topic_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "content_hash",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "track_topics_id_track_uidx",
+          "definition": "CREATE UNIQUE INDEX track_topics_id_track_uidx ON public.track_topics USING btree (id, track_id)"
+        },
+        {
+          "name": "track_topics_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX track_topics_id_track_unique ON public.track_topics USING btree (id, track_id)"
+        },
+        {
+          "name": "track_topics_pkey",
+          "definition": "CREATE UNIQUE INDEX track_topics_pkey ON public.track_topics USING btree (id)"
+        },
+        {
+          "name": "track_topics_root_position_unique",
+          "definition": "CREATE UNIQUE INDEX track_topics_root_position_unique ON public.track_topics USING btree (module_id, \"position\") WHERE (parent_topic_id IS NULL)"
+        },
+        {
+          "name": "track_topics_track_content_hash_uidx",
+          "definition": "CREATE UNIQUE INDEX track_topics_track_content_hash_uidx ON public.track_topics USING btree (track_id, content_hash) WHERE (content_hash IS NOT NULL)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "track_topics_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "track_topics_module_id_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (module_id, track_id) REFERENCES track_modules(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "track_topics_parent_topic_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (parent_topic_id, track_id) REFERENCES track_topics(id, track_id) ON DELETE SET NULL (parent_topic_id)"
+        },
+        {
+          "name": "track_topics_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "track_topics_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_achievements",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "achievement_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "earned_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_achievements_pkey",
+          "definition": "CREATE UNIQUE INDEX user_achievements_pkey ON public.user_achievements USING btree (user_id, achievement_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_achievements_achievement_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (achievement_id) REFERENCES achievement_definitions(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "user_achievements_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, achievement_id)"
+        },
+        {
+          "name": "user_achievements_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_activity_daily",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "day",
+          "type": "date",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "topics_completed",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "practice_completed",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "interview_completed",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "study_seconds",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "xp_earned",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "streak",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_activity_daily_pkey",
+          "definition": "CREATE UNIQUE INDEX user_activity_daily_pkey ON public.user_activity_daily USING btree (user_id, track_id, day)"
+        },
+        {
+          "name": "user_activity_daily_user_day_idx",
+          "definition": "CREATE INDEX user_activity_daily_user_day_idx ON public.user_activity_daily USING btree (user_id, day DESC)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_activity_daily_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, track_id, day)"
+        },
+        {
+          "name": "user_activity_daily_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "user_activity_daily_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_capabilities",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "special_user",
+          "type": "boolean",
+          "default": "false",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "granted_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "idx_user_capabilities_special_user",
+          "definition": "CREATE INDEX idx_user_capabilities_special_user ON public.user_capabilities USING btree (special_user) WHERE (special_user = true)"
+        },
+        {
+          "name": "user_capabilities_pkey",
+          "definition": "CREATE UNIQUE INDEX user_capabilities_pkey ON public.user_capabilities USING btree (user_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_capabilities_grant_consistency",
+          "type": "c",
+          "definition": "CHECK (special_user = false OR granted_by IS NOT NULL AND granted_at IS NOT NULL)"
+        },
+        {
+          "name": "user_capabilities_granted_by_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "user_capabilities_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "user_capabilities_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_notifications",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "notification_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_notifications_pkey",
+          "definition": "CREATE UNIQUE INDEX user_notifications_pkey ON public.user_notifications USING btree (id)"
+        },
+        {
+          "name": "user_notifications_user_created_idx",
+          "definition": "CREATE INDEX user_notifications_user_created_idx ON public.user_notifications USING btree (user_id, created_at DESC)"
+        },
+        {
+          "name": "user_notifications_user_unread_idx",
+          "definition": "CREATE INDEX user_notifications_user_unread_idx ON public.user_notifications USING btree (user_id, read_at) WHERE ((read_at IS NULL) AND (archived_at IS NULL))"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_notifications_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "user_notifications_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_preferences",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "theme",
+          "type": "text",
+          "default": "'dark'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "language",
+          "type": "text",
+          "default": "'en'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "notifications",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "settings",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_preferences_pkey",
+          "definition": "CREATE UNIQUE INDEX user_preferences_pkey ON public.user_preferences USING btree (user_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_preferences_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "user_preferences_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_roles",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "granted_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "granted_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_roles_pkey",
+          "definition": "CREATE UNIQUE INDEX user_roles_pkey ON public.user_roles USING btree (user_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_roles_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "user_roles_role_check",
+          "type": "c",
+          "definition": "CHECK (role = 'super_admin'::text)"
+        },
+        {
+          "name": "user_roles_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_stats",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "lifetime_xp",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "current_streak",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "longest_streak",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "active_days",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "last_activity_date",
+          "type": "date",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "rank_tier_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_stats_pkey",
+          "definition": "CREATE UNIQUE INDEX user_stats_pkey ON public.user_stats USING btree (user_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_stats_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "user_stats_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "user_tracks",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "default": "'owner'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "enrolled_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "admin_removed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "admin_removed_by",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "admin_removed_reason",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "user_tracks_pkey",
+          "definition": "CREATE UNIQUE INDEX user_tracks_pkey ON public.user_tracks USING btree (user_id, track_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "user_tracks_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, track_id)"
+        },
+        {
+          "name": "user_tracks_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "user_tracks_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "workspace_item_progress",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "item_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'todo'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "workspace_item_progress_pkey",
+          "definition": "CREATE UNIQUE INDEX workspace_item_progress_pkey ON public.workspace_item_progress USING btree (user_id, item_id)"
+        },
+        {
+          "name": "workspace_item_progress_track_user_idx",
+          "definition": "CREATE INDEX workspace_item_progress_track_user_idx ON public.workspace_item_progress USING btree (track_id, user_id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "workspace_item_progress_item_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (item_id, track_id) REFERENCES workspace_items(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "workspace_item_progress_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (user_id, item_id)"
+        },
+        {
+          "name": "workspace_item_progress_status_check",
+          "type": "c",
+          "definition": "CHECK (status = ANY (ARRAY['todo'::text, 'in_progress'::text, 'done'::text]))"
+        },
+        {
+          "name": "workspace_item_progress_user_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id, track_id) REFERENCES user_tracks(user_id, track_id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "workspace_items",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "section_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'todo'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "workspace_items_id_track_uidx",
+          "definition": "CREATE UNIQUE INDEX workspace_items_id_track_uidx ON public.workspace_items USING btree (id, track_id)"
+        },
+        {
+          "name": "workspace_items_pkey",
+          "definition": "CREATE UNIQUE INDEX workspace_items_pkey ON public.workspace_items USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "workspace_items_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "workspace_items_section_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (section_id) REFERENCES workspace_sections(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "workspace_items_section_track_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (section_id, track_id) REFERENCES workspace_sections(id, track_id) ON DELETE CASCADE"
+        },
+        {
+          "name": "workspace_items_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "workspace_sections",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "track_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "position",
+          "type": "integer",
+          "default": "0",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "default": "'general'::text",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "workspace_sections_id_track_unique",
+          "definition": "CREATE UNIQUE INDEX workspace_sections_id_track_unique ON public.workspace_sections USING btree (id, track_id)"
+        },
+        {
+          "name": "workspace_sections_pkey",
+          "definition": "CREATE UNIQUE INDEX workspace_sections_pkey ON public.workspace_sections USING btree (id)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "workspace_sections_id_track_unique",
+          "type": "u",
+          "definition": "UNIQUE (id, track_id)"
+        },
+        {
+          "name": "workspace_sections_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "workspace_sections_track_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (track_id) REFERENCES learning_tracks(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "name": "xp_transactions",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "event_key",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "xp",
+          "type": "integer",
+          "default": null,
+          "nullable": false,
+          "generated": false
+        },
+        {
+          "name": "source_id",
+          "type": "uuid",
+          "default": null,
+          "nullable": true,
+          "generated": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "nullable": false,
+          "generated": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "xp_transactions_pkey",
+          "definition": "CREATE UNIQUE INDEX xp_transactions_pkey ON public.xp_transactions USING btree (id)"
+        },
+        {
+          "name": "xp_transactions_user_id_event_key_key",
+          "definition": "CREATE UNIQUE INDEX xp_transactions_user_id_event_key_key ON public.xp_transactions USING btree (user_id, event_key)"
+        }
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "xp_transactions_pkey",
+          "type": "p",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "xp_transactions_user_id_event_key_key",
+          "type": "u",
+          "definition": "UNIQUE (user_id, event_key)"
+        },
+        {
+          "name": "xp_transactions_user_id_fkey",
+          "type": "f",
+          "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    }
+  ],
+  "views": [
+    {
+      "name": "dashboard_summary",
+      "definition": " SELECT u.user_id,\n    u.lifetime_xp,\n    u.current_streak,\n    u.longest_streak,\n    u.active_days,\n    u.last_activity_date,\n    r.name AS rank_name,\n    r.minimum_xp AS rank_minimum_xp\n   FROM (user_stats u\n     LEFT JOIN rank_tiers r ON ((r.id = u.rank_tier_id)));"
+    },
+    {
+      "name": "recent_activity",
+      "definition": " SELECT user_id,\n    track_id,\n    event_type,\n    source_id,\n    created_at,\n    metadata\n   FROM learning_events e;"
+    },
+    {
+      "name": "track_progress_summary",
+      "definition": " SELECT t.user_id,\n    t.track_id,\n    t.expected_revision,\n    count(tp.topic_id) FILTER (WHERE (tp.completed_at IS NOT NULL)) AS completed_topics,\n    count(iq.question_id) FILTER (WHERE (iq.state = 'practised'::text)) AS practised_questions\n   FROM ((track_progress t\n     LEFT JOIN topic_progress tp ON (((tp.user_id = t.user_id) AND (tp.track_id = t.track_id))))\n     LEFT JOIN interview_question_progress iq ON (((iq.user_id = t.user_id) AND (iq.track_id = t.track_id))))\n  GROUP BY t.user_id, t.track_id, t.expected_revision;"
+    },
+    {
+      "name": "weekly_activity",
+      "definition": " SELECT user_id,\n    track_id,\n    day,\n    topics_completed,\n    practice_completed,\n    interview_completed,\n    study_seconds,\n    xp_earned,\n    streak\n   FROM user_activity_daily a;"
+    }
+  ],
+  "enums": [],
+  "extensions": [
+    {
+      "name": "pg_stat_statements",
+      "version": "1.11"
+    },
+    {
+      "name": "pgcrypto",
+      "version": "1.3"
+    },
+    {
+      "name": "plpgsql",
+      "version": "1.0"
+    },
+    {
+      "name": "supabase_vault",
+      "version": "0.3.2"
+    },
+    {
+      "name": "uuid-ossp",
+      "version": "1.1"
+    }
+  ],
+  "storage_buckets": [
+    {
+      "name": "learning-quest-avatars",
+      "public": false,
+      "file_size_limit": 2097152,
+      "allowed_mime_types": [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ]
+    }
+  ]
+}
