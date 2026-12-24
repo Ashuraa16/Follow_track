@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow Track — Chibi Companion Prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#090d18;--panel:#121a2a;--line:#293750;--text:#f1f4fb;--muted:#9aa9c0;--violet:#a895ff;--mint:#83e1c2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#39305f 0,transparent 48%),var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif;display:grid;place-items:center;padding:22px}
+.shell{width:min(980px,100%);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr);gap:18px}
+.stage,.panel{border:1px solid var(--line);border-radius:24px;background:linear-gradient(150deg,#182238ed,#0e1524f2);box-shadow:0 24px 80px #0006;overflow:hidden}
+.stage{position:relative;min-height:590px}.stage canvas{display:block;width:100%;height:590px}
+.brand{position:absolute;top:20px;left:22px;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c9c0ff;font-weight:800}
+.state{position:absolute;top:19px;right:20px;border:1px solid #ffffff1a;background:#ffffff0b;border-radius:30px;padding:8px 12px;color:var(--mint);font-size:11px}
+.caption{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:85%;text-align:center;padding:11px 16px;border:1px solid #ffffff18;background:#0b1120c9;border-radius:16px;color:#e9e8ff;backdrop-filter:blur(12px)}
+.panel{padding:24px;display:flex;flex-direction:column;gap:17px}.eyebrow{color:var(--mint);font-size:10px;letter-spacing:1.8px;text-transform:uppercase;font-weight:800}h1{font-size:25px;line-height:1.1;margin:0}p{color:var(--muted);line-height:1.55;margin:0}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{border:1px solid var(--line);background:#1a263b;color:var(--text);border-radius:12px;padding:11px 12px;font-weight:700;cursor:pointer;transition:.18s}button:hover{border-color:var(--violet);transform:translateY(-1px)}button.primary{background:linear-gradient(120deg,#8876ed,#5c83c9);border:0}
+textarea{width:100%;min-height:88px;resize:vertical;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;line-height:1.45}
+.row{display:flex;gap:8px}.row button{flex:1}.note{border-top:1px solid var(--line);padding-top:14px;font-size:11px;color:var(--muted);line-height:1.5}.note strong{color:#e9d8a6}
+@media(max-width:760px){.shell{grid-template-columns:1fr}.stage{min-height:460px}.stage canvas{height:460px}.panel{padding:19px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<section class="stage">
+<div class="brand">FOLLOW TRACK · AI COMPANION</div>
+<div class="state" id="state">● Idle</div>
+<canvas id="avatar"></canvas>
+<div class="caption" id="caption">Hey! Ready to make progress together?</div>
+</section>
+<aside class="panel">
+<div class="eyebrow">Interactive prototype · 01</div>
+<h1>Meet your learning companion.</h1>
+<p>A gender-neutral chibi character with a soft, friendly personality. Try the states and speak a sample line.</p>
+<div class="controls">
+<button data-state="idle">✦ Idle</button><button data-state="listening">◉ Listening</button>
+<button data-state="thinking">… Thinking</button><button data-state="happy">✧ Happy</button>
+<button data-state="hello">👋 Hello</button><button data-state="bye">👋 Goodbye</button>
+</div>
+<label for="speech" class="eyebrow">Try a voice line</label>
+<textarea id="speech">You’ve got this! One small step today is still progress.</textarea>
+<div class="row"><button class="primary" id="speak">▶ Speak</button><button id="stop">Stop</button></div>
+<div class="note"><strong>Prototype note:</strong> Three.js character, procedural facial expressions, blinking, idle float and gesture animation are live. Speech uses the browser's free English voice. Mouth motion is an approximate speaking animation, not phoneme-accurate lip-sync yet. The production version should use HeadTTS viseme timestamps with a compatible facial rig.</div>
+</aside>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+const canvas=document.querySelector('#avatar'),stateLabel=document.querySelector('#state'),caption=document.querySelector('#caption');
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x10172a,7,15);
+const camera=new THREE.PerspectiveCamera(34,1,.1,40);camera.position.set(0,1.7,7.2);camera.lookAt(0,1.45,0);
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.HemisphereLight(0xfff4f8,0x655d87,2.3));
+const key=new THREE.DirectionalLight(0xffe9d7,3.1);key.position.set(-3,5,5);scene.add(key);
+const rim=new THREE.DirectionalLight(0x9daeff,2);rim.position.set(4,3,-3);scene.add(rim);
+const mat=(color,roughness=.72)=>new THREE.MeshStandardMaterial({color,roughness});
+const skin=mat(0xffd8c7),blush=mat(0xf28e9e),hair=mat(0x403957),hairHi=mat(0x63547d),hood=mat(0x9b8bea),hoodLight=mat(0xc5baff),dark=mat(0x25263b),white=mat(0xfffbff),iris=mat(0x51436f),shine=new THREE.MeshBasicMaterial({color:0xffffff}),mouthMat=mat(0x773e54);
+const root=new THREE.Group();scene.add(root);
+function ball(parent,material,pos,scale){const o=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),material);o.position.set(...pos);o.scale.set(...scale);parent.add(o);return o}
+function tube(parent,pts,r,material){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,r,8,false),material);parent.add(mesh);return mesh}
+const torso=new THREE.Group();root.add(torso);
+ball(torso,hood,[0,.78,0],[.48,.57,.34]);
+ball(torso,hoodLight,[0,.91,.315],[.21,.27,.045]);
+ball(torso,skin,[0,1.52,.02],[.79,.78,.62]);
+const head=new THREE.Group();head.position.set(0,1.55,0);root.add(head);
+// hair cap and soft fringe
+ball(head,hair,[0,.42,-.02],[.78,.48,.61]);
+ball(head,hair,[0,.19,.42],[.72,.34,.28]);
+ball(head,hairHi,[-.44,.31,.36],[.28,.34,.18]);
+ball(head,hairHi,[.42,.31,.35],[.27,.32,.18]);
+ball(head,hair,[0,.76,-.03],[.3,.28,.34]);
+const eyes=[];
+for(const x of [-.29,.29]){
+ ball(head,white,[x,.02,.535],[.19,.235,.085]);
+ const eye=ball(head,iris,[x,.005,.61],[.115,.155,.055]);eyes.push(eye);
+ ball(head,shine,[x-.035,.07,.657],[.045,.055,.018]);
+ ball(head,shine,[x+.055,-.045,.658],[.018,.022,.01]);
+ const brow=ball(head,hair,[x,.285,.55],[.16,.045,.035]);
+ brow.userData.side=x;
+ ball(head,blush,[x*1.62,-.22,.51],[.12,.055,.025]);
+}
+const mouthGroup=new THREE.Group();mouthGroup.position.set(0,-.29,.58);head.add(mouthGroup);
+const mouth=ball(mouthGroup,mouthMat,[0,0,0],[.095,.025,.035]);
+const tongue=ball(mouthGroup,blush,[0,-.035,.02],[.045,.012,.012]);
+const nose=ball(head,blush,[0,-.17,.59],[.035,.022,.025]);
+const arms=[];
+for(const x of [-1,1]){
+ const pivot=new THREE.Group();pivot.position.set(x*.43,.99,0);root.add(pivot);
+ ball(pivot,hood,[x*.13,-.22,0],[.18,.39,.19]).rotation.z=x*-.22;
+ ball(pivot,skin,[x*.17,-.47,.015],[.14,.14,.14]);arms.push(pivot);
+}
+for(const x of [-.23,.23]){ball(root,dark,[x,.13,.02],[.19,.14,.28]);ball(root,white,[x,.11,.24],[.09,.045,.025]);}
+const floor=new THREE.Mesh(new THREE.CircleGeometry(1.12,64),new THREE.MeshBasicMaterial({color:0x9c8cff,transparent:true,opacity:.1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.015;scene.add(floor);
+const halo=new THREE.Mesh(new THREE.TorusGeometry(.95,.012,8,80),new THREE.MeshBasicMaterial({color:0xaaa0ff,transparent:true,opacity:.34}));halo.position.set(0,1.1,-.8);scene.add(halo);
+let mode='idle',speaking=false,speechStart=0,speechDuration=0,blink=0,nextBlink=performance.now()+1800,waveUntil=0;
+function setMode(next,message){mode=next;stateLabel.textContent='● '+({idle:'Idle',listening:'Listening',thinking:'Thinking',happy:'Happy',hello:'Hello!',bye:'Goodbye'}[next]||next);if(message)caption.textContent=message;waveUntil=next==='hello'||next==='bye'?performance.now()+1700:0;}
+document.querySelectorAll('[data-state]').forEach(b=>b.addEventListener('click',()=>{speechSynthesis.cancel();speaking=false;const s=b.dataset.state;setMode(s,({idle:'I’m right here.',listening:'I’m listening. Take your time.',thinking:'Hmm… let me think.',happy:'That’s progress worth celebrating!',hello:'Hey there! 👋',bye:'See you soon. Keep going!'}[s]));}));
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);resize();
+function animate(now){requestAnimationFrame(animate);const t=now*.001;const dt=.016;
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){root.position.y=.025+Math.sin(t*1.7)*.045;root.rotation.y=Math.sin(t*.48)*.07;head.rotation.z=Math.sin(t*.9)*.025;}
+if(now>nextBlink){blink=1;nextBlink=now+2100+Math.random()*2600;}if(blink>0){blink=Math.max(0,blink-.14);const k=Math.max(.08,1-blink);eyes.forEach(e=>e.scale.y=.155*k);}
+else eyes.forEach(e=>e.scale.y=THREE.MathUtils.lerp(e.scale.y,.155,.28));
+mouth.scale.y=speaking?(0.025+Math.abs(Math.sin((now-speechStart)/100))*0.105):THREE.MathUtils.lerp(mouth.scale.y,mode==='happy'?.075:.025,.15);
+mouth.scale.x=mode==='happy'?1.3:1;
+arms.forEach((a,i)=>{const side=i===0?-1:1;if((mode==='hello'||mode==='bye')&&now<waveUntil&&side===1){a.rotation.z=-2.2+Math.sin(now*.018)*.34;}else if(mode==='happy'){a.rotation.z=side*.35+Math.sin(t*5+i)*.08;}else if(mode==='listening'){a.rotation.z=side*-.08;}else{a.rotation.z=THREE.MathUtils.lerp(a.rotation.z,0,.08);}});
+if(mode==='thinking'){head.rotation.x=THREE.MathUtils.lerp(head.rotation.x,-.12,.05);eyes.forEach((e,i)=>e.position.y=THREE.MathUtils.lerp(e.position.y,.035,.05));}else{head.rotation.x=THREE.MathUtils.lerp(head.rotation.x,0,.06);eyes.forEach(e=>e.position.y=THREE.MathUtils.lerp(e.position.y,.005,.06));}
+renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+function chooseVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/^en/i.test(v.lang)&&/female|samantha|aria|jenny|zira|google us english/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null}
+document.querySelector('#speak').addEventListener('click',()=>{const text=document.querySelector('#speech').value.trim();if(!text)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.92;u.pitch=1.16;u.volume=1;const v=chooseVoice();if(v)u.voice=v;u.onstart=()=>{speaking=true;speechStart=performance.now();setMode('happy',text)};u.onend=()=>{speaking=false;setMode('idle','All done. What shall we learn next?')};u.onerror=()=>{speaking=false;setMode('idle','Voice playback was unavailable in this browser.')};speechSynthesis.speak(u)});
+document.querySelector('#stop').addEventListener('click',()=>{speechSynthesis.cancel();speaking=false;setMode('idle','I’m here whenever you need me.')});
+</script>
+</body></html>
