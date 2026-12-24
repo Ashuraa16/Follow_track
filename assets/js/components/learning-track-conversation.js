@@ -1,73 +1,22 @@
 (() => {
   "use strict";
   const $=id=>document.getElementById(id);
-  const stage=$("voiceGuideStage"),canvas=$("voiceGuideCanvas"),avatar=$("voiceGuideAvatar");
+  const stage=$("voiceGuideStage");
   const start=$("learningGuideStart"),pause=$("voiceGuideMute"),finish=$("voiceGuideFinish");
   const status=$("voiceGuideStatus"),caption=$("voiceGuideCaption");
   const review=$("learningGuideReview"),fields=$("learningGuideReviewFields");
-  if(!stage||!canvas||!avatar||!start||!status||!caption||!fields)return;
+  if(!stage||!start||!status||!caption||!fields)return;
 
   const MODEL="SmolLM2-135M-Instruct-q0f16-MLC";
   const profile={goal:"",goalCategory:"general",currentLevel:"",desiredOutcome:"",timeline:"",availableTime:"",preferences:"",locale:"",context:""};
   const answers=[],history=[];
   let engine=null,enginePromise=null,recognition=null,active=false,paused=false,waitingForSpeech=false,finishAfterSpeech=false;
-  let T=null,scene=null,camera=null,renderer=null,root=null,head=null,ears=[],eyes=[],lids=[],brows=[],arms=[],mouth=null,smile=null,tongue=null;
-  let raf=0,observer=null,blinkAt=0,blinkStart=-1,gazeX=0,gazeY=0,gazeChange=0,waveUntil=0,emotion="curious";
+
   const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const systemPrompt="You are a kind, playful learning companion in Follow Path. Sound natural, concise, warm, and curious, like a friendly animated bunny. Ask one simple question at a time, never sound like a form or checklist, and do not overpraise. You need to learn six things in order: what the learner wants to learn; their current level; what they want to do with it; their target timeframe; how much time they can spend each week; and preferred learning style or constraints. On the first turn, greet briefly and ask what they want to learn. After each answer, acknowledge one detail naturally and ask only for the next missing item. Never ask multiple questions at once. Keep each spoken response under 24 words. Do not mention software, model downloads, providers, privacy policy, or setup.";
-  const setState=(state,label)=>{avatar.dataset.state=state;const node=status.lastElementChild;if(node)node.textContent=label;};
+  const systemPrompt="You are a kind, playful learning companion in Follow Path. Sound natural, concise, warm, and curious, in a clear, conversational style. Ask one simple question at a time, never sound like a form or checklist, and do not overpraise. You need to learn six things in order: what the learner wants to learn; their current level; what they want to do with it; their target timeframe; how much time they can spend each week; and preferred learning style or constraints. On the first turn, greet briefly and ask what they want to learn. After each answer, acknowledge one detail naturally and ask only for the next missing item. Never ask multiple questions at once. Keep each spoken response under 24 words. Do not mention software, model downloads, providers, privacy policy, or setup.";
+  const setState=(state,label)=>{const node=status.lastElementChild;if(node)node.textContent=label;};
   const clean=value=>String(value||"").replace(/\s+/g," ").trim().slice(0,1200);
   const classify=value=>{const x=value.toLowerCase();if(/python|program|coding|software|data|ai|sql|cloud|security/.test(x))return"technology";if(/career|job|role|interview|promotion/.test(x))return"career";if(/exam|certification|certificate|test/.test(x))return"exam";if(/language|spanish|french|english|japanese/.test(x))return"language";return"general";};
-  function material(color,roughness=.72,metalness=0){return new T.MeshStandardMaterial({color,roughness,metalness});}
-  function sphere(parent,mat,pos,scale){const m=new T.Mesh(new T.SphereGeometry(1,40,28),mat);m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scale[0],scale[1],scale[2]);parent.add(m);return m;}
-  function curve(parent,points,radius,mat){const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(p[0],p[1],p[2])));const mesh=new T.Mesh(new T.TubeGeometry(path,24,radius,8,false),mat);parent.add(mesh);return mesh;}
-  async function mountAvatar(){
-    if(renderer||!canvas.isConnected)return;
-    try{
-      T=await import("https://esm.sh/three@0.186.1");
-      const {GLTFLoader}=await import("https://esm.sh/three@0.186.1/examples/jsm/loaders/GLTFLoader.js");
-      scene=new T.Scene();
-      camera=new T.PerspectiveCamera(32,1,.1,40);camera.position.set(0,1.55,5.6);camera.lookAt(0,1.35,0);
-      renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
-      scene.add(new T.HemisphereLight(0xfff4f6,0x9a83aa,2.2));
-      const key=new T.DirectionalLight(0xfff4e8,3);key.position.set(-3,6,6);scene.add(key);
-      const rim=new T.DirectionalLight(0xbcc9ff,1.4);rim.position.set(4,3,-4);scene.add(rim);
-      const loader=new GLTFLoader();
-      const gltf=await loader.loadAsync("https://gobkit.com/freebies/animal006/Hare.glb");
-      root=gltf.scene;
-      const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
-      const scale=2.55/Math.max(size.y,.01);root.scale.setScalar(scale);
-      root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
-      scene.add(root);
-      const mixer=new T.AnimationMixer(root),clips=new Map(gltf.animations.map(clip=>[clip.name.toLowerCase(),clip]));
-      const idle=clips.get("idle"),talk=clips.get("attack"),walk=clips.get("walk");
-      let current=null,wasSpeaking=false,last=performance.now();
-      const play=(clip,loop=true)=>{if(!clip||current===clip)return;const next=mixer.clipAction(clip);next.reset();next.setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.22);if(current)mixer.existingAction(current)?.fadeOut(.18);next.play();current=clip;};
-      play(idle);
-      const resize=()=>{if(!renderer)return;const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();};
-      new ResizeObserver(resize).observe(canvas);resize();
-      function tick(now){
-        raf=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
-        if(!renderer||!root)return;
-        const speaking=avatar.dataset.state==="speaking";
-        if(speaking!==wasSpeaking){play(speaking?(talk||idle):(idle||walk));wasSpeaking=speaking;}
-        mixer.update(dt);
-        if(!reduceMotion){root.rotation.y=Math.sin(now*.00055)*.035;root.position.y=(-box.min.y*scale)+(Math.sin(now*.0018)*.018);}
-        renderer.render(scene,camera);
-      }
-      tick(performance.now());
-      waveUntil=performance.now()+2200;
-    }catch(error){console.error("Learning guide character failed to load",error);setState("idle","Your guide couldn’t load. Please refresh and try again.");}
-  }
-  function watchAvatar(){
-    const overlay=$("builderOverlay");if(!overlay)return;
-    observer=new MutationObserver(()=>{if(overlay.classList.contains("open"))void mountAvatar();});
-    observer.observe(overlay,{attributes:true,attributeFilter:["class"]});
-    if(overlay.classList.contains("open"))void mountAvatar();
-  }
-  watchAvatar();
-
   async function loadEngine(){
     if(engine)return engine;if(enginePromise)return enginePromise;
     enginePromise=(async()=>{
