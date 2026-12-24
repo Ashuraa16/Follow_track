@@ -13364,9 +13364,8 @@ input,select,textarea{min-width:0}
         $("applyImport").textContent = "Use this track →";
       }
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
-      requestAnimationFrame(() => { const body = builderOverlay.querySelector(".builder-body"); if (body) body.scrollTop = 0; (tab === "import" ? $("chooseImportFile") : $("learningGuideStart"))?.focus({ preventScroll: true }); });
+      requestAnimationFrame(() => { const body = builderOverlay.querySelector(".builder-body"); if (body) body.scrollTop = 0; (tab === "import" ? $("chooseImportFile") : $("createTrackGoal"))?.focus({ preventScroll: true }); });
       if (tab === "build") {
-        window.FollowTrackLearningGuide?.reset?.();
         setTrackFlowStep(1);
         $("trackCreateStatus").textContent = "";
          $("builderName").value = TRACK.name || "";
