@@ -969,3 +969,4 @@
 @keyframes voice-think{to{transform:translateY(-3px)}}
 @media(max-width:720px){.voice-guide-stage{grid-template-columns:1fr;gap:.35rem;padding:1rem;border-radius:18px}.voice-guide-visual{min-height:190px;max-width:230px}.voice-guide-content{text-align:center}.voice-guide-controls{justify-content:center}.voice-guide-controls button{flex:1 1 100%;width:100%}.voice-guide-review .learning-guide-review-fields{grid-template-columns:1fr}.voice-guide-caption{min-height:2.5em}}
 @media(prefers-reduced-motion:reduce){.voice-guide-face,.voice-guide-mouth,.voice-guide-brow{animation:none!important}}
+\n.voice-guide-content h4{color:#292536}\n
