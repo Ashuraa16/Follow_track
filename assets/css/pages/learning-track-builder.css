@@ -988,3 +988,8 @@
 @media(max-width:720px){.voice-guide-visual{min-height:245px;max-width:290px}.voice-guide-stage{padding:1rem}.voice-guide-content h4{font-size:1.45rem}}
 @media(max-width:380px){.voice-guide-visual{min-height:210px;max-width:245px}.voice-guide-stage{padding:.8rem}.voice-guide-caption{font-size:.92rem}}
 @media(prefers-reduced-motion:reduce){.voice-guide-orbit{animation:none!important}}
+
+@media(max-width:680px){
+  #builderOverlay .builder-modal{width:100vw!important;min-width:100vw!important;max-width:100vw!important;flex:0 0 100vw!important;box-sizing:border-box!important}
+  #builderOverlay .builder-body{width:100%!important;min-width:0!important;box-sizing:border-box!important}
+}
