@@ -2,8 +2,8 @@
   "use strict";
   // GitHub Pages project sites are hosted under /<repository>/; production
   // custom domains are hosted at /. Build every app route from that base.
-  const isProjectPages = /(^|\\.)github\\.io$/i.test(window.location.hostname)
-    && /^\\/Follow_track(?:\\/|$)/i.test(window.location.pathname);
+  const isProjectPages = /(^|\.)github\.io$/i.test(window.location.hostname)
+    && /^\/Follow_track(?:\/|$)/i.test(window.location.pathname);
   const appBase = isProjectPages ? "/Follow_track" : "";
   const appPath = path => appBase + path;
   window.FollowTrackConfig = Object.freeze({
