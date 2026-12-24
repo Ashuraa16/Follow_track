@@ -13551,10 +13551,84 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
       downloadJSON(builderValidatedPack, `${builderValidatedPack.track.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-content.json`);
       toast("Validated track JSON downloaded");
     });
+    function validateCurriculumV3(curriculum) {
+      const errors = [], ids = new Set(), keys = new Set(), allKeys = new Set(), dependencies = [];
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      const keyPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+      const addIdentity = (item, path) => {
+        if (!uuid.test(item.id || "")) errors.push(path + ".id must be a UUID.");
+        else if (ids.has(item.id)) errors.push("Every curriculum item must have a unique UUID (" + path + ").");
+        else ids.add(item.id);
+        if (!keyPattern.test(item.key || "")) errors.push(path + ".key must be a lowercase semantic key such as python-api-practice.");
+        else if (keys.has(item.key)) errors.push("Every module, section and topic must have a unique key (" + item.key + ").");
+        else { keys.add(item.key); allKeys.add(item.key); }
+      };
+      if (!curriculum || typeof curriculum !== "object" || Array.isArray(curriculum)) return ["The file must contain one JSON object."];
+      if (curriculum.format !== "follow-track-curriculum") errors.push('format must be "follow-track-curriculum".');
+      if (curriculum.schemaVersion !== 3) errors.push("schemaVersion must be 3.");
+      if (curriculum.promptVersion !== "6.0") errors.push('promptVersion must be "6.0".');
+      const track = curriculum.track;
+      if (!track || typeof track !== "object" || Array.isArray(track)) errors.push("The track details are missing.");
+      else {
+        ["name", "subtitle", "description", "domain", "goal", "desiredOutcome", "startingLevel"].forEach(k => {
+          if (typeof track[k] !== "string" || (["name", "goal", "desiredOutcome"].includes(k) && !track[k].trim())) errors.push("Track detail " + k + " is missing or invalid.");
+        });
+        ["assumptions", "successCriteria", "examTargets"].forEach(k => { if (!Array.isArray(track[k])) errors.push("track." + k + " must be a list."); });
+        ["estimatedDurationMinutes", "recommendedWeeklyMinutes"].forEach(k => { if (!Number.isInteger(track[k]) || track[k] < 0) errors.push("track." + k + " must be a non-negative whole number."); });
+      }
+      if (!Array.isArray(curriculum.modules) || !curriculum.modules.length) errors.push("Add at least one module.");
+      else if (curriculum.modules.length > 40) errors.push("A track can have at most 40 modules.");
+      const topicTypes = new Set(["lesson","concept","reading","video","exercise","drill","coding_task","research_task","project","quiz","reflection","simulation","field_practice","review","checkpoint","other"]);
+      (Array.isArray(curriculum.modules) ? curriculum.modules : []).forEach((module, mi) => {
+        const mp = "modules[" + mi + "]";
+        if (!module || typeof module !== "object" || Array.isArray(module)) { errors.push(mp + " must be an object."); return; }
+        addIdentity(module, mp);
+        if (!module.title?.trim() || typeof module.summary !== "string") errors.push(mp + " needs a title and summary.");
+        if (module.position !== mi) errors.push(mp + ".position must be " + mi + ".");
+        if (!Number.isInteger(module.estimatedMinutes) || module.estimatedMinutes < 0) errors.push(mp + ".estimatedMinutes must be a non-negative whole number.");
+        if (!Array.isArray(module.prerequisiteModuleKeys)) errors.push(mp + ".prerequisiteModuleKeys must be a list.");
+        else dependencies.push(...module.prerequisiteModuleKeys.map(key => [mp, key]));
+        if (!Array.isArray(module.sections) || !module.sections.length) { errors.push(mp + " needs at least one section."); return; }
+        module.sections.forEach((section, si) => {
+          const sp = mp + ".sections[" + si + "]";
+          if (!section || typeof section !== "object" || Array.isArray(section)) { errors.push(sp + " must be an object."); return; }
+          addIdentity(section, sp);
+          if (!section.title?.trim() || typeof section.summary !== "string") errors.push(sp + " needs a title and summary.");
+          if (section.position !== si) errors.push(sp + ".position must be " + si + ".");
+          if (!Number.isInteger(section.estimatedMinutes) || section.estimatedMinutes < 0) errors.push(sp + ".estimatedMinutes must be a non-negative whole number.");
+          if (!Array.isArray(section.prerequisiteSectionKeys)) errors.push(sp + ".prerequisiteSectionKeys must be a list.");
+          else dependencies.push(...section.prerequisiteSectionKeys.map(key => [sp, key]));
+          if (!Array.isArray(section.topics) || !section.topics.length) { errors.push(sp + " needs at least one topic."); return; }
+          section.topics.forEach((topic, ti) => {
+            const tp = sp + ".topics[" + ti + "]";
+            if (!topic || typeof topic !== "object" || Array.isArray(topic)) { errors.push(tp + " must be an object."); return; }
+            addIdentity(topic, tp);
+            if (!topic.title?.trim() || typeof topic.description !== "string") errors.push(tp + " needs a title and description.");
+            if (!topicTypes.has(topic.type)) errors.push(tp + ".type is not supported.");
+            if (topic.position !== ti) errors.push(tp + ".position must be " + ti + ".");
+            if (!Number.isInteger(topic.estimatedMinutes) || topic.estimatedMinutes < 0) errors.push(tp + ".estimatedMinutes must be a non-negative whole number.");
+            if (typeof topic.required !== "boolean") errors.push(tp + ".required must be true or false.");
+            if (!topic.content || typeof topic.content !== "object" || Array.isArray(topic.content)) errors.push(tp + ".content must be an object.");
+            if (!Array.isArray(topic.resources)) errors.push(tp + ".resources must be a list.");
+            if (!Array.isArray(topic.completionCriteria) || (topic.required && !topic.completionCriteria.length)) errors.push(tp + " needs completion criteria.");
+            if (!Array.isArray(topic.dependsOnKeys)) errors.push(tp + ".dependsOnKeys must be a list.");
+            else dependencies.push(...topic.dependsOnKeys.map(key => [tp, key]));
+          });
+        });
+      });
+      ["globalResources"].forEach(k => { if (!Array.isArray(curriculum[k])) errors.push(k + " must be a list."); });
+      const assessment = curriculum.assessmentPlan;
+      if (!assessment || typeof assessment !== "object" || Array.isArray(assessment)) errors.push("assessmentPlan is missing.");
+      else if (!("diagnostic" in assessment) || !Array.isArray(assessment.checkpoints) || !Array.isArray(assessment.finalEvidence)) errors.push("assessmentPlan needs diagnostic, checkpoints and finalEvidence.");
+      const notes = curriculum.generationNotes;
+      if (!notes || typeof notes !== "object" || Array.isArray(notes) || typeof notes.structureRationale !== "string" || !Array.isArray(notes.coverageChecks) || !Array.isArray(notes.limitations)) errors.push("generationNotes needs structureRationale, coverageChecks and limitations.");
+      dependencies.forEach(([path, key]) => { if (typeof key !== "string" || !allKeys.has(key)) errors.push(path + " references missing dependency " + String(key) + "."); });
+      return errors;
+    }
     function validateImportText() {
       $("importValidation").hidden = false;
       let parsed, errors = [], kind = "content";
-      try { parsed = JSON.parse($("importJSON").value) } catch (e) { errors = ["This file could not be read. Choose a Follow Path export from the app, then try again."] }
+      try { parsed = JSON.parse($("importJSON").value) } catch (e) { errors = ["This file is not valid JSON. Download a fresh curriculum file and try again."] }
       if (parsed && parsed.format === "learning-quest-progress") {
         kind = "progress";
         if (!parsed.state || typeof parsed.state !== "object" || !Array.isArray(parsed.state.topics)) errors = ["Progress backup is missing a valid state.topics array."];
@@ -13564,37 +13638,43 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
           ["topics", "practised", "completedTasks", "coding", "machine", "claimed"].forEach(k => { if (parsed.state[k] !== undefined && !Array.isArray(parsed.state[k])) errors.push(`state.${k} must be an array.`) });
           if (parsed.state.taskReviews !== undefined && (!parsed.state.taskReviews || typeof parsed.state.taskReviews !== "object" || Array.isArray(parsed.state.taskReviews))) errors.push("state.taskReviews must be an object.");
         }
+      } else if (parsed && parsed.format === "follow-track-curriculum") {
+        kind = "curriculum-v3";
+        errors = validateCurriculumV3(parsed);
       } else if (parsed !== undefined) {
         errors = validateContentPack(parsed).map(message => {
-          if (message.includes("format") || message.includes("schemaVersion") || message.includes("JSON object")) return "This isn’t a Follow Path export. Choose a track file exported from Follow Path.";
-          if (message.includes("track.name")) return "The track is missing its name. Ask the person who created it to add a track name and export it again.";
-          if (message.includes("modules")) return "This track needs at least one module. Ask the person who created it to add modules and export it again.";
-          if (message.includes(".title")) return "A module or topic is missing its title. Ask the person who created it to complete the title and export it again.";
-          if (message.includes(".topics")) return "A module is missing its learning topics. Ask the person who created it to add topics and export it again.";
-          return "Some information in this file is incomplete or in the wrong format. Ask the person who created it to export a fresh Follow Path file.";
+          if (message.includes("format") || message.includes("schemaVersion") || message.includes("JSON object")) return "This isn’t a Follow Path export. Choose a curriculum file created for Follow Path.";
+          if (message.includes("track.name")) return "The track is missing its name. Ask the AI assistant to add a track name and create the file again.";
+          if (message.includes("modules")) return "This track needs at least one module. Ask the AI assistant to add modules and create the file again.";
+          return "Some information in this file is incomplete or in the wrong format. Ask the AI assistant to repair the file using the V6 prompt and download it again.";
         });
       }
       builderImportData = parsed !== undefined && !errors.length ? { data: parsed, kind } : null;
       const data = parsed || {};
       const modules = Array.isArray(data.modules) ? data.modules : [];
-      const topicCount = modules.reduce((n, m) => n + (Array.isArray(m.topics) ? m.topics.length : 0), 0);
+      const sectionCount = kind === "curriculum-v3" ? modules.reduce((n, m) => n + (Array.isArray(m.sections) ? m.sections.length : 0), 0) : 0;
+      const topicCount = kind === "curriculum-v3"
+        ? modules.reduce((n, m) => n + (Array.isArray(m.sections) ? m.sections.reduce((s, section) => s + (Array.isArray(section.topics) ? section.topics.length : 0), 0) : 0), 0)
+        : modules.reduce((n, m) => n + (Array.isArray(m.topics) ? m.topics.length : 0), 0);
+      const label = kind === "curriculum-v3" ? "V3 curriculum" : kind === "progress" ? "Progress backup" : "Track file";
       renderValidation("import", errors, !!builderImportData, parsed ? [
-        { label: kind === "progress" ? "Progress backup" : "Track content", ok: true },
+        { label, ok: !errors.length },
         { label: kind === "progress" ? `${Array.isArray(data.state && data.state.topics) ? data.state.topics.length : 0} completed topics` : `${modules.length} modules`, ok: kind === "progress" || modules.length > 0 },
         { label: kind === "progress" ? (data.trackName || "Track progress") : (data.track && data.track.name || "Track name missing"), ok: kind === "progress" || !!(data.track && data.track.name) },
-        { label: kind === "progress" ? "Progress data detected" : `${topicCount} topic groups`, ok: kind === "progress" || topicCount > 0 }
+        ...(kind === "curriculum-v3" ? [{ label: `${sectionCount} sections`, ok: sectionCount > 0 }] : []),
+        { label: kind === "progress" ? "Progress data detected" : `${topicCount} topics`, ok: kind === "progress" || topicCount > 0 }
       ] : []);
       $("applyImport").disabled = !builderImportData;
-      $("applyImport").textContent = kind === "progress" ? "Restore my progress →" : "Use this track →";
+      $("applyImport").textContent = kind === "progress" ? "Restore my progress →" : "Add track to my library →";
       const preview = $("importPreview");
       if (builderImportData) {
         preview.hidden = false;
         preview.innerHTML = kind === "progress"
           ? `<b>Ready to restore progress${data.trackName ? `: ${esc(data.trackName)}` : ""}</b><br>${data.state.topics.length} completed topics · ${Array.isArray(data.state.sessions) ? data.state.sessions.length : 0} study sessions<br><span style="color:#e9b879">This updates progress only; the current syllabus stays unchanged.</span>`
-          : `<b>Ready to use: ${esc(data.track.name)}</b><br>${modules.length} modules · ${topicCount} topic groups · ${modules.reduce((n, m) => n + (m.questions || []).length, 0)} questions<br><span style="color:#e9b879">This will be added as a separate track. Your existing tracks and progress will remain unchanged.</span>`;
+          : `<b>Ready to use: ${esc(data.track.name)}</b><br>${modules.length} modules · ${sectionCount ? sectionCount + " sections · " : ""}${topicCount} topics<br><span style="color:#e9b879">This will be added as a separate track. Your existing tracks and progress will remain unchanged.</span>`;
       } else { preview.hidden = true; preview.textContent = "" }
       const trackOptions = $("importTrackOptions");
-      if (builderImportData?.kind === "content") renderImportTrackOptions(builderImportData.data);
+      if (builderImportData?.kind === "content" || builderImportData?.kind === "curriculum-v3") renderImportTrackOptions(builderImportData.data);
       else if (trackOptions) trackOptions.hidden = true;
       return !!builderImportData;
     }
@@ -13605,6 +13685,18 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
       $("importTrackName").value = data.track.name || "";
       $("importTrackSubtitle").value = data.track.subtitle || "";
       $("importTrackDescription").value = data.track.description || "";
+      $("importTrackOwner").textContent = "Created for your learning goal";
+      if (data.format === "follow-track-curriculum") {
+        $("importTrackContents").innerHTML = (data.modules || []).map((module, mi) => {
+          const sections = Array.isArray(module.sections) ? module.sections : [];
+          const nested = sections.map((item, si) => "<li><b>" + esc(item.title || "Untitled section") + "</b><ul>" +
+            (item.topics || []).map(topic => "<li>" + esc(topic.title || "Untitled topic") + " <small>· " + esc(topic.type || "activity") + "</small></li>").join("") +
+            "</ul></li>").join("");
+          return "<article class=\"import-module-summary\"><h4>" + (mi + 1) + ". " + esc(module.title || "Untitled module") + "</h4><p>" +
+            sections.length + " sections · " + sections.reduce((n, item) => n + (item.topics || []).length, 0) + " topics</p><ul>" + nested + "</ul></article>";
+        }).join("");
+        return;
+      }
       $("importTrackOwner").textContent = "Created by " + (data.track.ownerName || "Learner");
       const modules = Array.isArray(data.modules) ? data.modules : [];
       $("importTrackContents").innerHTML = modules.map((module, index) => {
@@ -13617,10 +13709,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
         }).join("");
         return "<article class=\"import-module-summary\"><h4>" + (index + 1) + ". " + esc(module.title || "Untitled module") + "</h4><p>" +
           topics.length + " topics · " + ((module.questions || []).length) + " questions · " + ((module.tasks || []).length) + " practical tasks</p><ul>" + topicMarkup + "</ul></article>";
-      }).join("") + "<p class=\"import-advanced-summary\">" +
-        (Array.isArray(data.coding) ? data.coding.length : 0) + " coding challenges · " +
-        (Array.isArray(data.machine) ? data.machine.length : 0) + " build tasks · " +
-        (Array.isArray(data.rewards) ? data.rewards.length : 0) + " rewards</p>";
+      }).join("");
     }
     function syncImportTrackOption(field, value) {
       if (!builderImportData || builderImportData.kind !== "content" || !builderImportData.data.track) return;
@@ -13692,6 +13781,13 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
           state = normalizeProgressState({ ...state, ...x.state });
           if (!(await save())) throw new Error("Progress could not be saved.");
           render(); renderSession();
+        } else if (kind === "curriculum-v3") {
+          if (localOnlyMode) throw new Error("Sign in to import a V6 curriculum. This track needs the V3 cloud importer.");
+          if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
+          const { data: trackId, error: importError } = await supabaseClient.rpc("create_ai_track_v3", { p_curriculum: x });
+          if (importError) throw importError;
+          if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this curriculum. Please try again.");
+          importedTrackId = trackId;
         } else if (localOnlyMode) {
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
