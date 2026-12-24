@@ -10,7 +10,7 @@
   const MODEL="SmolLM2-135M-Instruct-q0f16-MLC";
   const profile={goal:"",goalCategory:"general",currentLevel:"",desiredOutcome:"",timeline:"",availableTime:"",preferences:"",locale:"",context:""};
   const answers=[];
-  let engine=null,enginePromise=null,recognition=null,active=false,paused=false,waitingForSpeech=false,finishAfterSpeech=false;
+  let engine=null,enginePromise=null,recognition=null,active=false,paused=false,waitingForSpeech=false,finishAfterSpeech=false;\n  const history=[];
   const systemPrompt="You are a kind, playful learning companion in Follow Path. Sound natural, concise, warm, and curious, like a friendly animated bunny. Ask one simple question at a time, never sound like a form or checklist, and do not overpraise. You need to learn six things in order: what the learner wants to learn; their current level; what they want to do with it; their target timeframe; how much time they can spend each week; and preferred learning style or constraints. On the first turn, greet briefly and ask what they want to learn. After each answer, acknowledge one detail naturally and ask only for the next missing item. Never ask multiple questions at once. Keep each spoken response under 24 words. Do not mention software, model downloads, providers, privacy policy, or setup.";
   function setState(state,label){avatar.dataset.state=state;const target=status.lastElementChild;if(target)target.textContent=label;}
   function clean(value){return String(value||"").replace(/\s+/g," ").trim().slice(0,1200);}
@@ -41,8 +41,8 @@
     utterance.rate=.96;utterance.pitch=1.12;utterance.volume=1;
     const voice=chooseVoice();if(voice)utterance.voice=voice;
     utterance.onstart=()=>setState("speaking","Your guide is speaking");
-    utterance.onend=()=>{if(!active)return;setState("listening","I’m listening");onEnd?.();if(!finishAfterSpeech&&!paused)startListening();};
-    utterance.onerror=()=>{if(active&&!paused){setState("listening","I’m listening");onEnd?.();startListening();}};
+    utterance.onend=()=>{waitingForSpeech=false;if(!active)return;setState("listening","I’m listening");onEnd?.();if(!finishAfterSpeech&&!paused)startListening();};
+    utterance.onerror=()=>{waitingForSpeech=false;if(active&&!paused){setState("listening","I’m listening");onEnd?.();if(!finishAfterSpeech)startListening();}};
     window.speechSynthesis.speak(utterance);
   }
   function makeRecognition(){
