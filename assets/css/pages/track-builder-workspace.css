@@ -799,3 +799,225 @@
 @media(prefers-reduced-motion:reduce) {
   #builderOverlay .learning-goal-voice-button.is-listening { animation:none !important; }
 }
+
+
+/* Focused, compact builder hierarchy */
+#builderOverlay .builder-modal {
+  width: min(880px, calc(100vw - 36px)) !important;
+  max-height: min(760px, calc(100dvh - 36px)) !important;
+  border-radius: 18px !important;
+}
+#builderOverlay .builder-head {
+  padding: 12px 20px 10px !important;
+  min-height: 0 !important;
+}
+#builderOverlay .builder-eyebrow,
+#builderOverlay .builder-head p { display:none !important; }
+#builderOverlay .builder-head h2 {
+  margin: 0 !important;
+  font-size: 21px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -.45px;
+}
+#builderOverlay .builder-close {
+  top: 10px !important; right: 16px !important;
+  width: 34px !important; height: 34px !important;
+  border-radius: 10px !important;
+}
+#builderOverlay .builder-tabs {
+  padding: 7px 20px !important;
+  gap: 6px !important;
+  border-top: 1px solid rgba(255,255,255,.045);
+}
+#builderOverlay .builder-tab {
+  flex: 0 1 168px !important;
+  min-height: 35px !important;
+  padding: 0 13px !important;
+  border-radius: 9px !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important;
+}
+#builderOverlay .builder-tab:hover { transform: translateY(-1px); border-color: rgba(169,154,255,.32) !important; }
+#builderOverlay .builder-body {
+  min-height: 0 !important;
+  padding: 18px 20px 22px !important;
+  overflow-y: auto !important;
+}
+#builderOverlay .track-create-heading h3 { margin: 0 0 8px !important; font-size: 25px !important; }
+#builderOverlay .track-create-heading p { display:none !important; }
+#builderOverlay .track-flow-steps { display:none !important; }
+#builderOverlay .track-flow-card { padding: 15px !important; gap: 10px !important; }
+#builderOverlay .track-create-footer > span { display:none !important; }
+#builderOverlay .track-create-footer { justify-content:flex-end !important; margin-top: 10px !important; }
+#builderOverlay .track-create-submit,
+#builderOverlay .track-flow-actions button,
+#builderOverlay .track-next-footer button,
+#builderOverlay #builderImport .builder-actions .builder-primary {
+  min-height: 40px !important;
+  padding: 0 17px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease !important;
+}
+#builderOverlay .builder-primary:hover:not(:disabled) { transform: translateY(-1px); filter:brightness(1.07); }
+#builderOverlay .builder-primary:active:not(:disabled) { transform: translateY(0); }
+#builderOverlay #trackFlowStep2 .track-flow-card-head { display:none !important; }
+#builderOverlay #trackFlowStep2 .track-flow-help { margin:0 !important; font-size:12px !important; }
+#builderOverlay #trackFlowStep2 .track-ai-actions p,
+#builderOverlay #trackFlowStep2 .track-next-footer > span { display:none !important; }
+#builderOverlay #trackFlowStep2 .track-next-footer { justify-content:flex-end !important; border:0 !important; padding-top:0 !important; }
+#builderOverlay #trackFlowNeedHelp { font-size:11px !important; }
+
+/* Goal fields: one visual system, with a mic in each editable field. */
+#builderOverlay .goal-textarea-shell {
+  position:relative !important;
+  display:block !important;
+  width:100% !important;
+}
+#builderOverlay .goal-textarea-shell textarea {
+  width:100% !important;
+  min-height:126px !important;
+  padding:13px 54px 46px 14px !important;
+  border-radius:12px !important;
+  font-size:14px !important;
+  line-height:1.5 !important;
+  background:rgba(10,18,31,.86) !important;
+}
+#builderOverlay .context-textarea-shell textarea {
+  min-height:68px !important;
+  padding-bottom:42px !important;
+}
+#builderOverlay .learning-goal-voice-button {
+  position:absolute !important;
+  left:auto !important; top:auto !important;
+  right:9px !important; bottom:9px !important;
+  display:grid !important; place-items:center !important;
+  width:34px !important; height:34px !important;
+  min-width:34px !important; min-height:34px !important;
+  padding:0 !important;
+  border-radius:50% !important;
+  border:1px solid rgba(166,151,255,.32) !important;
+  background:rgba(31,40,65,.96) !important;
+  color:#d6ceff !important;
+  box-shadow:none !important;
+  transition:background .18s ease, box-shadow .18s ease, transform .18s ease !important;
+}
+#builderOverlay .learning-goal-voice-button svg { width:16px !important; height:16px !important; }
+#builderOverlay .learning-goal-voice-button:hover { transform:scale(1.05); background:#303b5d !important; }
+#builderOverlay .learning-goal-voice-button.is-listening {
+  background:#704d91 !important;
+  border-color:#c5adff !important;
+  color:#fff !important;
+  box-shadow:0 0 0 5px rgba(177,151,255,.12) !important;
+  animation:ftVoiceHalo 1.5s ease-in-out infinite;
+}
+@keyframes ftVoiceHalo {
+  0%,100% { box-shadow:0 0 0 3px rgba(177,151,255,.1); }
+  50% { box-shadow:0 0 0 7px rgba(177,151,255,.035); }
+}
+#builderOverlay .learning-goal-voice-status { min-height:14px !important; margin:3px 0 0 !important; font-size:10px !important; }
+#builderOverlay .goal-optional-fields { margin-top:9px !important; gap:6px !important; }
+#builderOverlay .goal-optional-fields label { margin:0 !important; font-size:11px !important; }
+#builderOverlay .goal-optional-label { display:none !important; }
+
+/* Upload pane is a dedicated visible layout, independent of the builder pane animation. */
+#builderOverlay #builderImport {
+  display:none !important;
+  width:min(100%,650px) !important;
+  max-width:650px !important;
+  min-height:0 !important;
+  margin:0 auto !important;
+}
+#builderOverlay #builderImport.active:not([hidden]) {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+#builderOverlay #builderImport .builder-import-content {
+  display:grid !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  width:100% !important;
+  gap:12px !important;
+  align-content:start !important;
+}
+#builderOverlay #builderImport .import-intro,
+#builderOverlay #builderImport .import-intro > div { display:block !important; }
+#builderOverlay #builderImport .import-intro b { font-size:17px !important; }
+#builderOverlay #builderImport .import-intro p,
+#builderOverlay #builderImport .import-safety-note { display:none !important; }
+#builderOverlay #builderImport .import-drop {
+  display:grid !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  width:100% !important;
+  min-height:205px !important;
+  padding:22px !important;
+  margin:0 !important;
+  gap:9px !important;
+  align-content:center !important;
+  justify-items:center !important;
+  text-align:center !important;
+  border:1px dashed rgba(163,148,255,.48) !important;
+  border-radius:14px !important;
+  background:linear-gradient(145deg,rgba(25,34,55,.9),rgba(12,21,36,.96)) !important;
+  cursor:pointer !important;
+  transition:border-color .18s ease, background .18s ease, transform .18s ease !important;
+}
+#builderOverlay #builderImport .import-drop:hover,
+#builderOverlay #builderImport .import-drop:focus-within {
+  border-color:#aa9aff !important;
+  background:linear-gradient(145deg,rgba(34,41,69,.96),rgba(14,25,42,.98)) !important;
+}
+#builderOverlay #builderImport .import-drop .drop-icon {
+  display:grid !important;
+  width:38px !important; height:38px !important;
+  border-radius:11px !important;
+  font-size:20px !important;
+}
+#builderOverlay #builderImport .import-drop b { display:block !important; font-size:14px !important; }
+#builderOverlay #builderImport .import-drop span { display:block !important; max-width:360px !important; font-size:11px !important; }
+#builderOverlay #builderImport .import-drop .builder-secondary {
+  display:inline-flex !important;
+  align-items:center; justify-content:center;
+  min-height:38px !important;
+  padding:0 16px !important;
+  margin-top:3px !important;
+  border-radius:9px !important;
+  font-size:11px !important;
+}
+#builderOverlay #builderImport .import-upload-location { display:none !important; }
+#builderOverlay #builderImport .builder-bottom {
+  display:flex !important;
+  position:static !important;
+  margin:0 !important;
+  padding:10px 0 0 !important;
+  border:0 !important;
+  background:transparent !important;
+}
+#builderOverlay #builderImport .builder-note { display:none !important; }
+#builderOverlay #builderImport .builder-actions { width:100% !important; justify-content:flex-end !important; }
+#builderOverlay #builderImport .builder-actions .builder-primary { min-width:170px !important; }
+#builderOverlay #builderImport .builder-validation,
+#builderOverlay #builderImport .import-preview,
+#builderOverlay #builderImport .import-track-options { width:100% !important; margin:0 !important; }
+#builderOverlay .builder-pane[hidden] { display:none !important; }
+@media(max-width:680px) {
+  #builderOverlay .builder-modal { width:100% !important; max-height:94dvh !important; border-radius:17px 17px 0 0 !important; }
+  #builderOverlay .builder-head { padding:10px 13px 8px !important; }
+  #builderOverlay .builder-head h2 { font-size:19px !important; }
+  #builderOverlay .builder-tabs { padding:7px 10px !important; }
+  #builderOverlay .builder-tab { flex:1 1 0 !important; min-width:0 !important; min-height:34px !important; padding:0 7px !important; font-size:10px !important; }
+  #builderOverlay .builder-body { padding:15px 12px calc(18px + env(safe-area-inset-bottom)) !important; }
+  #builderOverlay .track-create-heading h3 { font-size:23px !important; }
+  #builderOverlay .track-flow-card { padding:12px !important; }
+  #builderOverlay #builderImport { width:100% !important; }
+  #builderOverlay #builderImport .import-drop { min-height:190px !important; padding:18px 12px !important; }
+  #builderOverlay #builderImport .builder-actions,
+  #builderOverlay #builderImport .builder-actions .builder-primary { width:100% !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #builderOverlay *, #builderOverlay *::before, #builderOverlay *::after { animation:none !important; transition:none !important; }
+}

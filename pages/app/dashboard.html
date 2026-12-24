@@ -8939,7 +8939,11 @@ input,select,textarea{min-width:0}
         <div class="goal-optional-fields">
           <span class="goal-optional-label">Optional — add detail only if it matters to your goal.</span>
           <label for="trackCreateContext">Anything specific you want included? <span class="optional-tag">Optional</span></label>
-          <textarea id="trackCreateContext" rows="2" maxlength="600" placeholder="e.g. projects, interview preparation, a specific tool or deadline…"></textarea>
+          <div class="goal-textarea-shell context-textarea-shell">
+            <textarea id="trackCreateContext" rows="2" maxlength="600" placeholder="Add a tool, project, deadline or preference…"></textarea>
+            <button class="learning-goal-voice-button context-voice-button" id="trackContextVoiceButton" type="button" aria-label="Start voice input for optional context" aria-pressed="false" title="Speak optional context"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg></button>
+          </div>
+          <p class="learning-goal-voice-status context-voice-status" id="trackContextVoiceStatus" role="status" aria-live="polite"></p>
         </div>
       </div>
       <input type="hidden" id="trackCreateLevel" value="">
@@ -8982,6 +8986,7 @@ input,select,textarea{min-width:0}
 <button id="copySimplePrompt" type="button"></button><span id="copyButtonIcon"></span><span id="copyButtonText"></span><span id="copyStatus"></span><span id="promptLivePill"></span><textarea id="learningGuidePromptPreviewText"></textarea>
 </div></div>
 <div class="builder-pane" id="builderImport">
+          <div class="builder-import-content" id="builderImportContent">
           <p class="import-safety-note" role="note"><span aria-hidden="true">✓</span> Your existing tracks and progress stay untouched. This adds a new track to your library.</p>
           <div class="import-intro">
             <div><b>Upload the file ChatGPT created</b>
@@ -9029,6 +9034,7 @@ input,select,textarea{min-width:0}
             <div class="builder-note">Your file is checked first. It is added only after you choose Add track to my library.</div>
             <div class="builder-actions"><button class="builder-primary" id="applyImport" disabled>Add track to my library
                 <span>→</span></button></div>
+          </div>
           </div>
         </div>
       </div>
@@ -10643,24 +10649,84 @@ input,select,textarea{min-width:0}
         if (body) body.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
-    // Live browser speech input. No model download and no wait-until-stop transcription.
+    // Independent live dictation controls for both goal and optional context.
     (() => {
-      const button = $("trackGoalVoiceButton"), label = $("trackGoalVoiceLabel"), status = $("trackGoalVoiceStatus"), field = $("trackCreateGoal");
-      if (!button || !status || !field) return;
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Recognition) { button.hidden = true; status.textContent = "Live voice input is unavailable in this browser. You can type your goal instead."; return; }
-      let recognition, listening = false, committed = "", interim = "";
-      const paint = (active, message, error) => { button.classList.toggle("is-listening", active); button.setAttribute("aria-pressed", String(active)); button.setAttribute("aria-label", active ? "Stop voice input" : "Start live voice input"); button.title = active ? "Stop voice input" : "Speak your goal"; if (label) label.textContent = active ? "Stop" : "Speak"; status.textContent = message; status.classList.toggle("is-listening", active); status.classList.toggle("is-error", !!error); };
-      const sync = () => { field.value = [committed, interim].filter(Boolean).join(" ").trim(); field.dispatchEvent(new Event("input", { bubbles: true })); };
-      const prepare = () => { if (recognition) return recognition; recognition = new Recognition(); recognition.lang = "en-IN"; recognition.continuous = true; recognition.interimResults = true; recognition.maxAlternatives = 1;
-        recognition.onstart = () => { listening = true; paint(true, "Listening… Your words appear here as you speak."); };
-        recognition.onresult = event => { let draft = ""; for (let i = event.resultIndex; i < event.results.length; i++) { const phrase = (event.results[i][0] && event.results[i][0].transcript || "").trim(); if (!phrase) continue; if (event.results[i].isFinal) committed = [committed, phrase].filter(Boolean).join(" ").trim(); else draft += (draft ? " " : "") + phrase; } interim = draft; sync(); };
-        recognition.onerror = event => { listening = false; const messages = { "not-allowed": "Microphone access is blocked. Allow microphone access for this site and try again.", "service-not-allowed": "This browser's speech service is unavailable. Try Chrome with microphone access enabled.", "audio-capture": "No microphone was detected. Connect or enable a microphone and try again.", "network": "Speech recognition needs a network connection. Check your connection and restart voice." }; paint(false, messages[event.error] || (event.error === "no-speech" ? "No speech detected. Tap the microphone and speak clearly." : "Voice recognition stopped. Your transcript remains editable; restart voice or keep typing."), event.error !== "no-speech" && event.error !== "aborted"); };
-        recognition.onend = () => { const wasListening = listening; listening = false; interim = ""; sync(); button.classList.remove("is-listening"); button.setAttribute("aria-pressed", "false"); button.setAttribute("aria-label", "Start live voice input"); button.title = "Speak your goal"; if (label) label.textContent = "Speak"; if (wasListening && !status.classList.contains("is-error")) paint(false, committed ? "Voice stopped. Your transcript is ready to edit." : "Voice stopped. Tap the microphone to try again."); };
-        return recognition; };
-      const overlay = $("builderOverlay"); if (overlay) new MutationObserver(() => { if (overlay.classList.contains("open")) { try { prepare(); } catch (_) {} } }).observe(overlay, { attributes: true, attributeFilter: ["class"] });
-      button.addEventListener("click", () => { try { if (listening) { recognition.stop(); return; } committed = field.value.trim(); interim = ""; paint(false, "Starting microphone…"); const engine = prepare(); engine.start(); } catch (error) { paint(false, /already started/i.test(error.message || "") ? "Microphone is already listening." : (error.message || "Could not start voice. Check microphone permission for this site."), true); } });
-      field.addEventListener("input", () => { if (!listening) committed = field.value.trim(); });
+      const bindVoice = (buttonId, fieldId, statusId, labelId) => {
+        const button = $(buttonId), field = $(fieldId), status = $(statusId), label = labelId ? $(labelId) : null;
+        if (!button || !field || !status) return;
+        if (!Recognition) {
+          button.hidden = true;
+          status.textContent = "Voice input is not supported in this browser.";
+          return;
+        }
+        let engine = null, listening = false, committed = "", interim = "";
+        const paint = (active, message, error = false) => {
+          button.classList.toggle("is-listening", active);
+          button.setAttribute("aria-pressed", String(active));
+          button.setAttribute("aria-label", active ? "Stop voice input" : "Start voice input");
+          button.title = active ? "Stop voice input" : "Speak";
+          if (label) label.textContent = active ? "Stop" : "Speak";
+          status.textContent = message;
+          status.classList.toggle("is-listening", active);
+          status.classList.toggle("is-error", error);
+        };
+        const render = () => {
+          field.value = [committed, interim].filter(Boolean).join(" ").trim();
+          field.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        const prepare = () => {
+          if (engine) return engine;
+          engine = new Recognition();
+          engine.lang = "en-IN";
+          engine.continuous = true;
+          engine.interimResults = true;
+          engine.maxAlternatives = 1;
+          engine.onstart = () => { listening = true; paint(true, "Listening…"); };
+          engine.onresult = event => {
+            let draft = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const phrase = (event.results[i][0]?.transcript || "").trim();
+              if (!phrase) continue;
+              if (event.results[i].isFinal) committed = [committed, phrase].filter(Boolean).join(" ").trim();
+              else draft = [draft, phrase].filter(Boolean).join(" ").trim();
+            }
+            interim = draft;
+            render();
+          };
+          engine.onerror = event => {
+            listening = false;
+            const messages = {
+              "not-allowed": "Allow microphone access for this site, then try again.",
+              "service-not-allowed": "Speech recognition is unavailable. Try Chrome with microphone access enabled.",
+              "audio-capture": "No microphone detected. Check your microphone connection.",
+              "network": "Speech recognition needs a network connection.",
+              "no-speech": "No speech detected. Tap the mic and speak."
+            };
+            paint(false, messages[event.error] || "Voice input stopped. Your text is still editable.", !["no-speech","aborted"].includes(event.error));
+          };
+          engine.onend = () => {
+            const hadSession = listening;
+            listening = false;
+            interim = "";
+            render();
+            if (hadSession && !status.classList.contains("is-error")) paint(false, committed ? "Voice stopped. You can edit the transcript." : "Tap the mic to try again.");
+            else button.classList.remove("is-listening");
+          };
+          return engine;
+        };
+        button.addEventListener("click", () => {
+          if (listening) { try { engine.stop(); } catch (_) {} return; }
+          committed = field.value.trim();
+          interim = "";
+          paint(false, "Starting microphone…");
+          try { prepare().start(); }
+          catch (error) { paint(false, error.message || "Could not start microphone. Check site permissions.", true); }
+        });
+        field.addEventListener("input", () => { if (!listening) committed = field.value.trim(); });
+      };
+      bindVoice("trackGoalVoiceButton", "trackCreateGoal", "trackGoalVoiceStatus");
+      bindVoice("trackContextVoiceButton", "trackCreateContext", "trackContextVoiceStatus");
     })();
 
     $("trackCreateForm").addEventListener("submit", event => {
@@ -14293,7 +14359,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     $("importDrop").addEventListener("dragover", e => { e.preventDefault(); $("importDrop").style.borderColor = "#9b8cff" });
     $("importDrop").addEventListener("dragleave", () => $("importDrop").style.borderColor = "");
     $("importDrop").addEventListener("drop", e => { e.preventDefault(); $("importDrop").style.borderColor = ""; const f = e.dataTransfer.files[0]; if (f) readImportFile(f) });
-    $("chooseImportFile").addEventListener("click", () => $("builderFile").click());
+
     $("importDrop").addEventListener("click", event => { if (event.target.closest("button")) return; $("builderFile").click(); });
     $("builderFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) readImportFile(f); e.target.value = "" });
     async function readImportFile(file) {
