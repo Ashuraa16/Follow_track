@@ -84,14 +84,16 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .node.done svg{width:22px;height:22px;stroke-width:3.5}
 .node.cur{background:#7c3aed;border:2px solid #d8b4fe;box-shadow:0 0 16px rgba(168,85,247,.9);color:#fff}
 .node.cur svg{width:20px;height:20px;fill:#fff;stroke:#fff}
-.node.up{--nw:32px;top:19px;background:#0c0a1d;border:2px solid #9d8bd8}
+.node.up{--nw:32px;top:19px;background:#211b0c;border:2px solid #f4c95d;box-shadow:0 0 12px rgba(244,201,93,.22)}
+.node.pending{--nw:32px;top:19px;background:#0c0a1d;border:2px solid #526075}
 .card{border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .card.open{border:2px solid #a855f7;background:linear-gradient(rgba(168,85,247,.09),rgba(168,85,247,.04));box-shadow:0 0 22px rgba(168,85,247,.6),0 0 3px #c084fc,inset 0 0 18px rgba(168,85,247,.25)}
 .hdr{height:70px;display:flex;align-items:center;padding:0 38px 0 26px;cursor:pointer;position:relative}
 .nb{width:70px;height:48px;border-radius:6px;display:grid;place-items:center;font-size:28px;font-weight:800;margin-right:26px;flex:none}
 .nb.done{background:linear-gradient(135deg,#0d8f4a,#0a6b38);box-shadow:0 0 8px rgba(0,200,100,.3)}
 .nb.cur{background:linear-gradient(135deg,#a855f7,#7c3aed);box-shadow:0 0 10px rgba(168,85,247,.6)}
-.nb.up{background:#37334e;color:#cfcde0}
+.nb.up{background:rgba(244,201,93,.13);border-color:rgba(244,201,93,.42);color:#f4d779}
+.nb.pending{background:#202a38;border-color:#334155;color:#8491a3}
 .tt{width:540px;flex:none}
 .tt h3{font-size:25px;font-weight:700;line-height:1.15;margin-top:-6px}
 .meta{display:flex;align-items:center;font-size:17px;color:#d6d3e6;margin-top:4px;gap:0;white-space:nowrap}
@@ -107,7 +109,8 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .badge svg{width:19px;height:19px}
 .b-done{background:#0a7a3e;box-shadow:0 0 6px rgba(0,230,118,.25);color:#fff}
 .b-cur{border:1.5px solid #a855f7;background:rgba(124,58,237,.18);color:#e9d5ff}
-.b-up{background:#4a4570;color:#dcd9ee}
+.b-up{background:rgba(244,201,93,.13);border-color:rgba(244,201,93,.38);color:#f4d779}
+.b-pending{background:rgba(100,116,139,.12);border-color:rgba(100,116,139,.22);color:#94a3b8}
 .chev{width:28px;margin-left:22px;display:grid;place-items:center}
 .chev svg{width:24px;height:24px}
 .body{padding:20px 22px 14px 38px;display:none}
@@ -546,7 +549,8 @@ svg{transition:filter .25s,transform .25s}
 .hdr.v2 .mp .bar{flex:1;width:auto;height:8px}
 .hdr.v2 .mv{flex:none;min-width:58px;text-align:right;font-size:14.5px;font-weight:650;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:flex-end;gap:5px}
 .hdr.v2 .mv.done{color:#4ade80}.hdr.v2 .mv.done svg{width:15px;height:15px;stroke-width:3}
-.hdr.v2 .mv.up{color:#8f8aac;font-weight:500;min-width:0}
+.hdr.v2 .mv.up{color:#f4d779;font-weight:650;min-width:0}
+.hdr.v2 .mv.pending{color:#758196;font-weight:500;min-width:0}
 .hdr.v2 .chev{flex:none;margin:0!important;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--muted)}
 .hdr.v2:hover .chev{background:rgba(255,255,255,.06);color:#fff}
 .row .card .hdr.v2 .chev svg{transform:none;transition:transform .35s var(--ease)}
@@ -591,7 +595,7 @@ svg{transition:filter .25s,transform .25s}
 .hdr.v2 h3{white-space:normal!important;overflow:visible!important}.hdr.v2 h3 .tn{min-width:0;overflow-wrap:anywhere}
 .mb{grid-template-columns:minmax(0,1fr)}.mb>*{min-width:0}
 .mb .ltool .chips{flex-wrap:wrap}
-.card:has(.mv.up) .hdr.v2 h3 .tn{color:#d6d3e6}
+.card:has(.mv.pending) .hdr.v2 h3 .tn{color:#a6b0c0}
 @media (max-width:700px){.hdr.v2 .mp:not(:has(.bar:not(.emp))){display:none}}
 
 /* ================= RESPONSIVE v2 ================= */
@@ -1638,16 +1642,16 @@ function render(){
   const L=document.getElementById('list');L.classList.toggle('ani',first);
   if(view==='i'){L.innerHTML=insights();first=false;mountInsights();return}
   if(!mods.length){L.innerHTML='<div class="state"><b>No modules yet</b><span>This track has no modules to show right now.</span></div>';first=false;return}
-  const lc=m=>m.s==='done'?'#00e676':'rgba(168,85,247,.35)';
+  const lc=m=>m.s==='done'?'#00e676':m.s==='up'?'#f4c95d':'rgba(148,163,184,.22)';
   document.getElementById('list').innerHTML=mods.map((m,i)=>{
-    const open=i===openIdx, label=m.s==='done'?`${I('check')}Completed`:m.s==='cur'?`<span class="sp">${I('spin')}</span>In Progress`:'Up Next';
-    const node=m.s==='done'?`<div class="node done">${I('check')}</div>`:m.s==='cur'?`<div class="node cur">${I('play')}</div>`:`<div class="node up"></div>`;
+    const open=i===openIdx, label=m.s==='done'?`${I('check')}Completed`:m.s==='cur'?`<span class="sp">${I('spin')}</span>In Progress`:m.s==='up'?'Up next':'Pending';
+    const node=m.s==='done'?`<div class="node done">${I('check')}</div>`:m.s==='cur'?`<div class="node cur">${I('play')}</div>`:`<div class="node ${m.s}"></div>`;
     const prev=mods[i-1];
     return `<div class="row ${i===0?'first':''} ${i===mods.length-1?'last':''}" style="--i:${i};--lc:${lc(m)};--lp:${prev?lc(prev):'transparent'}">${node}
-    <div class="card ${open?'open':''}"><div class="hdr v2" data-i="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Module ${m.n}: ${esc(m.t)}, ${m.s==='done'?'completed':m.s==='cur'?'in progress, '+m.p+' percent':'up next'}">
+    <div class="card ${open?'open':''}"><div class="hdr v2" data-i="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Module ${m.n}: ${esc(m.t)}, ${m.s==='done'?'completed':m.s==='cur'?'in progress, '+m.p+' percent':m.s==='up'?'up next':'pending'}">
     <div class="nb ${m.s}" aria-hidden="true">${m.n}</div><div class="mt"><h3><span class="mn">${m.n}</span><span class="tn" title="${esc(m.t)}">${esc(m.t)}</span></h3><div class="mm">${[['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<span>${I(x[0])}${x[1]} ${x[2]}</span>`).join('')}</div></div>
-    <div class="mp"><div class="bar${m.s==='up'&&m.p===0?' emp':''}"><i class="${m.s==='done'?'g':''}" style="width:${m.p}%;${m.s==='done'?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><span class="mv ${m.s}">${m.s==='done'?I('check')+'Done':m.s==='cur'?m.p+'%':'Up next'}</span><span class="pcv">${m.p}%</span></div>
-    <span class="badge ${m.s==='done'?'b-done':m.s==='cur'?'b-cur':'b-up'}">${label}</span><div class="chev">${I('down')}</div></div>
+    <div class="mp"><div class="bar${m.s==='up'&&m.p===0?' emp':''}"><i class="${m.s==='done'?'g':''}" style="width:${m.p}%;${m.s==='done'?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><span class="mv ${m.s}">${m.s==='done'?I('check')+'Done':m.s==='cur'?m.p+'%':m.s==='up'?'Up next':'Pending'}</span><span class="pcv">${m.p}%</span></div>
+    <span class="badge ${m.s==='done'?'b-done':m.s==='cur'?'b-cur':m.s==='up'?'b-up':'b-pending'}">${label}</span><div class="chev">${I('down')}</div></div>
     <div class="bw"><div class="bwi">${open?`<div class="body ${opening?'fresh':''}">${body(m)}</div>`:''}</div></div></div></div>`;
   }).join('');
   first=false;opening=false;bindScroll();
