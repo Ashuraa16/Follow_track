@@ -8630,47 +8630,23 @@ input,select,textarea{min-width:0}
 <div id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card learning-guide-card" id="trackFlowStep1">
   <section class="voice-guide-stage" id="voiceGuideStage" aria-labelledby="voiceGuideTitle">
-    <div class="voice-guide-visual" id="voiceGuideAvatar" data-state="idle" aria-hidden="true">
-      <span class="voice-guide-aura"></span>
-      <svg class="voice-guide-face" viewBox="0 0 240 240" role="presentation">
-        <defs>
-          <radialGradient id="voiceFaceSkin" cx="35%" cy="26%" r="75%"><stop offset="0" stop-color="#ffe2cf"/><stop offset=".48" stop-color="#f2ad91"/><stop offset="1" stop-color="#c97372"/></radialGradient>
-          <linearGradient id="voiceFaceShade" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#6e3b7d" stop-opacity=".36"/></linearGradient>
-          <radialGradient id="voiceFaceHair" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#5c3e70"/><stop offset="1" stop-color="#2e274c"/></radialGradient>
-          <filter id="voiceFaceShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="9" flood-color="#211b44" flood-opacity=".3"/></filter>
-        </defs>
-        <ellipse cx="120" cy="213" rx="75" ry="13" fill="#8e6fdc" opacity=".18"/>
-        <g filter="url(#voiceFaceShadow)">
-          <path d="M43 111C38 63 72 28 119 28c48 0 84 33 81 83l-8 53c-5 42-31 63-72 63s-67-21-72-63z" fill="url(#voiceFaceHair)"/>
-          <path d="M57 113c0-44 25-67 63-67s64 23 64 67v42c0 45-23 71-64 71s-63-26-63-71z" fill="url(#voiceFaceSkin)"/>
-          <path d="M57 117c-9-39 2-72 31-84 19-8 42-5 54 2-21 1-32 13-38 26-8 17-19 25-47 25z" fill="url(#voiceFaceHair)"/>
-          <path d="M118 47c25 8 47 28 55 56 10 36 3 82-15 105 25-12 38-35 42-68l2-29c2-43-23-75-60-82z" fill="url(#voiceFaceShade)" opacity=".8"/>
-          <path d="M49 129c-14-7-17 10-11 26 5 13 13 15 22 11m124-37c14-7 17 10 11 26-5 13-13 15-22 11" fill="#d8887c"/>
-          <ellipse cx="91" cy="127" rx="17" ry="13" fill="#fff8f3" opacity=".72"/><ellipse cx="150" cy="127" rx="17" ry="13" fill="#fff8f3" opacity=".72"/>
-          <path class="voice-guide-brow left" d="M75 107q16-12 31-1" fill="none" stroke="#623d55" stroke-width="5" stroke-linecap="round"/>
-          <path class="voice-guide-brow right" d="M136 106q16-11 31 1" fill="none" stroke="#623d55" stroke-width="5" stroke-linecap="round"/>
-          <ellipse class="voice-guide-eye left" cx="91" cy="127" rx="5.7" ry="7.5" fill="#3b2c4b"/><ellipse class="voice-guide-eye right" cx="150" cy="127" rx="5.7" ry="7.5" fill="#3b2c4b"/>
-          <circle cx="93" cy="124" r="1.8" fill="#fff"/><circle cx="152" cy="124" r="1.8" fill="#fff"/>
-          <path d="M118 127q-4 17-1 22 4 4 10 0" fill="none" stroke="#bf7770" stroke-width="3" stroke-linecap="round"/>
-          <ellipse cx="80" cy="151" rx="13" ry="7" fill="#ee8c86" opacity=".34"/><ellipse cx="160" cy="151" rx="13" ry="7" fill="#ee8c86" opacity=".34"/>
-          <path class="voice-guide-mouth" d="M99 170q20 14 42 0" fill="none" stroke="#91485b" stroke-width="5" stroke-linecap="round"/>
-          <path d="M69 183q49 42 100 0" fill="none" stroke="#fff1df" stroke-opacity=".52" stroke-width="3"/>
-        </g>
-      </svg>
-      <span class="voice-guide-orbit one"></span><span class="voice-guide-orbit two"></span>
-    </div>
+    <div class="voice-guide-visual" id="voiceGuideAvatar" data-state="idle" aria-label="Animated 3D learning guide">
+    <canvas id="voiceGuideCanvas" role="img" aria-label="A friendly animated 3D guide"></canvas>
+    <span class="voice-guide-aura" aria-hidden="true"></span>
+    <span class="voice-guide-orbit one" aria-hidden="true"></span><span class="voice-guide-orbit two" aria-hidden="true"></span>
+  </div>
     <div class="voice-guide-content">
       <span class="voice-guide-kicker">YOUR VOICE GUIDE</span>
       <h4 id="voiceGuideTitle">Let’s make a learning path that feels like yours.</h4>
-      <p class="voice-guide-caption" id="voiceGuideCaption" aria-live="polite">Tap the button and tell me what you’re excited to learn.</p>
+      <p class="voice-guide-caption" id="voiceGuideCaption" aria-live="polite">Press once and speak naturally. Your guide listens, responds aloud, and moves with the conversation.</p>
       <div class="voice-guide-state" id="voiceGuideStatus" role="status" aria-live="polite"><span class="voice-guide-state-dot"></span><span>Ready when you are</span></div>
       <div class="voice-guide-controls">
         <button class="builder-primary voice-guide-start" id="learningGuideStart" type="button"><span aria-hidden="true">◉</span> Start voice chat</button>
         <button class="builder-secondary" id="voiceGuideMute" type="button" aria-pressed="false" hidden>Mute microphone</button>
         <button class="builder-text-action" id="voiceGuideFinish" type="button" hidden>Finish and review</button>
       </div>
-      <p class="voice-guide-privacy">Short voice conversation · No camera · Your microphone starts only after you tap Start.</p>
-      <details class="voice-guide-data-note"><summary>How voice chat works</summary><p>Your voice is sent to Google Gemini to run this conversation. Google’s free-tier terms say submitted content may be used to improve its products. Follow Path does not save the live conversation to your account.</p></details>
+      <p class="voice-guide-privacy">Voice conversation · No camera · Microphone starts after you tap once.</p>
+      <details class="voice-guide-data-note"><summary>How voice chat works</summary><p>Your voice and transcript are sent to Assistant Core to run this conversation. Assistant Core processes them under its privacy policy. Follow Path does not add the conversation to your learning track.</p></details>
     </div>
     <audio id="voiceGuideAudio" autoplay playsinline></audio>
   </section>
@@ -10337,7 +10313,7 @@ input,select,textarea{min-width:0}
           try { details = await error.context?.json?.(); } catch (_) {}
           throw new Error(details?.message || "The voice guide could not connect. Please try again.");
         }
-        if (!data?.interactionId || !data?.authToken) throw new Error("The voice guide returned an incomplete session.");
+        if (!data?.websocketUrl || !data?.token) throw new Error("The voice guide returned an incomplete session.");
         return data;
       }
     });
@@ -14344,7 +14320,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
 
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
-  <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-2"></script>
+  <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-3"></script>
   
   
 
