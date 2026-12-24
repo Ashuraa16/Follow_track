@@ -14,7 +14,7 @@
   let T=null,scene=null,camera=null,renderer=null,root=null,head=null,ears=[],eyes=[],lids=[],brows=[],arms=[],mouth=null,smile=null,tongue=null;
   let raf=0,observer=null,blinkAt=0,blinkStart=-1,gazeX=0,gazeY=0,gazeChange=0,waveUntil=0,emotion="curious";
   const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const systemPrompt="You are a kind, playful learning companion in Follow Path. Sound natural, concise, warm, and curious, like a friendly animated bunny. Ask one simple question at a time, never sound like a form or checklist, and do not overpraise. You need to learn six things in order: what the learner wants to learn; their current level; what they want to do with it; their target timeframe; how much time they can spend each week; and preferred learning style or constraints. On the first turn, greet briefly and ask what they want to learn. After each answer, acknowledge one detail naturally and ask only for the next missing item. Never ask multiple questions at once. Keep each spoken response under 24 words. Do not mention software, model downloads, providers, privacy policy, or setup.";
+  const systemPrompt="You are a kind, playful learning companion in Follow Path. Sound natural, concise, warm, and curious, like a friendly animated mouse companion. Ask one simple question at a time, never sound like a form or checklist, and do not overpraise. You need to learn six things in order: what the learner wants to learn; their current level; what they want to do with it; their target timeframe; how much time they can spend each week; and preferred learning style or constraints. On the first turn, greet briefly and ask what they want to learn. After each answer, acknowledge one detail naturally and ask only for the next missing item. Never ask multiple questions at once. Keep each spoken response under 24 words. Do not mention software, model downloads, providers, privacy policy, or setup.";
   const setState=(state,label)=>{avatar.dataset.state=state;const node=status.lastElementChild;if(node)node.textContent=label;};
   const clean=value=>String(value||"").replace(/\s+/g," ").trim().slice(0,1200);
   const classify=value=>{const x=value.toLowerCase();if(/python|program|coding|software|data|ai|sql|cloud|security/.test(x))return"technology";if(/career|job|role|interview|promotion/.test(x))return"career";if(/exam|certification|certificate|test/.test(x))return"exam";if(/language|spanish|french|english|japanese/.test(x))return"language";return"general";};
@@ -34,26 +34,35 @@
       const key=new T.DirectionalLight(0xfff4e8,3);key.position.set(-3,6,6);scene.add(key);
       const rim=new T.DirectionalLight(0xbcc9ff,1.4);rim.position.set(4,3,-4);scene.add(rim);
       const loader=new GLTFLoader();
-      const gltf=await loader.loadAsync("https://gobkit.com/freebies/animal006/Hare.glb");
+      // Use the exact user-supplied Pixabay GLB stored in the app's local assets.
+      // Do not depend on a third-party model host or its CORS/availability.
+      const gltf=await loader.loadAsync("../../assets/models/follow-track-mouse.glb");
       root=gltf.scene;
+      const rawBox=new T.Box3().setFromObject(root),rawSize=rawBox.getSize(new T.Vector3());
+      // Some downloaded GLBs are Z-up. Normalize orientation before framing.
+      if(rawSize.z>rawSize.y*1.15)root.rotation.x=Math.PI/2;
       const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
-      const scale=2.55/Math.max(size.y,.01);root.scale.setScalar(scale);
+      const scale=2.55/Math.max(size.y,size.z,.01);root.scale.setScalar(scale);
       root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
       scene.add(root);
-      const mixer=new T.AnimationMixer(root),clips=new Map(gltf.animations.map(clip=>[clip.name.toLowerCase(),clip]));
-      const idle=clips.get("idle"),talk=clips.get("attack"),walk=clips.get("walk");
-      let current=null,wasSpeaking=false,last=performance.now();
-      const play=(clip,loop=true)=>{if(!clip||current===clip)return;const next=mixer.clipAction(clip);next.reset();next.setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.22);if(current)mixer.existingAction(current)?.fadeOut(.18);next.play();current=clip;};
-      play(idle);
+      let last=performance.now(),greetingUntil=last+2300,wasSpeaking=false;
       const resize=()=>{if(!renderer)return;const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();};
       new ResizeObserver(resize).observe(canvas);resize();
       function tick(now){
         raf=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
         if(!renderer||!root)return;
         const speaking=avatar.dataset.state==="speaking";
-        if(speaking!==wasSpeaking){play(speaking?(talk||idle):(idle||walk));wasSpeaking=speaking;}
-        mixer.update(dt);
-        if(!reduceMotion){root.rotation.y=Math.sin(now*.00055)*.035;root.position.y=(-box.min.y*scale)+(Math.sin(now*.0018)*.018);}
+        if(speaking!==wasSpeaking){wasSpeaking=speaking;}
+        if(!reduceMotion){
+          const greeting=now<greetingUntil;
+          const listening=avatar.dataset.state==="listening";
+          const thinking=avatar.dataset.state==="thinking";
+          const targetYaw=thinking?Math.sin(now*.0011)*.12:listening?Math.sin(now*.0017)*.07:Math.sin(now*.00055)*.035;
+          root.rotation.y+=(targetYaw-root.rotation.y)*.06;
+          const targetTilt=greeting?Math.sin(now*.009)*.035:speaking?.018:0;
+          root.rotation.z+=(targetTilt-root.rotation.z)*.08;
+          root.position.y=(-box.min.y*scale)+(Math.sin(now*.0018)*.022)+(greeting?Math.abs(Math.sin(now*.008))*.035:0);
+        }
         renderer.render(scene,camera);
       }
       tick(performance.now());
