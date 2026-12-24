@@ -82,8 +82,9 @@
     if(active){startListening();return;}
     start.disabled=true;start.innerHTML='<span aria-hidden="true">◌</span> Getting ready…';
     try{
-      await loadEngine();
       makeRecognition();
+      if(!navigator.gpu)throw new Error("This device can’t run the local guide. Try Chrome or Edge with graphics acceleration on.");
+      await loadEngine();
       active=true;paused=false;finishAfterSpeech=false;
       pause.hidden=false;finish.hidden=false;
       start.disabled=true;start.innerHTML='<span aria-hidden="true">◉</span> Listening…';
