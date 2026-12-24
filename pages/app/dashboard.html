@@ -10291,17 +10291,6 @@ input,select,textarea{min-width:0}
       async createCustomDraft(brief) {
         return createCustomDraftFromBrief(brief);
       },
-      async createVoiceGuideSession() {
-        if (!authUser || !supabaseClient) throw new Error("Sign in before starting the voice guide.");
-        const { data, error } = await supabaseClient.functions.invoke("followpath-voice-guide", { body: { action: "create" } });
-        if (error) {
-          let details = null;
-          try { details = await error.context?.json?.(); } catch (_) {}
-          throw new Error(details?.message || "The voice guide could not connect. Please try again.");
-        }
-        if (!data?.websocketUrl || !data?.token) throw new Error("The voice guide returned an incomplete session.");
-        return data;
-      }
     });
 
     function setTrackFlowStep(step) {
