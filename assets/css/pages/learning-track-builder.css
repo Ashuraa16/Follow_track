@@ -998,3 +998,50 @@
   #builderOverlay>.simple-utilities{display:none!important}
   #builderOverlay>.builder-modal{width:100%!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}
 }
+
+
+/* Local companion: calm, cute, and screen-size aware. */
+.voice-guide-stage{grid-template-columns:minmax(220px,.92fr) minmax(0,1.08fr);gap:clamp(1rem,3vw,2.4rem);padding:clamp(1rem,3vw,2rem);border-radius:24px}
+.voice-guide-visual{min-height:300px;max-width:350px}
+.voice-guide-visual img{position:relative;z-index:2;display:block;width:100%;height:100%;max-height:350px;object-fit:contain;border-radius:25px;filter:drop-shadow(0 14px 18px rgba(89,61,125,.15));animation:follow-bunny-float 3.8s ease-in-out infinite;transition:transform .3s ease}
+.voice-guide-visual[data-state="listening"] img{animation:follow-bunny-listen 1.8s ease-in-out infinite}
+.voice-guide-visual[data-state="speaking"] img{animation:follow-bunny-speak .7s ease-in-out infinite alternate}
+.voice-guide-visual[data-state="thinking"] img{animation:follow-bunny-think 1.3s ease-in-out infinite alternate}
+.voice-guide-aura{inset:13%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,215,230,.65) 42%,rgba(193,175,255,.4) 67%,transparent 74%);filter:blur(11px)}
+.voice-guide-orbit{opacity:.38}
+.voice-guide-content h4{font-size:clamp(1.35rem,2.2vw,1.85rem);margin:.45rem 0}
+.voice-guide-caption{min-height:2.7em;margin:.45rem 0;color:#51495e;font-size:clamp(.94rem,1.1vw,1.03rem)}
+.voice-guide-controls{gap:.65rem;margin:.9rem 0 .55rem}
+.voice-guide-controls button{min-height:48px}
+.voice-guide-start{min-width:min(100%,220px);border-radius:14px!important;background:linear-gradient(115deg,#9270e7,#e985a3)!important;box-shadow:0 8px 22px rgba(157,104,186,.22)!important}
+.voice-guide-privacy{margin:.45rem 0 0;color:#777184;font-size:.74rem}
+.voice-guide-state{font-weight:700}
+.voice-guide-state-dot{transition:background .2s,box-shadow .2s}
+.voice-guide-visual[data-state="listening"]~.voice-guide-content .voice-guide-state-dot{background:#55ae86;box-shadow:0 0 0 5px rgba(85,174,134,.14)}
+.voice-guide-visual[data-state="speaking"]~.voice-guide-content .voice-guide-state-dot{background:#dc7ea9;box-shadow:0 0 0 5px rgba(220,126,169,.15)}
+.voice-guide-review{padding:clamp(1rem,3vw,2rem);border-radius:20px}
+@keyframes follow-bunny-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-7px) rotate(-1deg)}}
+@keyframes follow-bunny-listen{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1deg)}}
+@keyframes follow-bunny-speak{from{transform:translateY(0) scale(1)}to{transform:translateY(-4px) scale(1.025)}}
+@keyframes follow-bunny-think{from{transform:rotate(-1deg)}to{transform:rotate(1.5deg)}}
+@media(max-width:760px){
+ .voice-guide-stage{grid-template-columns:minmax(0,1fr);gap:.2rem;padding:clamp(1rem,5vw,1.5rem);border-radius:19px}
+ .voice-guide-visual{min-height:0;width:min(100%,270px);aspect-ratio:1;max-width:270px}
+ .voice-guide-visual img{max-height:none}
+ .voice-guide-content{text-align:center}
+ .voice-guide-caption{min-height:0}
+ .voice-guide-controls{justify-content:center}
+ .voice-guide-controls button{flex:1 1 100%;width:100%}
+ .voice-guide-state{justify-content:center}
+ .voice-guide-review .learning-guide-review-fields{grid-template-columns:minmax(0,1fr)}
+ .learning-guide-review-actions{gap:.65rem}
+}
+@media(max-width:390px){
+ .voice-guide-stage{padding:.85rem}
+ .voice-guide-visual{width:min(100%,228px);max-width:228px}
+ .voice-guide-content h4{font-size:1.3rem}
+ .voice-guide-caption{font-size:.91rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .voice-guide-visual img{animation:none!important;transition:none!important}
+}

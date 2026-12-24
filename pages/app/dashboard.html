@@ -8630,8 +8630,8 @@ input,select,textarea{min-width:0}
 <div id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card learning-guide-card" id="trackFlowStep1">
   <section class="voice-guide-stage" id="voiceGuideStage" aria-labelledby="voiceGuideTitle">
-    <div class="voice-guide-visual" id="voiceGuideAvatar" data-state="idle" aria-label="Animated 3D learning guide">
-    <canvas id="voiceGuideCanvas" role="img" aria-label="A friendly animated 3D guide"></canvas>
+    <div class="voice-guide-visual" id="voiceGuideAvatar" data-state="idle" aria-label="Your friendly learning guide">
+    <img id="voiceGuideCanvas" src="../../assets/images/followpath-bunny.jpg" alt="A soft, smiling bunny learning guide" fetchpriority="high">
     <span class="voice-guide-aura" aria-hidden="true"></span>
     <span class="voice-guide-orbit one" aria-hidden="true"></span><span class="voice-guide-orbit two" aria-hidden="true"></span>
   </div>
@@ -8641,12 +8641,11 @@ input,select,textarea{min-width:0}
       <p class="voice-guide-caption" id="voiceGuideCaption" aria-live="polite">Press once and speak naturally. Your guide listens, responds aloud, and moves with the conversation.</p>
       <div class="voice-guide-state" id="voiceGuideStatus" role="status" aria-live="polite"><span class="voice-guide-state-dot"></span><span>Ready when you are</span></div>
       <div class="voice-guide-controls">
-        <button class="builder-primary voice-guide-start" id="learningGuideStart" type="button"><span aria-hidden="true">◉</span> Start voice chat</button>
+        <button class="builder-primary voice-guide-start" id="learningGuideStart" type="button"><span aria-hidden="true">◉</span> Start chatting</button>
         <button class="builder-secondary" id="voiceGuideMute" type="button" aria-pressed="false" hidden>Mute microphone</button>
         <button class="builder-text-action" id="voiceGuideFinish" type="button" hidden>Finish and review</button>
       </div>
-      <p class="voice-guide-privacy">Voice conversation · No camera · Microphone starts after you tap once.</p>
-      <details class="voice-guide-data-note"><summary>How voice chat works</summary><p>Your voice and transcript are sent to Assistant Core to run this conversation. Assistant Core processes them under its privacy policy. Follow Path does not add the conversation to your learning track.</p></details>
+      <p class="voice-guide-privacy">Your chat runs on your device. First use needs a one-time download; voice input uses your browser.</p>
     </div>
     <audio id="voiceGuideAudio" autoplay playsinline></audio>
   </section>
