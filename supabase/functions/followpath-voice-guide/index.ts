@@ -29,7 +29,7 @@ Deno.serve(async (req:Request) => {
         store:false,
         system_instruction:"You are the warm, concise voice guide inside Follow Path. Speak naturally and with friendly energy, not like a form. Ask one question at a time, respond to the learner's actual answer, and collect a clear learning goal, current level, desired outcome, timeline or weekly availability, and preferences/context. Do not fabricate personal facts or overpraise. Keep questions short. If some fields are missing, prioritize goal, current level, and desired outcome; timeline and preferences are optional. Once you understand the goal, reflect it back in one short sentence and ask if it sounds right. Then call complete_learning_brief with all information the user shared. The tool call ends the intake.",
         generation_config:{response_modalities:["AUDIO"],speech_config:[{voice:"Fola",language:"en-US"}],thinking_level:"minimal"},
-        tools:[{function_declarations:[{name:"complete_learning_brief",description:"Finish the intake and return the learner's confirmed learning brief.",parameters:{type:"OBJECT",properties:{goal:{type:"STRING"},goalCategory:{type:"STRING"},currentLevel:{type:"STRING"},desiredOutcome:{type:"STRING"},timeline:{type:"STRING"},availableTime:{type:"STRING"},preferences:{type:"STRING"},locale:{type:"STRING"},context:{type:"STRING"}},required:["goal"]}}}]
+        tools:[{type:"function",name:"complete_learning_brief",description:"Finish the intake and return the learner learning brief.",parameters:{type:"object",properties:{goal:{type:"string"},goalCategory:{type:"string"},currentLevel:{type:"string"},desiredOutcome:{type:"string"},timeline:{type:"string"},availableTime:{type:"string"},preferences:{type:"string"},locale:{type:"string"},context:{type:"string"}},required:["goal"]}}]
       })
     });
     if(!created.ok) return json(502,{message:"The free voice service is unavailable right now. Please try again shortly."});
@@ -38,7 +38,7 @@ Deno.serve(async (req:Request) => {
     if(!id) return json(502,{message:"The voice service did not start a session."});
     const tokenRes=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions/"+encodeURIComponent(id)+"/auth_tokens",{
       method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-      body:JSON.stringify({uses:1,expire_time:new Date(Date.now()+10*60*1000).toISOString()})
+      body:JSON.stringify({uses:1})
     });
     if(!tokenRes.ok) return json(502,{message:"The free voice service could not authorize this session."});
     const token=await tokenRes.json();
