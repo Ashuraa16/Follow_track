@@ -1,4 +1,4 @@
-# Follow Track — Session-first startup and approval transition
+# Follow Path — Session-first startup and approval transition
 
 ## Scope
 
