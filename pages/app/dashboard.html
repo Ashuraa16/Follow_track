@@ -8622,34 +8622,59 @@ input,select,textarea{min-width:0}
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
 <section class="track-create-panel">
-<div class="track-create-heading"><span class="track-create-kicker">CREATE A LEARNING TRACK</span><h3>What do you want to learn?</h3><p>Start with your goal. You can fine-tune the details if you want.</p></div>
-<ol class="track-flow-steps" aria-label="Creation progress">
-<li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your goal</b><small>Tell us what you're working towards</small></div></li>
-<li data-flow-step="2"><span>2</span><div><b>Build your track</b><small>Generate it with your AI assistant</small></div></li>
-</ol>
-<form id="trackCreateForm" class="track-create-form">
-<div class="track-flow-card" id="trackFlowStep1">
-<label class="track-field" for="trackCreateGoal"><span>My learning goal <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="240" required placeholder="e.g. Learn Python and build practical AI applications"></textarea><small>A skill, role, technology, exam or project is enough to get started.</small></label>
-<details class="track-optional-settings"><summary>Personalise your track <span>Optional</span></summary>
-<div class="track-create-grid">
-<label class="track-field" for="trackCreateLevel"><span>Where are you starting?</span><select id="trackCreateLevel"><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — ready to go deeper</option></select></label>
-<label class="track-field" for="trackCreateOutcome"><span>What matters most?</span><select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select></label>
-</div></details>
-<div class="track-create-footer"><p>No long setup. You can refine the curriculum with your AI assistant.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Continue <span aria-hidden="true">→</span></button></div>
-</div>
-</form>
-<section class="track-flow-card" id="trackFlowStep2" hidden>
-<div class="track-flow-card-head"><span>YOUR GOAL IS SAVED</span><b>Now build your learning track</b></div>
-<p class="track-flow-help">Copy the ready-made prompt into ChatGPT or another AI assistant. It will help shape your curriculum and create a track file you can bring straight back here.</p>
-<div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy prompt</button><button class="builder-secondary" id="trackFlowBack" type="button">Edit goal</button></div>
-<div class="track-flow-confirm-panel">
-  <p class="track-flow-question">When your file is ready, bring it back here.</p>
-  <button class="builder-primary" id="trackFlowOpenImport" type="button">I have my track file <span aria-hidden="true">→</span></button>
-  <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Having trouble generating the file?</button>
-  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your goal is saved here. You can return to this step after generating the file.</p>
-</div>
+  <div class="track-create-heading">
+    <span class="track-create-kicker">CREATE A LEARNING TRACK</span>
+    <h3 id="trackCreateStepTitle">What do you want to learn?</h3>
+    <p id="trackCreateStepDescription">Start with one clear goal. You can add context if it helps.</p>
+  </div>
+  <ol class="track-flow-steps" aria-label="Creation progress">
+    <li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your goal</b><small>Describe what you want to achieve</small></div></li>
+    <li data-flow-step="2"><span>2</span><div><b>Generate your track</b><small>Use an AI assistant to create the file</small></div></li>
+  </ol>
+  <form id="trackCreateForm" class="track-create-form">
+    <section class="track-flow-card is-active" id="trackFlowStep1">
+      <label class="track-field" for="trackCreateGoal">
+        <span>My learning goal <i>Required</i></span>
+        <textarea id="trackCreateGoal" rows="4" maxlength="500" required placeholder="For example: Learn Python and build practical AI applications."></textarea>
+        <small>A skill, technology, role, exam or project is enough to get started.</small>
+      </label>
+      <details class="track-optional-settings">
+        <summary>Add a little context <span>Optional</span></summary>
+        <div class="track-create-grid">
+          <label class="track-field" for="trackCreateLevel"><span>Current level</span>
+            <select id="trackCreateLevel"><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select>
+          </label>
+          <label class="track-field" for="trackCreateOutcome"><span>Main outcome</span>
+            <select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select>
+          </label>
+        </div>
+      </details>
+      <div class="track-create-footer">
+        <span>Your goal is used to prepare a detailed prompt.</span>
+        <button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Next <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
+  </form>
+  <section class="track-flow-card" id="trackFlowStep2" hidden>
+    <div class="track-flow-card-head"><span>STEP 2 OF 2</span><b>Your prompt is ready</b></div>
+    <p class="track-flow-help">Copy the prompt, open ChatGPT or another AI assistant, and ask it to create your downloadable <strong>.followpath</strong> file.</p>
+    <div class="track-flow-actions">
+      <button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy prompt</button>
+      <button class="builder-secondary" id="trackFlowBack" type="button">Back</button>
+    </div>
+    <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Copy the prompt to continue. Your goal will stay here.</p>
+    <div class="track-ai-actions">
+      <button class="builder-secondary" id="trackFlowOpenChatGPT" type="button" disabled>Open ChatGPT ↗</button>
+      <p>You can also paste the copied prompt into Claude, Gemini or any other LLM.</p>
+    </div>
+    <div class="track-create-footer track-next-footer">
+      <span>Once your AI assistant has generated the file, come back here.</span>
+      <button class="builder-primary" id="trackFlowNextImport" type="button" hidden>Next: upload file <span aria-hidden="true">→</span></button>
+    </div>
+    <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Having trouble generating the file?</button>
+  </section>
+  <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </section>
-<p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </section>
 <details class="simple-utilities"><summary>More options <span>Track export and progress backup</span></summary>
 <div class="simple-save-row"><div><b>Download this learning track</b><p>Save the syllabus and learning content as a reusable file.</p></div><button class="builder-secondary" id="simpleDownloadTrack" type="button">↓ Save track file</button></div>
@@ -8705,7 +8730,7 @@ input,select,textarea{min-width:0}
             </details>
           </section>
           <div class="builder-bottom">
-            <div class="builder-note">Nothing changes until you confirm the import.</div>
+            <div class="builder-note">Your file is checked first. It is added only after you choose Add track to my library.</div>
             <div class="builder-actions"><button class="builder-primary" id="applyImport" disabled>Add track to my library
                 <span>→</span></button></div>
           </div>
@@ -10296,20 +10321,31 @@ input,select,textarea{min-width:0}
     });
 
     function setTrackFlowStep(step) {
-      [1,2].forEach(n => {
+      const activeStep = step === 2 ? 2 : 1;
+      [1, 2].forEach(n => {
         const item = document.querySelector('[data-flow-step="' + n + '"]');
-        item?.classList.toggle("is-current", n === step);
-        item?.classList.toggle("is-done", n < step);
+        item?.classList.toggle("is-current", n === activeStep);
+        item?.classList.toggle("is-done", n < activeStep);
         if (item) {
-          if (n === step) item.setAttribute("aria-current", "step");
+          if (n === activeStep) item.setAttribute("aria-current", "step");
           else item.removeAttribute("aria-current");
         }
       });
-      // Render one focused task at a time instead of stacking both wizard steps.
-      $("trackFlowStep1").hidden = step !== 1;
-      $("trackFlowStep2").hidden = step !== 2;
-      // Keep the user's scroll position stable; revealing Step 2 must not jump
-      // the page down toward legacy JSON/paste controls.
+      const previous = $("trackFlowStep" + (activeStep === 1 ? "2" : "1"));
+      const current = $("trackFlowStep" + activeStep);
+      previous.hidden = true;
+      current.hidden = false;
+      current.classList.remove("is-entering");
+      void current.offsetWidth;
+      current.classList.add("is-entering");
+      $("trackCreateStepTitle").textContent = activeStep === 1 ? "What do you want to learn?" : "Your prompt is ready";
+      $("trackCreateStepDescription").textContent = activeStep === 1
+        ? "Start with one clear goal. You can add context if it helps."
+        : "Copy the prompt and use the AI assistant you prefer to generate your track file.";
+      requestAnimationFrame(() => {
+        const body = builderOverlay.querySelector(".builder-body");
+        if (body) body.scrollTo({ top: 0, behavior: "smooth" });
+      });
     }
     $("trackCreateForm").addEventListener("submit", event => {
       event.preventDefault();
@@ -10320,15 +10356,17 @@ input,select,textarea{min-width:0}
       $("simpleGoal").value = $("trackCreateOutcome").value;
       $("simpleLearnerName").value = "";
       $("simpleRewardPreference").value = "";
-      $("trackFlowCopyStatus").textContent = "Copy the prompt and generate your downloadable .followtrack file. Return here when it is saved.";
+      $("trackFlowCopyStatus").textContent = "Copy the prompt to continue. Your goal will stay here.";
       $("trackFlowCopyStatus").classList.remove("is-copied");
+      $("trackFlowOpenChatGPT").disabled = true;
+      $("trackFlowNextImport").hidden = true;
       setTrackFlowStep(2);
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
       const button = $("trackFlowCopyPrompt");
       const prompt = aiPromptText();
       button.disabled = true;
-      button.textContent = "Copying prompt…";
+      button.textContent = "Copying…";
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(prompt);
@@ -10344,22 +10382,25 @@ input,select,textarea{min-width:0}
           helper.remove();
           if (!copied) throw new Error("Clipboard access was blocked by the browser.");
         }
-        $("trackFlowCopyStatus").textContent = "Prompt copied. Paste it into your AI assistant, download the generated .followtrack file, then return here and choose Yes.";
+        $("trackFlowCopyStatus").textContent = "✓ Prompt copied successfully. Open an AI assistant and paste it into a new chat.";
         $("trackFlowCopyStatus").classList.add("is-copied");
+        $("trackFlowOpenChatGPT").disabled = false;
+        $("trackFlowNextImport").hidden = false;
       } catch (error) {
-        $("trackFlowCopyStatus").textContent = "The browser blocked automatic copying. Allow clipboard access and try again.";
+        $("trackFlowCopyStatus").textContent = "Could not copy automatically. Check browser clipboard permissions and try again.";
         $("trackFlowCopyStatus").classList.remove("is-copied");
       } finally {
         button.disabled = false;
-        button.textContent = "Copy AI prompt ↗";
+        button.textContent = "Copy prompt";
       }
     });
+    $("trackFlowOpenChatGPT").addEventListener("click", () => {
+      window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
+    });
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
-    $("trackFlowOpenImport").addEventListener("click", () => {
-      // The user confirms the file exists; now switch directly to the existing
-      // Import a track tab and focus the upload control.
-      openBuilder("import");
-      requestAnimationFrame(() => $("chooseImportFile")?.focus());
+    $("trackFlowNextImport").addEventListener("click", () => {
+      switchBuilderTab("import");
+      requestAnimationFrame(() => $("chooseImportFile")?.focus({ preventScroll: true }));
     });
     $("trackFlowNeedHelp").addEventListener("click", async () => {
       const button = $("trackFlowNeedHelp");
@@ -13322,7 +13363,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("applyImport").textContent = "Use this track →";
       }
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
-      requestAnimationFrame(() => { const body = builderOverlay.querySelector(".builder-body"); if (body) body.scrollTop = 0; (tab === "import" ? $("chooseImportFile") : $("learningGuideStart"))?.focus({ preventScroll: true }); });
+      requestAnimationFrame(() => { const body = builderOverlay.querySelector(".builder-body"); if (body) body.scrollTop = 0; (tab === "import" ? $("chooseImportFile") : $("trackCreateGoal"))?.focus({ preventScroll: true }); });
       if (tab === "build") {
         window.FollowTrackLearningGuide?.reset?.();
         setTrackFlowStep(1);
@@ -13357,7 +13398,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const description = document.querySelector(".builder-head p");
       if (description) description.textContent = tab === "import"
         ? "Add a track file from your device. We’ll validate it before adding it to your library."
-        : "Share your goal, use the V6 prompt with an AI assistant, then import its checked curriculum file.";
+         : "Enter your goal, copy the prompt, then generate and upload your track file.";
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
