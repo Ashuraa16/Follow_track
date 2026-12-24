@@ -10650,16 +10650,16 @@ input,select,textarea{min-width:0}
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!Recognition) { button.hidden = true; status.textContent = "Live voice input is unavailable in this browser. You can type your goal instead."; return; }
       let recognition, listening = false, committed = "", interim = "";
-      const paint = (active, message, error) => { button.classList.toggle("is-listening", active); button.setAttribute("aria-pressed", String(active)); label.textContent = active ? "Stop voice" : "Speak"; status.textContent = message; status.classList.toggle("is-listening", active); status.classList.toggle("is-error", !!error); };
+      const paint = (active, message, error) => { button.classList.toggle("is-listening", active); button.setAttribute("aria-pressed", String(active)); button.setAttribute("aria-label", active ? "Stop voice input" : "Start live voice input"); button.title = active ? "Stop voice input" : "Speak your goal"; if (label) label.textContent = active ? "Stop" : "Speak"; status.textContent = message; status.classList.toggle("is-listening", active); status.classList.toggle("is-error", !!error); };
       const sync = () => { field.value = [committed, interim].filter(Boolean).join(" ").trim(); field.dispatchEvent(new Event("input", { bubbles: true })); };
       const prepare = () => { if (recognition) return recognition; recognition = new Recognition(); recognition.lang = "en-IN"; recognition.continuous = true; recognition.interimResults = true; recognition.maxAlternatives = 1;
         recognition.onstart = () => { listening = true; paint(true, "Listening… Your words appear here as you speak."); };
         recognition.onresult = event => { let draft = ""; for (let i = event.resultIndex; i < event.results.length; i++) { const phrase = (event.results[i][0] && event.results[i][0].transcript || "").trim(); if (!phrase) continue; if (event.results[i].isFinal) committed = [committed, phrase].filter(Boolean).join(" ").trim(); else draft += (draft ? " " : "") + phrase; } interim = draft; sync(); };
-        recognition.onerror = event => { if (event.error !== "no-speech" && event.error !== "aborted") paint(false, "Voice recognition stopped. Your transcript remains editable; restart voice or keep typing.", true); };
-        recognition.onend = () => { listening = false; interim = ""; sync(); button.classList.remove("is-listening"); button.setAttribute("aria-pressed", "false"); label.textContent = "Speak"; if (!status.classList.contains("is-error")) paint(false, "Voice stopped. Edit the transcript directly or continue typing."); };
+        recognition.onerror = event => { listening = false; const messages = { "not-allowed": "Microphone access is blocked. Allow microphone access for this site and try again.", "service-not-allowed": "This browser's speech service is unavailable. Try Chrome with microphone access enabled.", "audio-capture": "No microphone was detected. Connect or enable a microphone and try again.", "network": "Speech recognition needs a network connection. Check your connection and restart voice." }; paint(false, messages[event.error] || (event.error === "no-speech" ? "No speech detected. Tap the microphone and speak clearly." : "Voice recognition stopped. Your transcript remains editable; restart voice or keep typing."), event.error !== "no-speech" && event.error !== "aborted"); };
+        recognition.onend = () => { const wasListening = listening; listening = false; interim = ""; sync(); button.classList.remove("is-listening"); button.setAttribute("aria-pressed", "false"); button.setAttribute("aria-label", "Start live voice input"); button.title = "Speak your goal"; if (label) label.textContent = "Speak"; if (wasListening && !status.classList.contains("is-error")) paint(false, committed ? "Voice stopped. Your transcript is ready to edit." : "Voice stopped. Tap the microphone to try again."); };
         return recognition; };
       const overlay = $("builderOverlay"); if (overlay) new MutationObserver(() => { if (overlay.classList.contains("open")) { try { prepare(); } catch (_) {} } }).observe(overlay, { attributes: true, attributeFilter: ["class"] });
-      button.addEventListener("click", () => { try { if (listening) recognition.stop(); else { committed = field.value.trim(); interim = ""; paint(false, "Starting live voice…"); prepare().start(); } } catch (error) { paint(false, error.message || "Could not start voice. Check microphone access.", true); } });
+      button.addEventListener("click", () => { try { if (listening) { recognition.stop(); return; } committed = field.value.trim(); interim = ""; paint(false, "Starting microphone…"); const engine = prepare(); engine.start(); } catch (error) { paint(false, /already started/i.test(error.message || "") ? "Microphone is already listening." : (error.message || "Could not start voice. Check microphone permission for this site."), true); } });
       field.addEventListener("input", () => { if (!listening) committed = field.value.trim(); });
     })();
 
@@ -13713,6 +13713,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       importPane.classList.toggle("active", selectedTab === "import");
       buildPane.hidden = selectedTab !== "build";
       importPane.hidden = selectedTab !== "import";
+      // Explicitly clear stale inline display state and reveal the selected pane.
+      [buildPane, importPane].forEach(pane => { pane.style.removeProperty("display"); pane.style.removeProperty("visibility"); });
+      const visiblePane = selectedTab === "import" ? importPane : buildPane;
+      visiblePane.style.setProperty("display", selectedTab === "import" ? "grid" : "block", "important");
+      visiblePane.style.setProperty("visibility", "visible", "important");
+      visiblePane.style.setProperty("opacity", "1", "important");
       buildPane.setAttribute("aria-hidden", String(selectedTab !== "build"));
       importPane.setAttribute("aria-hidden", String(selectedTab !== "import"));
       $("builderTitle").textContent = selectedTab === "import" ? "Upload a track" : "Create a track";

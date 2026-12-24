@@ -688,3 +688,114 @@
   #builderOverlay #builderImport .import-drop { min-height: 210px; }
   #builderOverlay #builderImport .builder-bottom { position: static; }
 }
+
+
+/* Final compact pass: the builder should feel like a short task, not a document. */
+#builderOverlay .builder-head {
+  min-height: 0 !important;
+  padding: 12px clamp(16px,3vw,42px) 10px !important;
+}
+#builderOverlay .builder-head h2 {
+  margin: 2px 0 1px !important;
+  font-size: 22px !important;
+  line-height: 1.15 !important;
+}
+#builderOverlay .builder-head p { display:none !important; }
+#builderOverlay .builder-eyebrow { font-size: 9px !important; }
+#builderOverlay .builder-close { top: 12px !important; right: clamp(14px,3vw,42px) !important; width: 36px !important; height: 36px !important; }
+#builderOverlay .builder-tabs {
+  justify-content: flex-start !important;
+  padding: 7px clamp(16px,3vw,42px) !important;
+  gap: 7px !important;
+}
+#builderOverlay .builder-tab {
+  flex: 0 1 175px !important;
+  min-height: 36px !important;
+  font-size: 11px !important;
+  border-radius: 9px !important;
+}
+#builderOverlay .builder-body {
+  padding: clamp(20px,3vh,30px) 20px 28px !important;
+}
+#builderOverlay .track-create-panel { gap: 12px !important; }
+#builderOverlay .track-create-heading h3 { font-size: clamp(24px,2.5vw,30px) !important; }
+#builderOverlay .track-create-heading p { display:none !important; }
+#builderOverlay .track-flow-card { padding: 18px !important; }
+#builderOverlay #trackFlowStep2 .track-flow-card-head { display:none !important; }
+#builderOverlay #trackFlowStep2 .track-flow-help { font-size: 13px !important; }
+#builderOverlay #trackFlowStep2 .track-ai-actions p { display:none !important; }
+#builderOverlay #trackFlowStep2 .track-next-footer > span { display:none !important; }
+#builderOverlay #trackFlowStep2 .track-next-footer { justify-content:flex-end !important; border:0 !important; padding-top:0 !important; }
+#builderOverlay #trackFlowNeedHelp { font-size:11px !important; }
+#builderOverlay .track-create-footer > span { display:none !important; }
+#builderOverlay .track-create-footer { justify-content:flex-end !important; }
+#builderOverlay .goal-optional-fields { margin-top: 5px !important; }
+#builderOverlay .goal-optional-fields label { font-size: 11px !important; }
+#builderOverlay .learning-goal-voice-status { min-height: 16px; }
+#builderOverlay .learning-goal-voice-button.is-listening {
+  background: #6e4f91 !important;
+  border-color: #c1a8ff !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 5px rgba(169,154,255,.13), 0 5px 16px rgba(0,0,0,.25) !important;
+  animation: ftMicPulse 1.3s ease-in-out infinite;
+}
+@keyframes ftMicPulse {
+  0%,100% { box-shadow: 0 0 0 4px rgba(169,154,255,.1), 0 5px 16px rgba(0,0,0,.25); }
+  50% { box-shadow: 0 0 0 8px rgba(169,154,255,.04), 0 5px 16px rgba(0,0,0,.25); }
+}
+#builderOverlay #builderImport {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:14px !important;
+  width:min(100%,720px) !important;
+  min-height:0 !important;
+  margin:0 auto !important;
+}
+#builderOverlay #builderImport[hidden] { display:none !important; }
+#builderOverlay #builderImport .import-safety-note { display:none !important; }
+#builderOverlay #builderImport .import-intro { display:block !important; }
+#builderOverlay #builderImport .import-intro b { font-size:19px !important; }
+#builderOverlay #builderImport .import-intro p { display:none !important; }
+#builderOverlay #builderImport .import-drop {
+  display:grid !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  min-height:220px !important;
+  padding:24px !important;
+  gap:10px !important;
+  align-content:center !important;
+  justify-items:center !important;
+  border:1px dashed rgba(169,154,255,.55) !important;
+  background:linear-gradient(145deg,rgba(24,31,52,.96),rgba(12,21,36,.98)) !important;
+}
+#builderOverlay #builderImport .import-drop > *:not(input) { display:initial; visibility:visible !important; }
+#builderOverlay #builderImport .import-drop .drop-icon { display:grid !important; }
+#builderOverlay #builderImport .import-drop .import-upload-location { display:none !important; }
+#builderOverlay #builderImport .builder-bottom {
+  display:flex !important;
+  position:static !important;
+  align-items:center !important;
+  margin-top:0 !important;
+  padding:12px 0 0 !important;
+  border-top:1px solid var(--ft-workspace-line);
+  background:transparent !important;
+}
+#builderOverlay #builderImport .builder-note { display:none !important; }
+#builderOverlay #builderImport .builder-actions { width:100%; justify-content:flex-end; }
+#builderOverlay #builderImport .builder-actions .builder-primary { min-width:190px; }
+@media(max-width:680px) {
+  #builderOverlay .builder-head { padding:11px 13px 9px !important; }
+  #builderOverlay .builder-head h2 { font-size:20px !important; }
+  #builderOverlay .builder-tabs { padding:7px 10px !important; }
+  #builderOverlay .builder-tab { flex:1 1 0 !important; min-height:36px !important; font-size:10px !important; }
+  #builderOverlay .builder-body { padding:18px 12px calc(22px + env(safe-area-inset-bottom)) !important; }
+  #builderOverlay .track-create-heading h3 { font-size:24px !important; }
+  #builderOverlay .track-flow-card { padding:15px 12px !important; }
+  #builderOverlay #builderImport .import-drop { min-height:200px !important; padding:20px 13px !important; }
+  #builderOverlay #builderImport .builder-actions,
+  #builderOverlay #builderImport .builder-actions .builder-primary { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #builderOverlay .learning-goal-voice-button.is-listening { animation:none !important; }
+}
