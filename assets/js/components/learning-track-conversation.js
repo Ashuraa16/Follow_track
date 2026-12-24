@@ -95,6 +95,12 @@
     } catch(_e){setState("idle","3D character could not load. Try refreshing this page.");}
   }
 
+  const builderOverlay=document.getElementById("builderOverlay");
+  if(builderOverlay){
+    const observer=new MutationObserver(()=>{if(builderOverlay.classList.contains("open"))void mountAvatar();});
+    observer.observe(builderOverlay,{attributes:true,attributeFilter:["class"]});
+    if(builderOverlay.classList.contains("open"))void mountAvatar();
+  }
   const resample16=input=>{
     const rate=context.sampleRate, length=Math.floor(input.length*16000/rate), out=new Int16Array(length);
     for(let i=0;i<length;i++){const at=i*rate/16000,lo=Math.floor(at),hi=Math.min(input.length-1,lo+1),mix=at-lo;const v=input[lo]*(1-mix)+input[hi]*mix;out[i]=Math.max(-1,Math.min(1,v))*32767;}
