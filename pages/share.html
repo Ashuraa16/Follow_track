@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Follow Track – Shared Progress</title>
+<title>Follow Path – Shared Progress</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="See this learner's progress on Follow Track, then import the track and start your own.">
+<meta name="description" content="See this learner's progress on Follow Path, then import the track and start your own.">
 <meta name="theme-color" content="#0c0a1d"><meta name="color-scheme" content="dark">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Follow Track"><meta property="og:title" content="Follow Track – Shared Progress"><meta property="og:description" content="See the progress, then import this track and start your own.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Follow Path"><meta property="og:title" content="Follow Path – Shared Progress"><meta property="og:description" content="See the progress, then import this track and start your own.">
 <meta name="twitter:card" content="summary_large_image">
 <!-- TODO(server): crawlers don't run JS. Render og:title / og:description / og:image / og:url on the server for each share link
      (the JS in share-page.js updates them for browsers only). -->
@@ -1097,10 +1097,10 @@ html{scrollbar-gutter:stable}
 </head>
 <body>
 <a class="skip" href="#list">Skip to progress</a>
-<noscript><p style="padding:48px 20px;text-align:center;color:#fff;font:16px/1.5 sans-serif">Follow Track needs JavaScript to show this progress page.</p></noscript>
+<noscript><p style="padding:48px 20px;text-align:center;color:#fff;font:16px/1.5 sans-serif">Follow Path needs JavaScript to show this progress page.</p></noscript>
 <div class="app is-loading">
   <header class="top">
-    <div class="logo"><b><img src="/assets/images/app-icon.png" alt=""></b>Follow Track</div>
+    <div class="logo"><b><img src="/assets/images/app-icon.png" alt=""></b>Follow Path</div>
     <div class="sep"></div>
     <div class="shared">Shared Progress <span id="i-link"></span></div>
     <div class="right">
@@ -1146,7 +1146,7 @@ html{scrollbar-gutter:stable}
 <!-- Single file. Sections in order: share-config (settings) -> share-data (Supabase fetch + business rules) -> share-page (UI). -->
 <script>
 /* ===== share-config.js ===== */
-/* Follow Track – Shared Progress: runtime configuration. */
+/* Follow Path – Shared Progress: runtime configuration. */
 window.SHARE_CONFIG = {
   provider: 'supabase',
 
@@ -1169,7 +1169,7 @@ window.SHARE_CONFIG = {
 </script>
 <script>
 /* ===== share-data.js ===== */
-/* Follow Track – Shared Progress: DATA LAYER
+/* Follow Path – Shared Progress: DATA LAYER
  * ------------------------------------------------------------------------------------------
  *   ShareData.load(code) -> Promise<ViewModel>        (rejects with { code: 'not_found' | 'error' })
  *
@@ -1201,7 +1201,7 @@ window.SHARE_CONFIG = {
   /* ---------- 1. fetching ---------- */
   function getClient() {
     const client = typeof CFG.getClient === 'function' ? CFG.getClient() : null;
-    if (!client || typeof client.rpc !== 'function') throw fail('error', 'The Follow Track Supabase client is unavailable');
+    if (!client || typeof client.rpc !== 'function') throw fail('error', 'The Follow Path Supabase client is unavailable');
     return client;
   }
   async function fetchRaw(code) {
@@ -1412,7 +1412,7 @@ window.SHARE_CONFIG = {
 </script>
 <script>
 /* ===== share-page.js ===== */
-/* Follow Track – Shared Progress page (UI layer).
+/* Follow Path – Shared Progress page (UI layer).
  * All data comes from ShareData.load(code) (js/share-data.js) as a normalised view-model.
  * Nothing in this file talks to Supabase directly.                                      */
 const P={
@@ -1634,7 +1634,7 @@ function applyViewModel(vm,preserveView=false){
   if(!img){const ini=av.querySelector('.ini');ini&&ini.remove();img=new Image();img.alt='';av.prepend(img)}
   vm.owner.avatarUrl?img.setAttribute('src',vm.owner.avatarUrl):img.removeAttribute('src');
   if(SHARE_CONFIG.journeyUrl)q('a.pill.lj').href=SHARE_CONFIG.journeyUrl;
-  const t=vm.owner.name+'’s progress · Follow Track',d=`${vm.owner.name} is ${vm.percent}% through the ${vm.role} on Follow Track. See the progress, then import this track and start your own.`;
+  const t=vm.owner.name+'’s progress · Follow Path',d=`${vm.owner.name} is ${vm.percent}% through the ${vm.role} on Follow Path. See the progress, then import this track and start your own.`;
   document.title=t;
   [['meta[name="description"]',d],['meta[property="og:title"]',`${vm.owner.name} is ${vm.percent}% through the ${vm.role}`],['meta[property="og:description"]',d]].forEach(([s,c])=>{const m=q(s);m&&m.setAttribute('content',c)});
 }
@@ -1726,7 +1726,7 @@ function showSkeleton(){app.classList.remove('gone');
 function countUp(el,to,suffix){if(RM.matches){el.textContent=to+suffix;return}const t0=performance.now(),d=1100;const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e)+suffix;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 // Call from loadShare when the link is revoked/private/unknown: reject with {code:'not_found'}
 function showGone(){app.classList.remove('is-loading');app.removeAttribute('aria-busy');app.classList.add('gone');
-  listEl.innerHTML=`<div class="state"><div class="imh">${I('link')}</div><b>This progress link isn’t available</b><span>The owner may have turned it off, or the address is mistyped.</span><a class="cta" href="/">Explore Follow Track</a></div>`}
+  listEl.innerHTML=`<div class="state"><div class="imh">${I('link')}</div><b>This progress link isn’t available</b><span>The owner may have turned it off, or the address is mistyped.</span><a class="cta" href="/">Explore Follow Path</a></div>`}
 function showError(){app.classList.add('gone');app.classList.remove('is-loading');app.removeAttribute('aria-busy');
   listEl.innerHTML='<div class="state"><b>This progress page couldn’t load.</b><span>Check your connection, then try again.</span><button class="chip" id="retry">Try again</button></div>';
   document.getElementById('retry').onclick=boot}
@@ -1845,7 +1845,7 @@ function openImport(){const o=document.getElementById('imp');if(!o)return;lastFo
 function closeImport(){const o=document.getElementById('imp');impOpen=false;document.querySelector('.app').inert=false;{const dk=document.getElementById('dock');if(dk)dk.inert=false}o.classList.remove('open');o.setAttribute('aria-hidden','true');
   document.documentElement.style.overflow='';updateDock();lastFocus&&lastFocus.focus&&lastFocus.focus({preventScroll:true})}
 function showImportError(error){
-  console.error('[Follow Track] Could not import shared track:',error);
+  console.error('[Follow Path] Could not import shared track:',error);
   const unavailable=error&&(/P0002/.test(error.code||'')||/shared track is no longer available|share link is invalid/i.test(error.message||''));
   const message=unavailable?'This share link is invalid, inactive, or has been revoked.':'Could not import this track. Please try again.';
   document.getElementById('imp-body').innerHTML=`<div class="imh">${I('x')}</div><h2 id="imp-t">Import failed</h2><p class="imp-sub" role="status">${esc(message)}</p><button class="lnk" data-imp-close>Close</button>`;
@@ -1899,7 +1899,7 @@ function sync(){
 }
 function polish(){
   const nt=document.querySelector('.nt'),hd=document.querySelector('.hd'),img=document.querySelector('.av img'),name=nt.textContent.trim();
-  nt.title=name;hd.title=hd.textContent;document.title=name+'’s progress · Follow Track';
+  nt.title=name;hd.title=hd.textContent;document.title=name+'’s progress · Follow Path';
   if(img){img.alt=name+'’s profile photo';img.onerror=()=>{const f=document.createElement('span');f.className='ini';f.setAttribute('aria-hidden','true');
     f.textContent=name.split(/\s+/).filter(Boolean).slice(0,2).map(w=>[...w][0]).join('').toUpperCase()||'?';img.replaceWith(f)};if(!img.getAttribute('src'))img.onerror()}
   const mi=document.querySelector('.mini img');if(mi)mi.onerror=()=>{mi.style.display='none'};
