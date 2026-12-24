@@ -10,7 +10,8 @@
   const MODEL="SmolLM2-135M-Instruct-q0f16-MLC";
   const profile={goal:"",goalCategory:"general",currentLevel:"",desiredOutcome:"",timeline:"",availableTime:"",preferences:"",locale:"",context:""};
   const answers=[];
-  let engine=null,enginePromise=null,recognition=null,active=false,paused=false,waitingForSpeech=false,finishAfterSpeech=false;\n  const history=[];
+  let engine=null,enginePromise=null,recognition=null,active=false,paused=false,waitingForSpeech=false,finishAfterSpeech=false;
+  const history=[];
   const systemPrompt="You are a kind, playful learning companion in Follow Path. Sound natural, concise, warm, and curious, like a friendly animated bunny. Ask one simple question at a time, never sound like a form or checklist, and do not overpraise. You need to learn six things in order: what the learner wants to learn; their current level; what they want to do with it; their target timeframe; how much time they can spend each week; and preferred learning style or constraints. On the first turn, greet briefly and ask what they want to learn. After each answer, acknowledge one detail naturally and ask only for the next missing item. Never ask multiple questions at once. Keep each spoken response under 24 words. Do not mention software, model downloads, providers, privacy policy, or setup.";
   function setState(state,label){avatar.dataset.state=state;const target=status.lastElementChild;if(target)target.textContent=label;}
   function clean(value){return String(value||"").replace(/\s+/g," ").trim().slice(0,1200);}
@@ -60,12 +61,12 @@
   }
   async function generateReply(userText){
     waitingForSpeech=true;setState("thinking","Thinking of what to ask next…");
-    const messages=[{role:"system",content:systemPrompt}];
-    if(userText)messages.push({role:"user",content:userText});
+    if(userText)history.push({role:"user",content:userText});
+    const messages=[{role:"system",content:systemPrompt},...history];
     if(answers.length>=6)messages.push({role:"user",content:"You now have the six learning details. In one warm, brief response, recap the goal and key details and say you have a learning brief ready to review. Ask no new questions."});
     const result=await engine.chat.completions.create({messages,temperature:.76,max_tokens:96});
     const reply=clean(result.choices?.[0]?.message?.content)||"That sounds good. Tell me a little more about what you’d like to learn.";
-    waitingForSpeech=false;
+    history.push({role:"assistant",content:reply});
     if(answers.length>=6)finishAfterSpeech=true;
     speak(reply,()=>{if(finishAfterSpeech)showReview();});
   }
