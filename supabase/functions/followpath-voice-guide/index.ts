@@ -1,51 +1,52 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const cors = {
+const corsHeaders = {
   "Access-Control-Allow-Origin": "https://followpath.vercel.app",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const json = (status:number, body:Record<string,unknown>) => new Response(JSON.stringify(body), {status, headers:{...cors,"Content-Type":"application/json","Cache-Control":"no-store"}});
+const reply = (status:number, body:Record<string,unknown>) => new Response(JSON.stringify(body), {
+  status, headers:{...corsHeaders,"Content-Type":"application/json","Cache-Control":"no-store"}
+});
 Deno.serve(async (req:Request) => {
-  if(req.method==="OPTIONS") return new Response("ok",{headers:cors});
-  if(req.method!=="POST") return json(405,{message:"Method not allowed"});
-  const origin=req.headers.get("origin") || "";
-  if(origin!=="https://followpath.vercel.app" && !/^https:\/\/[a-z0-9-]+-followpath\.vercel\.app$/i.test(origin)) return json(403,{message:"This app address is not allowed."});
-  const auth=req.headers.get("Authorization") || "";
-  const supabaseUrl=Deno.env.get("SUPABASE_URL") || "";
-  const anon=Deno.env.get("SUPABASE_ANON_KEY") || "";
-  const client=createClient(supabaseUrl,anon,{global:{headers:{Authorization:auth}}});
-  const {data:{user},error:authError}=await client.auth.getUser();
-  if(authError || !user) return json(401,{message:"Please sign in to start the voice guide."});
-  const apiKey=Deno.env.get("GEMINI_API_KEY");
-  if(!apiKey) return json(503,{message:"Voice guide setup is not complete yet. Please try again later."});
+  if (req.method==="OPTIONS") return new Response("ok",{headers:corsHeaders});
+  if (req.method!=="POST") return reply(405,{message:"Method not allowed"});
+  if ((req.headers.get("origin")||"")!=="https://followpath.vercel.app") return reply(403,{message:"This app address is not allowed."});
+
+  const supabaseUrl=Deno.env.get("SUPABASE_URL")||"";
+  const anonKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
+  const auth=req.headers.get("Authorization")||"";
+  const supabase=createClient(supabaseUrl,anonKey,{global:{headers:{Authorization:auth}}});
+  const {data:{user},error}=await supabase.auth.getUser();
+  if(error||!user) return reply(401,{message:"Please sign in to start your voice guide."});
+
+  const apiKey=Deno.env.get("ASSISTANTCORE_API_KEY");
+  if(!apiKey) return reply(503,{message:"The 3D voice guide is waiting for its secure voice-service setup."});
+  const apiUrl=(Deno.env.get("ASSISTANTCORE_API_URL")||"https://api.assistantcore.com").replace(/\/$/,"");
   try {
-    const created=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{
+    const upstream=await fetch(apiUrl+"/v1/voice/sessions",{
       method:"POST",
-      headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+      headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:"gemini-live-1",
-        store:false,
-        system_instruction:"You are the warm, concise voice guide inside Follow Path. Speak naturally and with friendly energy, not like a form. Ask one question at a time, respond to the learner's actual answer, and collect a clear learning goal, current level, desired outcome, timeline or weekly availability, and preferences/context. Do not fabricate personal facts or overpraise. Keep questions short. If some fields are missing, prioritize goal, current level, and desired outcome; timeline and preferences are optional. Once you understand the goal, reflect it back in one short sentence and ask if it sounds right. Then call complete_learning_brief with all information the user shared. The tool call ends the intake.",
-        generation_config:{response_modalities:["AUDIO"],speech_config:[{voice:"Fola",language:"en-US"}],thinking_level:"minimal"},
-        tools:[{type:"function",name:"complete_learning_brief",description:"Finish the intake and return the learner learning brief.",parameters:{type:"object",properties:{goal:{type:"string"},goalCategory:{type:"string"},currentLevel:{type:"string"},desiredOutcome:{type:"string"},timeline:{type:"string"},availableTime:{type:"string"},preferences:{type:"string"},locale:{type:"string"},context:{type:"string"}},required:["goal"]}}]
-      })
+        external_user_id:"followpath-session-"+crypto.randomUUID(),
+        mode:"standard",
+        turn_detection:"server_vad",
+        max_session_seconds:90,
+        input_audio_format:{codec:"pcm_s16le",sample_rate_hz:16000,channels:1},
+        output_audio_format:{codec:"pcm_s16le",sample_rate_hz:24000,channels:1},
+        emotion:true
+      }),
+      signal:AbortSignal.timeout(8000)
     });
-    if(!created.ok) return json(502,{message:"The free voice service is unavailable right now. Please try again shortly."});
-    const interaction=await created.json();
-    const id=interaction.id || interaction.interaction_id;
-    if(!id) return json(502,{message:"The voice service did not start a session."});
-    const tokenRes=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions/"+encodeURIComponent(id)+"/auth_tokens",{
-      method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-      body:JSON.stringify({uses:1})
-    });
-    if(!tokenRes.ok) return json(502,{message:"The free voice service could not authorize this session."});
-    const token=await tokenRes.json();
-    const authToken=token.auth_token || token.token;
-    if(!authToken) return json(502,{message:"The voice service did not return a session token."});
-    return json(200,{interactionId:id,authToken});
+    const payload=await upstream.json().catch(()=>({}));
+    if(!upstream.ok) {
+      if(upstream.status===429) return reply(429,{message:"The free voice allowance is busy right now. Try again later."});
+      return reply(502,{message:"The voice service could not start this session. Please try again later."});
+    }
+    if(typeof payload.token!=="string"||typeof payload.websocket_url!=="string") return reply(502,{message:"The voice service returned an incomplete session."});
+    return reply(200,{token:payload.token,websocketUrl:payload.websocket_url,expiresAt:payload.expires_at||null});
   } catch(_error) {
-    return json(502,{message:"The free voice service is unavailable right now. Please try again shortly."});
+    return reply(502,{message:"The voice service is temporarily unavailable. Please try again later."});
   }
 });
