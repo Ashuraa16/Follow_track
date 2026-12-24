@@ -50,7 +50,7 @@ In Supabase, open **Authentication → URL Configuration** and set the Site URL 
 
 Use the port and host shown by your Live Server if they differ. Add the deployed HTTPS origin to the redirect allow-list before using a deployment.
 
-Create an account in the tracker with email and password. If email confirmation is enabled, confirm the email first, then sign in. Follow Track never imports browser-local data automatically. If you recognize data saved on this browser, expand **Recover browser-only data**, confirm that it belongs to you, and download the available track and progress backups. Import them only after signing into the account that should own them.
+Create an account in the tracker with email and password. If email confirmation is enabled, confirm the email first, then sign in. Follow Path never imports browser-local data automatically. If you recognize data saved on this browser, expand **Recover browser-only data**, confirm that it belongs to you, and download the available track and progress backups. Import them only after signing into the account that should own them.
 
 `file://` and Live Server have separate browser storage origins. If your old data is on the `file://` page, open that page, sign in or open the sign-in card, then use **Recover browser-only data** to download the backups before switching origins. On Live Server, sign in, import the track file first, then import the progress backup.
 
