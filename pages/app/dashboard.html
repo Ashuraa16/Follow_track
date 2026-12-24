@@ -8699,7 +8699,7 @@ input,select,textarea{min-width:0}
       </div>
       <div class="track-brief-footer">
         <span>Usually takes less than a minute</span>
-        <button class="builder-primary" id="learningGuidePreparePrompt" type="submit">Continue <span aria-hidden="true">→</span></button>
+        <button class="builder-primary" id="createTrackContinue" type="submit">Continue <span aria-hidden="true">→</span></button>
       </div>
       <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
     </section>
@@ -10192,7 +10192,7 @@ input,select,textarea{min-width:0}
         return;
       }
       openBuilder("build");
-      requestAnimationFrame(() => $("learningGuideStart")?.focus());
+      requestAnimationFrame(() => $("createTrackContinue")?.focus());
     }
 
     function titleFromLearningGoal(goal) {
