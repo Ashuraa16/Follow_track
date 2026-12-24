@@ -127,7 +127,7 @@
 
   function create(name, className) {
     const shape = shapes[name];
-    if (!shape) throw new RangeError(`Unknown Follow Track icon: ${name}`);
+    if (!shape) throw new RangeError(`Unknown Follow Path icon: ${name}`);
 
     const icon = document.createElementNS(namespace, "svg");
     icon.setAttribute("class", className ? `sp-icon ${className}` : "sp-icon");

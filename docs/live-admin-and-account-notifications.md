@@ -1,4 +1,4 @@
-# Follow Track — Live admin and account notifications
+# Follow Path — Live admin and account notifications
 
 ## UX behavior
 

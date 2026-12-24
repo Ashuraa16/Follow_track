@@ -32,7 +32,7 @@
     if (!CODE_RE.test(code || "")) throw new Error("This share link is invalid.");
     const client = window.FollowTrackSupabase && window.FollowTrackSupabase.client;
     if (!client || typeof client.rpc !== "function") {
-      throw new Error("The Follow Track Supabase client is unavailable.");
+      throw new Error("The Follow Path Supabase client is unavailable.");
     }
 
     const { data, error } = await client.rpc("import_track_from_share", { p_code: code });

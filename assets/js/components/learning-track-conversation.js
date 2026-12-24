@@ -235,7 +235,7 @@
       if (message.role === "assistant") row.appendChild(make("span", "learning-guide-message-avatar", "F"));
       const bubble = make("div", "learning-guide-message-bubble");
       bubble.appendChild(make("div", "learning-guide-message-label",
-        message.role === "user" ? "YOU" : "FOLLOW TRACK GUIDE"));
+        message.role === "user" ? "YOU" : "FOLLOW PATH GUIDE"));
       bubble.appendChild(make("p",
         message.role === "user" ? "learning-guide-answer" : "learning-guide-help",
         message.content));
@@ -518,7 +518,7 @@
       sendButton.textContent = "Send answer ↑";
     }
     appendMessage("assistant",
-      "Hi! I’m your Follow Track learning assistant. Tell me what you’re aiming for — a new skill, a job role, an interview or an exam. I’ll understand your goal, check the available track library, and show you the closest matches before suggesting a custom track.");
+      "Hi! I’m your Follow Path learning assistant. Tell me what you’re aiming for — a new skill, a job role, an interview or an exam. I’ll understand your goal, check the available track library, and show you the closest matches before suggesting a custom track.");
     answerInput.placeholder = "Tell me what you want to learn, build or prepare for…";
     answerInput.focus();
     timerHandle = window.setInterval(() => {

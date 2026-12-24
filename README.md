@@ -1,4 +1,4 @@
-# Follow Track
+# Follow Path
 
 ## Entry points
 
