@@ -8961,11 +8961,12 @@ input,select,textarea{min-width:0}
               <p>Choose the file you downloaded. We'll check it, then add your track to Follow Track.</p>
             </div>
           </div>
-          <div class="import-drop" id="importDrop">
-            <div class="drop-icon">⇧</div><b id="importDropTitle">Choose a track file</b><span
-              id="importDropHint">Choose your downloaded .followtrack or .json file · up to 5 MB</span>
-            <button class="builder-secondary" id="chooseImportFile">Choose file</button>
+          <div class="import-drop" id="importDrop" role="group" aria-label="Upload a Follow Path track file">
+            <div class="drop-icon" aria-hidden="true">⇧</div><b id="importDropTitle">Upload your track file here</b>
+            <span id="importDropHint">Drag and drop a .followtrack or .json file, or choose it from your device. Maximum 5 MB.</span>
+            <button class="builder-secondary" id="chooseImportFile" type="button">Browse files</button>
             <input type="file" id="builderFile" accept=".followtrack,.followpath,.learningquest,.learningtrack,.json,application/json" hidden>
+            <small class="import-upload-location">Choose the downloaded file from your device. It is added to Follow Path after validation.</small>
           </div>
           <div class="selected-file" id="selectedImportFile" hidden></div>
           <details class="import-paste-details" hidden aria-hidden="true">
@@ -10615,133 +10616,24 @@ input,select,textarea{min-width:0}
         if (body) body.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
-    // Lazy-load Whisper Small in-browser. Audio stays on the device; model assets are cached by the browser.
+    // Live browser speech input. No model download and no wait-until-stop transcription.
     (() => {
-      const voiceButton = $("trackGoalVoiceButton");
-      const voiceLabel = $("trackGoalVoiceLabel");
-      const voiceStatus = $("trackGoalVoiceStatus");
-      const goalField = $("trackCreateGoal");
-      if (!voiceButton || !voiceStatus || !goalField) return;
-      let recorder = null, mediaStream = null, chunks = [], transcriberPromise = null, recordingTimer = null;
-      const setState = (state, message) => {
-        const active = state === "recording";
-        voiceButton.classList.toggle("is-listening", active);
-        voiceButton.setAttribute("aria-pressed", String(active));
-        voiceLabel.textContent = active ? "Stop recording" : state === "loading" ? "Loading…" : "Use voice";
-        voiceButton.disabled = state === "loading" || state === "transcribing";
-        voiceStatus.classList.toggle("is-listening", active);
-        voiceStatus.classList.toggle("is-error", state === "error");
-        if (message) voiceStatus.textContent = message;
-      };
-      const loadWhisper = async () => {
-        if (!transcriberPromise) {
-          transcriberPromise = (async () => {
-            const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
-            env.allowLocalModels = false;
-            const useWebGPU = !!navigator.gpu;
-            return pipeline("automatic-speech-recognition", "onnx-community/whisper-small", {
-              device: useWebGPU ? "webgpu" : "wasm",
-              dtype: "q4",
-              progress_callback: (progress) => {
-                if (progress.status === "progress" && progress.total) {
-                  const percent = Math.round((progress.loaded || 0) / progress.total * 100);
-                  voiceStatus.textContent = "Preparing voice model… " + percent + "%";
-                } else if (progress.status === "downloading") {
-                  voiceStatus.textContent = "Downloading the voice model for first use…";
-                } else if (progress.status === "loading") {
-                  voiceStatus.textContent = "Loading the voice model…";
-                }
-              }
-            });
-          })().catch(error => { transcriberPromise = null; throw error; });
-        }
-        return transcriberPromise;
-      };
-      const toMono16k = async (blob) => {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) throw new Error("Audio processing is not supported in this browser.");
-        const context = new AudioContextClass();
-        try {
-          const buffer = await context.decodeAudioData(await blob.arrayBuffer());
-          const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
-          const mono = new Float32Array(buffer.length);
-          for (let i = 0; i < mono.length; i++) {
-            let sum = 0;
-            for (const channel of channels) sum += channel[i] || 0;
-            mono[i] = sum / channels.length;
-          }
-          const targetLength = Math.floor(mono.length * 16000 / buffer.sampleRate);
-          const resampled = new Float32Array(targetLength);
-          const ratio = buffer.sampleRate / 16000;
-          for (let i = 0; i < targetLength; i++) {
-            const position = i * ratio, left = Math.floor(position), fraction = position - left;
-            const right = Math.min(left + 1, mono.length - 1);
-            resampled[i] = mono[left] * (1 - fraction) + mono[right] * fraction;
-          }
-          return resampled;
-        } finally {
-          await context.close();
-        }
-      };
-      const stopRecording = () => {
-        if (recorder && recorder.state !== "inactive") recorder.stop();
-        if (recordingTimer) clearTimeout(recordingTimer);
-        recordingTimer = null;
-      };
-      voiceButton.addEventListener("click", async () => {
-        if (recorder && recorder.state === "recording") { stopRecording(); return; }
-        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-          setState("error", "This browser cannot record audio here. Please type your goal instead.");
-          return;
-        }
-        try {
-          setState("loading", "Requesting microphone access…");
-          mediaStream = await navigator.mediaDevices.getUserMedia({
-            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-          });
-          const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
-          recorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
-          chunks = [];
-          recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
-          recorder.onerror = () => setState("error", "Recording failed. Check your microphone and try again.");
-          recorder.onstop = async () => {
-            mediaStream?.getTracks().forEach(track => track.stop());
-            mediaStream = null;
-            const audioBlob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-            chunks = [];
-            if (!audioBlob.size) { setState("error", "No audio was captured. Try again."); return; }
-            try {
-              setState("transcribing", "Transcribing on your device…");
-              const [transcriber, audio] = await Promise.all([loadWhisper(), toMono16k(audioBlob)]);
-              const result = await transcriber(audio, {
-                language: "english",
-                task: "transcribe",
-                chunk_length_s: 30,
-                stride_length_s: 5
-              });
-              const transcript = (result?.text || "").trim();
-              if (!transcript) { setState("error", "No speech was recognised. Try again or type your goal."); return; }
-              const existing = goalField.value.trim();
-              goalField.value = [existing, transcript].filter(Boolean).join(existing ? " " : "");
-              goalField.dispatchEvent(new Event("input", { bubbles: true }));
-              setState("ready", "Transcription complete. Review and edit the text before continuing.");
-            } catch (error) {
-              console.error("Local Whisper transcription failed:", error);
-              setState("error", "Voice transcription could not run. Check your connection for the first model download, then try again.");
-            }
-          };
-          recorder.start(250);
-          setState("recording", "Recording… Speak naturally, then select Stop recording. Maximum 45 seconds.");
-          recordingTimer = setTimeout(stopRecording, 45000);
-        } catch (error) {
-          mediaStream?.getTracks().forEach(track => track.stop());
-          mediaStream = null;
-          const message = error?.name === "NotAllowedError"
-            ? "Microphone permission was denied. Allow access in your browser settings."
-            : "Could not access the microphone. Check that one is connected and try again.";
-          setState("error", message);
-        }
-      });
+      const button = $("trackGoalVoiceButton"), label = $("trackGoalVoiceLabel"), status = $("trackGoalVoiceStatus"), field = $("trackCreateGoal");
+      if (!button || !status || !field) return;
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) { button.hidden = true; status.textContent = "Live voice input is unavailable in this browser. You can type your goal instead."; return; }
+      let recognition, listening = false, committed = "", interim = "";
+      const paint = (active, message, error) => { button.classList.toggle("is-listening", active); button.setAttribute("aria-pressed", String(active)); label.textContent = active ? "Stop voice" : "Speak"; status.textContent = message; status.classList.toggle("is-listening", active); status.classList.toggle("is-error", !!error); };
+      const sync = () => { field.value = [committed, interim].filter(Boolean).join(" ").trim(); field.dispatchEvent(new Event("input", { bubbles: true })); };
+      const prepare = () => { if (recognition) return recognition; recognition = new Recognition(); recognition.lang = "en-IN"; recognition.continuous = true; recognition.interimResults = true; recognition.maxAlternatives = 1;
+        recognition.onstart = () => { listening = true; paint(true, "Listening… Your words appear here as you speak."); };
+        recognition.onresult = event => { let draft = ""; for (let i = event.resultIndex; i < event.results.length; i++) { const phrase = (event.results[i][0] && event.results[i][0].transcript || "").trim(); if (!phrase) continue; if (event.results[i].isFinal) committed = [committed, phrase].filter(Boolean).join(" ").trim(); else draft += (draft ? " " : "") + phrase; } interim = draft; sync(); };
+        recognition.onerror = event => { if (event.error !== "no-speech" && event.error !== "aborted") paint(false, "Voice recognition stopped. Your transcript remains editable; restart voice or keep typing.", true); };
+        recognition.onend = () => { listening = false; interim = ""; sync(); button.classList.remove("is-listening"); button.setAttribute("aria-pressed", "false"); label.textContent = "Speak"; if (!status.classList.contains("is-error")) paint(false, "Voice stopped. Edit the transcript directly or continue typing."); };
+        return recognition; };
+      const overlay = $("builderOverlay"); if (overlay) new MutationObserver(() => { if (overlay.classList.contains("open")) { try { prepare(); } catch (_) {} } }).observe(overlay, { attributes: true, attributeFilter: ["class"] });
+      button.addEventListener("click", () => { try { if (listening) recognition.stop(); else { committed = field.value.trim(); interim = ""; paint(false, "Starting live voice…"); prepare().start(); } } catch (error) { paint(false, error.message || "Could not start voice. Check microphone access.", true); } });
+      field.addEventListener("input", () => { if (!listening) committed = field.value.trim(); });
     })();
 
     $("trackCreateForm").addEventListener("submit", event => {
@@ -13865,6 +13757,14 @@ Reward preferences: ${rewardPreference || "Not provided — suggest a balanced m
 NON-NEGOTIABLE WORKFLOW: UNDERSTAND → CLARIFY IF NEEDED → DESIGN → VALIDATE → DELIVER
 Do not jump straight from a short phrase to a huge curriculum. First determine what the learner actually means. A phrase can describe a job title, a skill, a technology, a project, an exam, a career direction or a desired outcome; these are not interchangeable.
 
+INTERACTION STYLE — FOLLOW PATH LEARNING ARCHITECT
+Be a thoughtful, direct, practical learning architect. Understand the learner before prescribing a syllabus. Be curious without sounding scripted; calm, respectful and concise. Never use a cartoon persona, excessive praise or generic motivational filler. Ask one high-value question at a time when that keeps the conversation clear.
+
+MULTIPLE-CHOICE CLARIFICATION
+When clarification is useful, present 2–5 clear options as selectable multiple-choice choices with short labels and explanations. The learner must be able to select an option directly; never require them to type a number. Include “Other / something else” with a free-text response and “Recommend for me” when appropriate. If interactive choices are unavailable in the chat interface, format choices clearly and accept a natural-language answer. Do not force MCQs when an open answer is genuinely needed.
+
+RESEARCH AND REAL-WORLD RELEVANCE
+When current facts matter, research official documentation, current versions, credible job descriptions, industry requirements, standards, tools and relevant market trends. Separate verified facts from assumptions. Never invent statistics, citations, hiring trends or URLs. Turn research into a focused curriculum and practical projects; do not dump research into the syllabus. Use only learner details actually supplied.
 STAGE 1 — INTERPRET THE REQUEST
 1. Read the raw request carefully, including spelling mistakes, shorthand, incomplete sentences and mixed terminology. Interpret the intended meaning rather than criticising the wording.
 2. Identify internally:
@@ -14359,6 +14259,8 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     $("importDrop").addEventListener("dragover", e => { e.preventDefault(); $("importDrop").style.borderColor = "#9b8cff" });
     $("importDrop").addEventListener("dragleave", () => $("importDrop").style.borderColor = "");
     $("importDrop").addEventListener("drop", e => { e.preventDefault(); $("importDrop").style.borderColor = ""; const f = e.dataTransfer.files[0]; if (f) readImportFile(f) });
+    $("chooseImportFile").addEventListener("click", () => $("builderFile").click());
+    $("importDrop").addEventListener("click", event => { if (event.target.closest("button")) return; $("builderFile").click(); });
     $("builderFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) readImportFile(f); e.target.value = "" });
     async function readImportFile(file) {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Reading your track file"; $("loadingCaption").textContent = `Loading ${file.name}…`;
