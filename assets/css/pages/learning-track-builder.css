@@ -884,3 +884,52 @@
   #builderOverlay .learning-guide-message { max-width: 98%; }
   #builderOverlay .learning-guide-welcome { padding: 22px 16px !important; }
 }
+
+
+/* Short, character-led learning goal conversation */
+.learning-guide-card{border:1px solid #e6e8f0;border-radius:22px;background:linear-gradient(145deg,#fff 0%,#fbfaff 100%);padding:clamp(18px,3vw,30px);box-shadow:0 18px 46px rgba(36,31,80,.07)}
+.learning-guide-intro{display:flex;align-items:flex-start;gap:17px}
+.learning-guide-character,.learning-guide-message-avatar{display:grid;place-items:center;flex:0 0 auto;width:54px;height:54px;border-radius:18px;background:#eeeaff;color:#523ec3}
+.guide-face{position:relative;width:31px;height:31px;border-radius:48% 48% 45% 45%;background:#775fe0;display:flex;justify-content:center;gap:7px;padding-top:11px;box-sizing:border-box;box-shadow:inset 0 -4px rgba(52,36,135,.13)}
+.guide-face i{width:4px;height:5px;border-radius:50%;background:white;display:block}
+.guide-face b{position:absolute;left:12px;top:20px;width:8px;height:4px;border-bottom:2px solid white;border-radius:0 0 8px 8px}
+.learning-guide-eyebrow{display:block;color:#6b55ca;font-size:.69rem;letter-spacing:.12em;font-weight:800}
+.learning-guide-intro h4,.learning-guide-review-heading h4{margin:5px 0 7px;font-size:clamp(1.22rem,2.4vw,1.62rem);line-height:1.2;color:#25213c}
+.learning-guide-intro p,.learning-guide-review-heading p{margin:0;color:#626176;line-height:1.55;max-width:620px}
+.learning-guide-note{margin:21px 0 17px;padding:11px 14px;border-radius:12px;background:#f5f4fa;color:#666477;font-size:.83rem;line-height:1.45}
+.learning-guide-progress{margin-bottom:14px}
+.learning-guide-progress>div:first-child{display:flex;justify-content:space-between;gap:12px;color:#676579;font-size:.78rem;margin-bottom:8px}
+#learningGuideStepCount{font-weight:800;letter-spacing:.06em;color:#6b55ca;font-size:.68rem}
+.learning-guide-progress-track{height:5px;background:#eceaf4;border-radius:8px;overflow:hidden}
+#learningGuideProgressBar{display:block;width:0;height:100%;background:#8069e8;border-radius:inherit;transition:width .25s ease}
+.learning-guide-thread{min-height:170px;max-height:350px;overflow:auto;padding:4px 2px 14px;scrollbar-color:#d3cdec transparent}
+.learning-guide-message{display:flex;align-items:flex-end;gap:9px;margin:12px 0}
+.learning-guide-message.is-user{justify-content:flex-end}
+.learning-guide-message-avatar{width:35px;height:35px;border-radius:13px}
+.learning-guide-message-avatar .guide-face{transform:scale(.66)}
+.learning-guide-message-bubble{max-width:min(82%,620px);padding:11px 14px;border-radius:15px;background:#f3f1fa;color:#353249}
+.learning-guide-message.is-user .learning-guide-message-bubble{background:#6a54cb;color:white;border-bottom-right-radius:5px}
+.learning-guide-message.is-agent .learning-guide-message-bubble{border-bottom-left-radius:5px}
+.learning-guide-message-label{font-size:.62rem;font-weight:800;letter-spacing:.08em;opacity:.7;margin-bottom:4px}
+.learning-guide-message-bubble p{margin:0;line-height:1.5;font-size:.92rem}
+.learning-guide-composer{border:1px solid #e4e1ef;border-radius:16px;padding:12px;background:white}
+.learning-guide-composer textarea{width:100%;resize:vertical;min-height:56px;border:0!important;box-shadow:none!important;outline:none!important;padding:4px!important;font:inherit;color:#302d42;background:transparent}
+.learning-guide-composer-actions{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:8px}
+.learning-guide-voice-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.learning-guide-voice-wrap>span{max-width:250px;color:#7d7a8a;font-size:.68rem;line-height:1.35}
+.learning-guide-voice-button{border:1px solid #e3e0ed;border-radius:10px;background:#faf9fd;padding:8px 11px;color:#534b72;font:inherit;font-size:.78rem;cursor:pointer}
+.learning-guide-voice-button.is-listening{background:#fff4e6;border-color:#f0c37c;color:#805300}
+.learning-guide-send-actions,.learning-guide-review-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.learning-guide-finish{display:block;margin:10px auto 0}
+.learning-guide-review{margin-top:3px}
+.learning-guide-review-heading{margin-bottom:17px}
+.learning-guide-review-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.learning-guide-review-field{display:flex;flex-direction:column;gap:6px;color:#514e63;font-size:.76rem;font-weight:700}
+.learning-guide-review-field.is-required{grid-column:1/-1}
+.learning-guide-review-field textarea,.learning-guide-review-field input{width:100%;box-sizing:border-box;border:1px solid #e4e1ed;border-radius:11px;padding:10px 12px;background:#fff;color:#28263a;font:inherit;font-size:.88rem;font-weight:400;line-height:1.4}
+.learning-guide-review-field textarea{resize:vertical;min-height:44px}
+.learning-guide-review-actions{margin-top:18px;justify-content:space-between}
+.learning-guide-status{min-height:1.2em}
+.learning-guide-prompt-step{margin-top:16px}
+@media(max-width:620px){.learning-guide-card{padding:17px;border-radius:17px}.learning-guide-intro{gap:12px}.learning-guide-character{width:46px;height:46px;border-radius:15px}.learning-guide-thread{min-height:140px;max-height:290px}.learning-guide-composer-actions{align-items:stretch;flex-direction:column}.learning-guide-send-actions{justify-content:space-between}.learning-guide-voice-wrap{align-items:flex-start}.learning-guide-review-fields{grid-template-columns:1fr}.learning-guide-review-actions{align-items:stretch;flex-direction:column-reverse}.learning-guide-review-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){#learningGuideProgressBar{transition:none}}
