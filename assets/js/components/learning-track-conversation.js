@@ -7,7 +7,7 @@
   const review=$("learningGuideReview"),fields=$("learningGuideReviewFields");
   if(!stage||!avatar||!start||!status||!caption||!fields)return;
 
-  const MODEL="SmolLM2-135M-Instruct-q0f16-MLC";
+  const MODEL="Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
   const profile={goal:"",goalCategory:"general",currentLevel:"",desiredOutcome:"",timeline:"",availableTime:"",preferences:"",locale:"",context:""};
   const answers=[];
   let engine=null,enginePromise=null,recognition=null,active=false,paused=false,waitingForSpeech=false,finishAfterSpeech=false;
