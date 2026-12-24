@@ -10566,6 +10566,7 @@ input,select,textarea{min-width:0}
           recognition.continuous = true;
           recognition.interimResults = true;
           let finalTranscript = "";
+          const startingText = goalField.value.trim();
           recognition.onresult = (event) => {
             let interim = "";
             for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -10573,9 +10574,8 @@ input,select,textarea{min-width:0}
               if (event.results[i].isFinal) finalTranscript += transcript + " ";
               else interim += transcript;
             }
-            const existing = goalField.value.trim();
             const spoken = finalTranscript.trim();
-            if (spoken) goalField.value = [existing, spoken].filter(Boolean).join(existing ? " " : "");
+            goalField.value = [startingText, spoken].filter(Boolean).join(startingText && spoken ? " " : "");
             voiceStatus.textContent = interim ? "Hearing: " + interim : "Speech added. You can edit the text.";
           };
           recognition.onerror = (event) => {
