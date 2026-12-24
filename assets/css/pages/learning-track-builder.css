@@ -1045,3 +1045,8 @@
 @media(prefers-reduced-motion:reduce){
  .voice-guide-visual img{animation:none!important;transition:none!important}
 }
+/* The create workspace owns the whole viewport; its sibling utilities panel must not squeeze it. */
+#builderOverlay{flex-direction:column!important}
+#builderOverlay>.simple-utilities{display:none!important}
+#builderOverlay>.builder-modal{width:100%!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}
+@media(max-width:680px){#builderOverlay>.builder-modal{width:100%!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}}
