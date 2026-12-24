@@ -7658,6 +7658,81 @@ input,select,textarea{min-width:0}
 .track-prompt-preview textarea{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid #2a3a51;border-radius:10px;background:#0b1321;color:#dce5f3;font:11px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
 @media(max-width:600px){.track-flow-steps{grid-template-columns:1fr}.track-create-wide{grid-column:auto}.track-ai-link{width:100%}}
 </style>
+<style id="track-brief-premium-ui">
+/* Purpose-built text-only learning brief; uses the existing Follow Track dark/purple visual system. */
+#builderOverlay .builder-modal{width:min(900px,100%);max-height:min(92dvh,900px);border-radius:26px;background:#0d1523;border-color:rgba(150,164,192,.17);box-shadow:0 36px 120px rgba(0,0,0,.62)}
+#builderOverlay .builder-head{padding:25px 30px 18px;background:linear-gradient(110deg,rgba(119,103,220,.10),transparent 65%);border-bottom:1px solid rgba(255,255,255,.07)}
+#builderOverlay .builder-head h2{font-size:23px;letter-spacing:-.55px}
+#builderOverlay .builder-head p{max-width:620px;font-size:12px}
+#builderOverlay .builder-tabs{padding:13px 30px 0;background:#0d1523;border-bottom:1px solid rgba(255,255,255,.06)}
+#builderOverlay .builder-tab{min-height:45px;border-radius:12px 12px 0 0;text-align:left;padding:0 17px}
+#builderOverlay .builder-tab.active{background:rgba(139,119,255,.13);border-color:rgba(164,151,255,.23);color:#f5f2ff}
+#builderOverlay .builder-body{padding:24px 30px 30px}
+#builderOverlay .track-create-panel{gap:18px}
+#builderOverlay .track-flow-steps{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:2px}
+#builderOverlay .track-flow-steps li{padding:10px 13px;opacity:.75}
+#builderOverlay .track-flow-steps li.is-current{opacity:1}
+#builderOverlay .track-brief-layout{display:grid;grid-template-columns:minmax(205px,.72fr) minmax(0,1.65fr);gap:18px;align-items:stretch}
+#builderOverlay .track-brief-aside{position:relative;overflow:hidden;display:flex;flex-direction:column;padding:25px 22px;border:1px solid rgba(151,137,255,.2);border-radius:19px;background:radial-gradient(ellipse at 0% 0%,rgba(128,105,232,.2),transparent 58%),linear-gradient(155deg,#171e33,#111a2a 72%);min-height:100%}
+#builderOverlay .track-brief-eyebrow{color:#b2a5ff;font-size:9px;font-weight:850;letter-spacing:1.8px}
+#builderOverlay .track-brief-aside h4{margin:15px 0 10px;color:#f5f4ff;font-size:23px;line-height:1.2;letter-spacing:-.7px}
+#builderOverlay .track-brief-aside>p{margin:0;color:#a6b2c8;font-size:11px;line-height:1.75}
+#builderOverlay .track-brief-aside-rule{height:1px;background:rgba(255,255,255,.09);margin:22px 0 17px}
+#builderOverlay .track-brief-aside-item{display:flex;align-items:center;gap:11px;margin:0 0 16px}
+#builderOverlay .track-brief-aside-item>span{display:grid;place-items:center;flex:0 0 31px;height:31px;border-radius:10px;background:rgba(148,128,255,.14);border:1px solid rgba(164,151,255,.18);color:#c5bbff;font-size:10px;font-weight:850}
+#builderOverlay .track-brief-aside-item b,#builderOverlay .track-brief-aside-item small{display:block}
+#builderOverlay .track-brief-aside-item b{color:#e8ecf7;font-size:10px}
+#builderOverlay .track-brief-aside-item small{margin-top:4px;color:#8493ac;font-size:9px;line-height:1.4}
+#builderOverlay .track-brief-aside-note{margin-top:auto;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.035);color:#9eacc2;font-size:9px;line-height:1.65}
+#builderOverlay .track-brief-aside-note span{color:#c1b5ff;margin-right:5px}
+#builderOverlay .track-brief-main{min-width:0;padding:23px;border:1px solid rgba(255,255,255,.09);border-radius:19px;background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.018))}
+#builderOverlay .track-brief-main-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:21px}
+#builderOverlay .track-brief-step-label{display:flex;gap:9px;align-items:center;color:#b4a8ff;font-size:9px;font-weight:850;letter-spacing:1.25px}
+#builderOverlay .track-brief-step-label span{padding:4px 7px;border-radius:6px;background:rgba(146,126,255,.12);color:#b9b0e8;font-size:8px;letter-spacing:.6px}
+#builderOverlay .track-brief-main-head h4{margin:10px 0 6px;color:#f4f5fc;font-size:20px;letter-spacing:-.5px}
+#builderOverlay .track-brief-main-head p{margin:0;color:#98a7bd;font-size:11px;line-height:1.6}
+#builderOverlay .track-brief-mark{display:grid;place-items:center;flex:0 0 39px;height:39px;border-radius:12px;border:1px solid rgba(162,146,255,.22);background:rgba(142,120,255,.10);color:#c1b5ff;font-size:12px;font-weight:850}
+#builderOverlay .track-brief-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 13px}
+#builderOverlay .track-brief-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+#builderOverlay .track-brief-field-wide{grid-column:1/-1}
+#builderOverlay .track-brief-label{display:flex;align-items:center;gap:8px;color:#e3e9f5;font-size:10px;font-weight:750}
+#builderOverlay .track-brief-label i{font-style:normal;color:#b7a9ff;font-size:8px;letter-spacing:.9px}
+#builderOverlay .track-brief-field textarea,#builderOverlay .track-brief-field select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #303e55;border-radius:11px;background:#0a1220;color:#f0f3fb;padding:12px 13px;font:inherit;font-size:11px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+#builderOverlay .track-brief-field textarea{min-height:75px;resize:vertical;line-height:1.6}
+#builderOverlay .track-brief-field select{height:43px;cursor:pointer}
+#builderOverlay .track-brief-field textarea::placeholder{color:#63728a}
+#builderOverlay .track-brief-field textarea:focus,#builderOverlay .track-brief-field select:focus{border-color:#9383ff;background:#0d1728;box-shadow:0 0 0 3px rgba(147,131,255,.12)}
+#builderOverlay .track-brief-field>small{color:#75859d;font-size:9px;line-height:1.5}
+#builderOverlay .track-brief-field-tip{display:flex;flex-direction:row;align-items:center;gap:9px;padding:10px 11px;border:1px solid rgba(255,255,255,.06);border-radius:10px;background:rgba(255,255,255,.025)}
+#builderOverlay .track-brief-tip-icon{display:grid;place-items:center;flex:0 0 18px;height:18px;border:1px solid #5b5b89;border-radius:50%;color:#bdb1ff;font-size:10px;font-weight:800}
+#builderOverlay .track-brief-field-tip p{margin:0;color:#8e9db3;font-size:9px;line-height:1.55}
+#builderOverlay .track-brief-submit-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:20px;padding-top:17px;border-top:1px solid rgba(255,255,255,.07)}
+#builderOverlay .track-brief-submit-row b,#builderOverlay .track-brief-submit-row small{display:block}
+#builderOverlay .track-brief-submit-row b{color:#e6eaf4;font-size:10px}
+#builderOverlay .track-brief-submit-row small{margin-top:4px;color:#8291a8;font-size:9px}
+#builderOverlay .track-brief-submit{min-height:43px;padding:0 18px;border-radius:11px;font-size:10px}
+#builderOverlay .track-create-status{margin-top:8px}
+#builderOverlay #trackFlowStep2{padding:23px;border-radius:18px;background:linear-gradient(150deg,rgba(142,120,255,.08),rgba(255,255,255,.018))}
+#builderOverlay .track-flow-card-head>b{font-size:15px}
+#builderOverlay .track-flow-help{font-size:12px;max-width:720px}
+#builderOverlay .track-ai-steps{display:grid;gap:9px;margin:2px 0;padding:0;list-style:none;counter-reset:ai-step}
+#builderOverlay .track-ai-steps li{counter-increment:ai-step;display:flex;align-items:center;gap:11px;padding:11px 13px;border:1px solid rgba(255,255,255,.07);border-radius:11px;background:rgba(5,12,23,.3);color:#aab6ca;font-size:10px;line-height:1.5}
+#builderOverlay .track-ai-steps li:before{content:counter(ai-step,decimal-leading-zero);color:#b7aaff;font-size:9px;font-weight:850}
+#builderOverlay .track-flow-confirm-panel{display:grid;gap:12px;margin-top:7px;padding:17px;border:1px solid rgba(150,135,255,.18);border-radius:14px;background:rgba(123,102,224,.06)}
+#builderOverlay .track-flow-question{margin:0;color:#eef0fa;font-size:12px;font-weight:750}
+#builderOverlay .track-flow-actions{gap:9px}
+#builderOverlay .track-flow-actions .builder-primary,#builderOverlay .track-flow-actions .builder-secondary{min-height:43px;border-radius:10px}
+#builderOverlay .track-prompt-preview textarea{width:100%;box-sizing:border-box;margin:10px 0 0;border:1px solid #34435c;border-radius:10px;background:#09111e;color:#c9d3e5;padding:12px;font-size:10px;line-height:1.6}
+#builderOverlay #builderImport .import-intro,#builderOverlay #builderImport .import-drop,#builderOverlay #builderImport .builder-bottom,#builderOverlay #builderImport .import-preview{margin-left:0;width:100%;box-sizing:border-box}
+#builderOverlay #builderImport .import-drop{padding:34px 20px;border-radius:16px;transition:border-color .18s,background .18s}
+#builderOverlay #builderImport .import-drop:hover{border-color:#9b8bff;background:rgba(117,98,218,.08)}
+#builderOverlay #builderImport .import-drop b{font-size:13px}
+#builderOverlay #builderImport .import-drop span{font-size:10px}
+#builderOverlay #builderImport .builder-validation{margin-left:0}
+#builderOverlay #builderImport .builder-bottom{margin-top:20px}
+@media(max-width:760px){#builderOverlay .track-brief-layout{grid-template-columns:1fr}#builderOverlay .track-brief-aside{min-height:0;padding:17px 18px}#builderOverlay .track-brief-aside h4{font-size:19px;margin:9px 0 7px}#builderOverlay .track-brief-aside-rule{margin:14px 0 13px}#builderOverlay .track-brief-aside-item{margin-bottom:10px}#builderOverlay .track-brief-aside-note{margin-top:3px}}
+@media(max-width:560px){#builderOverlay .builder-overlay{padding:0}#builderOverlay .builder-head{padding:19px 18px 14px}#builderOverlay .builder-tabs{padding:10px 16px 0}#builderOverlay .builder-body{padding:17px 15px calc(22px + env(safe-area-inset-bottom))}#builderOverlay .track-brief-main{padding:17px 15px}#builderOverlay .track-brief-fields{grid-template-columns:1fr;gap:13px}#builderOverlay .track-brief-field-wide{grid-column:auto}#builderOverlay .track-brief-submit-row{align-items:stretch;flex-direction:column}#builderOverlay .track-brief-submit{width:100%}#builderOverlay .track-flow-actions,#builderOverlay .track-flow-actions button,#builderOverlay .track-flow-actions a{width:100%;justify-content:center}#builderOverlay .track-flow-confirm-panel{padding:13px}}
+</style>
 </head>
 
 <body>
@@ -8628,21 +8703,52 @@ input,select,textarea{min-width:0}
 <li data-flow-step="2"><span>2</span><div><b>Generate with an AI</b><small>Copy the prompt, then upload the file</small></div></li>
 </ol>
 <form id="trackCreateForm" class="track-create-form" novalidate>
-<div class="track-flow-card learning-guide-card" id="trackFlowStep1">
-  <div class="learning-guide-review-heading">
-    <span class="learning-guide-eyebrow">YOUR LEARNING BRIEF</span>
-    <h4>Tell us what you want to achieve.</h4>
-    <p>Only your learning goal is required. Add the other details when you know them.</p>
-  </div>
-  <div class="learning-guide-review-fields">
-    <label class="learning-guide-review-field" for="ftBriefGoal"><span>What do you want to learn or achieve? <b aria-hidden="true">*</b></span><textarea id="ftBriefGoal" name="goal" rows="3" maxlength="1200" required placeholder="Example: I want to become an AI Engineer and build production-ready AI agents."></textarea></label>
-    <label class="learning-guide-review-field" for="ftBriefLevel"><span>What is your current level?</span><select id="ftBriefLevel" name="currentLevel"><option value="">Choose if known</option><option>Complete beginner</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Not sure</option></select></label>
-    <label class="learning-guide-review-field" for="ftBriefOutcome"><span>What do you want to be able to do?</span><textarea id="ftBriefOutcome" name="desiredOutcome" rows="2" maxlength="1200" placeholder="Example: Build three AI projects and become job-ready."></textarea></label>
-    <label class="learning-guide-review-field" for="ftBriefTime"><span>How much time can you dedicate?</span><select id="ftBriefTime" name="availableTime"><option value="">Choose if known</option><option>30 minutes/day</option><option>1 hour/day</option><option>2 hours/day</option><option>3–4 hours/day</option><option>5+ hours/day</option><option>Flexible / Not sure</option></select></label>
-    <label class="learning-guide-review-field" for="ftBriefTimeline"><span>Do you have a target timeline?</span><select id="ftBriefTimeline" name="timeline"><option value="">No preference / not sure</option><option>2 weeks</option><option>1 month</option><option>3 months</option><option>6 months</option><option>12 months</option><option>No fixed deadline</option></select></label>
-  </div>
-  <div class="learning-guide-review-actions"><button class="builder-primary" id="learningGuidePreparePrompt" type="button">Build my AI prompt <span aria-hidden="true">→</span></button></div>
-  <p class="track-create-status learning-guide-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
+<div class="track-brief-layout">
+  <aside class="track-brief-aside">
+    <span class="track-brief-eyebrow">START HERE</span>
+    <h4>One clear goal.<br>One path forward.</h4>
+    <p>Tell us what you're aiming for. Follow Track will turn your answers into a detailed prompt you can use with the AI assistant of your choice.</p>
+    <div class="track-brief-aside-rule"></div>
+    <div class="track-brief-aside-item"><span>01</span><div><b>Describe your goal</b><small>What do you want to learn?</small></div></div>
+    <div class="track-brief-aside-item"><span>02</span><div><b>Generate your prompt</b><small>Your answers meet Mother Prompt V6.</small></div></div>
+    <div class="track-brief-aside-item"><span>03</span><div><b>Import your track</b><small>Upload the file the AI creates.</small></div></div>
+    <div class="track-brief-aside-note"><span aria-hidden="true">✦</span> You can leave optional fields blank. The AI prompt will tell the model to make sensible assumptions.</div>
+  </aside>
+  <section class="track-brief-main" id="trackFlowStep1">
+    <div class="track-brief-main-head">
+      <div><span class="track-brief-step-label">YOUR LEARNING BRIEF <span>STEP 1 OF 2</span></span><h4>What are we building a path for?</h4><p>Start with the outcome. The more context you share, the more relevant your track becomes.</p></div>
+      <div class="track-brief-mark" aria-hidden="true">01</div>
+    </div>
+    <div class="track-brief-fields">
+      <label class="track-brief-field track-brief-field-wide" for="ftBriefGoal">
+        <span class="track-brief-label">Your learning goal <i>REQUIRED</i></span>
+        <textarea id="ftBriefGoal" name="goal" rows="3" maxlength="1200" required placeholder="e.g. I want to become an AI engineer and build production-ready AI agents."></textarea>
+        <small>Be specific about the skill, subject or outcome you have in mind.</small>
+      </label>
+      <label class="track-brief-field" for="ftBriefLevel">
+        <span class="track-brief-label">Where are you starting from?</span>
+        <select id="ftBriefLevel" name="currentLevel"><option value="">Select your current level</option><option>Complete beginner</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Not sure yet</option></select>
+      </label>
+      <label class="track-brief-field" for="ftBriefTime">
+        <span class="track-brief-label">Time you can dedicate</span>
+        <select id="ftBriefTime" name="availableTime"><option value="">Choose your daily availability</option><option>30 minutes/day</option><option>1 hour/day</option><option>2 hours/day</option><option>3–4 hours/day</option><option>5+ hours/day</option><option>Flexible / Not sure</option></select>
+      </label>
+      <label class="track-brief-field track-brief-field-wide" for="ftBriefOutcome">
+        <span class="track-brief-label">What should you be able to do by the end?</span>
+        <textarea id="ftBriefOutcome" name="desiredOutcome" rows="2" maxlength="1200" placeholder="e.g. Build and deploy three real projects, and confidently explain the concepts behind them."></textarea>
+      </label>
+      <label class="track-brief-field" for="ftBriefTimeline">
+        <span class="track-brief-label">Target timeline</span>
+        <select id="ftBriefTimeline" name="timeline"><option value="">No fixed deadline</option><option>2 weeks</option><option>1 month</option><option>3 months</option><option>6 months</option><option>12 months</option></select>
+      </label>
+      <div class="track-brief-field track-brief-field-tip"><span class="track-brief-tip-icon">i</span><p>Not sure about something? Leave it blank. Your prompt will include only the details you provide.</p></div>
+    </div>
+    <div class="track-brief-submit-row">
+      <div><b>Ready to build your prompt?</b><small>You'll review it before copying.</small></div>
+      <button class="builder-primary track-brief-submit" id="learningGuidePreparePrompt" type="button">Continue <span aria-hidden="true">→</span></button>
+    </div>
+    <p class="track-create-status learning-guide-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
+  </section>
 </div></form>
 </div>
 <section class="track-flow-card learning-guide-prompt-step" id="trackFlowStep2" hidden>
