@@ -10378,23 +10378,26 @@ input,select,textarea{min-width:0}
       // Keep the user's scroll position stable; revealing Step 2 must not jump
       // the page down toward legacy JSON/paste controls.
     }
-    $("trackCreateForm").addEventListener("submit", event => event.preventDefault());
-    document.addEventListener("learning-guide-ready", () => {
-      $("trackFlowCopyStatus").textContent = "Your reviewed learning brief is ready. Copy the prompt when you want to continue.";
-      $("trackFlowCopyStatus").classList.remove("is-copied");
-      setTrackFlowStep(2);
-      requestAnimationFrame(() => $("trackFlowCopyPrompt")?.focus());
+    const createForm = $("trackCreateForm");
+    const goalInput = $("createTrackGoal");
+    const goalCount = $("createTrackGoalCount");
+    goalInput?.addEventListener("input", () => {
+      if (goalCount) goalCount.textContent = goalInput.value.length + " / 1200";
+      goalInput.setCustomValidity("");
     });
-    $("learningGuidePreparePrompt").addEventListener("click", () => {
-      const brief = window.FollowTrackLearningGuide?.getProfile?.() || {};
-      if (!String(brief.goal || "").trim()) { $("learningGuideReviewFields").querySelector('[name="goal"]')?.focus(); return; }
-      $("simpleTrackIdea").value = brief.goal;
-      $("simpleLevel").value = brief.currentLevel || "";
-      $("simpleGoal").value = brief.desiredOutcome || "";
-      $("simpleLearnerName").value = "";
-      $("simpleRewardPreference").value = brief.preferences || "";
-      $("trackFlowCopyStatus").textContent = "Your reviewed learning brief is ready. Copy the prompt when you want to continue.";
+    createForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const goal = String(goalInput?.value || "").trim();
+      if (!goal) { goalInput?.setCustomValidity("Tell us what you want to learn or achieve."); goalInput?.reportValidity(); goalInput?.focus(); return; }
+      if (goal.length < 5) { goalInput?.setCustomValidity("Add a little more detail so the learning architect can identify your goal."); goalInput?.reportValidity(); goalInput?.focus(); return; }
+      goalInput?.setCustomValidity("");
+      $("simpleTrackIdea").value = goal;
+      $("simpleLevel").value = $("createTrackLevel")?.value || "";
+      $("simpleGoal").value = $("createTrackOutcome")?.value || "";
+      $("simpleRewardPreference").value = "";
+      $("trackFlowCopyStatus").textContent = "Your learning brief is ready. Copy the prompt to continue.";
       $("trackFlowCopyStatus").classList.remove("is-copied");
+      $("trackPromptPreview").value = aiPromptText();
       setTrackFlowStep(2);
       requestAnimationFrame(() => $("trackFlowCopyPrompt")?.focus());
     });
@@ -10429,48 +10432,12 @@ input,select,textarea{min-width:0}
         button.textContent = "Copy V6 prompt";
       }
     });
-    $("trackFlowBack").addEventListener("click", () => { setTrackFlowStep(1); requestAnimationFrame(() => $("learningGuideReviewTitle")?.focus()); });
+    $("trackFlowBack").addEventListener("click", () => { setTrackFlowStep(1); requestAnimationFrame(() => $("createTrackGoal")?.focus()); });
     $("trackFlowOpenImport").addEventListener("click", () => {
       // The user confirms the file exists; now switch directly to the existing
       // Import a track tab and focus the upload control.
       openBuilder("import");
       requestAnimationFrame(() => $("chooseImportFile")?.focus());
-    });
-    $("trackFlowNeedHelp").addEventListener("click", async () => {
-      const button = $("trackFlowNeedHelp");
-      const recoveryPrompt = aiPromptText() + `
-
-RECOVERY / FILE-GENERATION ISSUE
-The learner attempted to generate the Follow Path file but could not complete the download or the result was not importable.
-Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
-Then correct the issue and regenerate a complete downloadable file named safely with the extension .followpath. The file must contain valid JSON matching the Follow Path V3 curriculum contract in the prompt: format "follow-track-curriculum", schemaVersion 3, promptVersion "6.0", with canonical modules, sections and topics. Do not add unsupported fields. Validate it before creating the file.
-IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not return a code block as the preferred deliverable. Create and attach the actual downloadable .followpath file. If attachments are unavailable, provide the complete JSON as a fallback and tell the learner to save it with a .json extension. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
-      button.disabled = true;
-      button.textContent = "Preparing recovery prompt…";
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(recoveryPrompt);
-        } else {
-          const helper = document.createElement("textarea");
-          helper.value = recoveryPrompt;
-          helper.setAttribute("readonly", "");
-          helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-          document.body.appendChild(helper);
-          helper.select();
-          helper.setSelectionRange(0, helper.value.length);
-          const copied = document.execCommand("copy");
-          helper.remove();
-          if (!copied) throw new Error("Clipboard access was blocked by the browser.");
-        }
-        $("trackFlowCopyStatus").textContent = "Recovery prompt copied. Paste it into the same AI conversation, fix the file issue, and return with the corrected .followpath file.";
-        $("trackFlowCopyStatus").classList.add("is-copied");
-      } catch (error) {
-        $("trackFlowCopyStatus").textContent = "The browser blocked copying. Allow clipboard access and try again.";
-        $("trackFlowCopyStatus").classList.remove("is-copied");
-      } finally {
-        button.disabled = false;
-        button.textContent = "No, I faced an issue";
-      }
     });
     $("questLibraryList").addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
@@ -13477,17 +13444,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
       return valid;
     }
     function aiPromptText() {
-      const guideProfile = window.FollowTrackLearningGuide?.getProfile?.() || {};
       const brief = {
-        goal: String(guideProfile.goal || $("simpleTrackIdea")?.value || "").trim(),
-        goalCategory: guideProfile.goalCategory || null,
-        currentLevel: guideProfile.currentLevel || $("simpleLevel")?.value || null,
-        desiredOutcome: guideProfile.desiredOutcome || $("simpleGoal")?.value || null,
-        timeline: guideProfile.timeline || null,
-        availableTime: guideProfile.availableTime || null,
-        preferences: guideProfile.preferences || $("simpleRewardPreference")?.value || null,
-        locale: guideProfile.locale || null,
-        context: guideProfile.context || null
+        goal: String($("createTrackGoal")?.value || "").trim(),
+        currentLevel: $("createTrackLevel")?.value || null,
+        desiredOutcome: String($("createTrackOutcome")?.value || "").trim() || null,
+        availableTime: $("createTrackTime")?.value || null,
+        timeline: $("createTrackTimeline")?.value || null
       };
       const schema = [
         "OUTPUT FILE CONTRACT — follow exactly",
