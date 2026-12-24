@@ -9,7 +9,7 @@
   <link rel="apple-touch-icon" href="../../assets/images/app-icon.png">
   <link rel="stylesheet" href="../../assets/css/pages/share-controls.css">
   <link rel="stylesheet" href="../../assets/css/pages/track-builder-workspace.css">
-  <link rel="stylesheet" href="../../assets/css/pages/track-journey-guide.css?v=20261221-1">
+  
   <title>Follow Path — Personal Learning Tracker</title>
   <style>
     .shell { visibility: hidden; }
@@ -4918,7 +4918,7 @@
       margin-top: 3px
     }
   </style>
-  <link rel="stylesheet" href="../../assets/css/pages/learning-track-builder.css">
+  <link rel="stylesheet" href="../../assets/css/pages/learning-track-builder.css?v=20261224-1">
 
   <style id="simple-builder-overrides">
     .simple-create {
@@ -8627,32 +8627,48 @@ input,select,textarea{min-width:0}
 <li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your learning brief</b><small>Share your goal and any useful context</small></div></li>
 <li data-flow-step="2"><span>2</span><div><b>Build with AI</b><small>Chat, then bring your track file back</small></div></li>
 </ol>
-<form id="trackCreateForm" class="track-create-form">
-<div class="track-flow-card" id="trackFlowStep1">
-<label class="track-field" for="trackCreateGoal"><span>What are you aiming for? <i>Required</i></span><textarea id="trackCreateGoal" rows="3" maxlength="500" required placeholder="e.g. Build and deploy an AI app that uses a real API"></textarea><small>A clear outcome helps the AI design the right journey. You can refine it in the conversation.</small></label>
-<details class="track-optional-settings"><summary>Add context <span>Optional</span></summary>
-<div class="track-create-grid">
-<label class="track-field track-create-wide" for="trackCreateExperience"><span>What can you already do?</span><textarea id="trackCreateExperience" rows="2" maxlength="800" placeholder="Projects, skills, tools, or a recent example of what you can do"></textarea></label>
-<label class="track-field track-create-wide" for="trackCreateOutcome"><span>What should you be able to do at the end?</span><textarea id="trackCreateOutcome" rows="2" maxlength="500" placeholder="A practical result, exam, role, or project"></textarea></label>
-<label class="track-field" for="trackCreateTimeline"><span>When does it matter?</span><input id="trackCreateTimeline" type="text" maxlength="120" placeholder="Optional target date or timeframe"></label>
-<label class="track-field" for="trackCreateTime"><span>Study time each week</span><input id="trackCreateTime" type="text" maxlength="80" placeholder="e.g. 4 hours across weekdays"></label>
-<label class="track-field track-create-wide" for="trackCreatePreferences"><span>How do you like to learn?</span><textarea id="trackCreatePreferences" rows="2" maxlength="500" placeholder="Projects, reading, videos, practice, or anything to avoid"></textarea></label>
-<label class="track-field track-create-wide" for="trackCreateLocale"><span>Language or regional context</span><input id="trackCreateLocale" type="text" maxlength="120" placeholder="Optional — for example, English / India"></label>
-</div></details>
-<div class="track-create-footer"><p>You can skip optional details. The AI can ask a few focused follow-up questions.</p><button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Continue <span aria-hidden="true">→</span></button></div>
+<div id="trackCreateForm" class="track-create-form">
+<div class="track-flow-card learning-guide-card" id="trackFlowStep1">
+  <section class="learning-guide-welcome" id="learningGuideWelcome">
+    <div class="learning-guide-intro">
+      <span class="learning-guide-character" aria-hidden="true"><span class="guide-face"><i></i><i></i><b></b></span></span>
+      <div><span class="learning-guide-eyebrow">A QUICK CONVERSATION</span><h4>Let’s shape a path that feels like yours.</h4><p>I’ll ask a few short questions, one at a time. You can skip anything you’re unsure about.</p></div>
+    </div>
+    <p class="learning-guide-note">This is a guided, scripted chat. It runs in your browser and doesn’t send your answers to an AI service.</p>
+    <button class="builder-primary" id="learningGuideStart" type="button">Start with my goal <span aria-hidden="true">→</span></button>
+  </section>
+  <section class="learning-guide-session" id="learningGuideSession" hidden aria-label="Learning goal conversation">
+    <div class="learning-guide-progress"><div><span id="learningGuideProgressLabel">A few quick questions</span><span id="learningGuideStepCount">QUESTION 1</span></div><div class="learning-guide-progress-track"><span id="learningGuideProgressBar"></span></div></div>
+    <div class="learning-guide-thread" id="learningGuideThread" role="log" aria-live="polite" aria-relevant="additions text"></div>
+    <form class="learning-guide-composer" id="learningGuideComposer">
+      <label class="sr-only" for="conversationAnswer">Your answer</label>
+      <textarea id="conversationAnswer" rows="2" maxlength="1200" placeholder="A sentence is plenty…" autocomplete="off"></textarea>
+      <div class="learning-guide-composer-actions">
+        <div class="learning-guide-voice-wrap"><button type="button" class="learning-guide-voice-button" id="learningGoalVoiceButton" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="learningGoalVoiceButtonText">Speak</span></button><span id="learningGoalVoiceStatus" role="status" aria-live="polite">Optional voice typing. Your browser’s speech service may process audio.</span></div>
+        <div class="learning-guide-send-actions"><button class="builder-text-action" id="learningGuideSkip" type="button">Skip this</button><button class="builder-primary" id="learningGuideSend" type="submit">Send answer <span aria-hidden="true">↑</span></button></div>
+      </div>
+    </form>
+    <button class="builder-text-action learning-guide-finish" id="learningGuideFinishNow" type="button" hidden>Review what I have so far</button>
+  </section>
+  <section class="learning-guide-review" id="learningGuideReview" hidden aria-labelledby="learningGuideReviewTitle">
+    <div class="learning-guide-review-heading"><span class="learning-guide-eyebrow">YOUR LEARNING BRIEF</span><h4 id="learningGuideReviewTitle">Does this sound like you?</h4><p>Edit anything, or leave a detail blank. Your goal is the only required part.</p></div>
+    <div class="learning-guide-review-fields" id="learningGuideReviewFields"></div>
+    <div class="learning-guide-review-actions"><button class="builder-text-action" id="learningGuideReturn" type="button">Back to conversation</button><button class="builder-primary" id="learningGuidePreparePrompt" type="button">Prepare my V6 prompt <span aria-hidden="true">→</span></button></div>
+  </section>
+  <p class="track-create-status learning-guide-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
 </div>
-</form>
-<section class="track-flow-card" id="trackFlowStep2" hidden>
-<div class="track-flow-card-head"><span>YOUR BRIEF IS READY</span><b>Build your path with an AI assistant</b></div>
-<p class="track-flow-help">Copy the prompt, open ChatGPT, and paste it into a new chat. It can ask a few questions, then create your track file. The same prompt works with other AI assistants too.</p>
-<ol class="track-ai-steps"><li>Copy the prompt and open an AI assistant.</li><li>Answer its follow-up questions, then ask it to create a downloadable <b>.followpath</b> file.</li><li>Return here and upload the file. We’ll check its structure before import.</li></ol>
-<div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy V6 prompt</button><a class="builder-secondary track-ai-link" id="trackFlowOpenChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT <span aria-hidden="true">↗</span></a><button class="builder-text-action" id="trackFlowBack" type="button">Edit learning brief</button></div>
+</div>
+<section class="track-flow-card learning-guide-prompt-step" id="trackFlowStep2" hidden>
+<div class="track-flow-card-head"><span>YOUR BRIEF IS READY</span><b>Continue with the AI you choose</b></div>
+<p class="track-flow-help">Copy your V6 prompt, open ChatGPT, paste it into a new chat and follow its file instructions. The same prompt works with other AI assistants.</p>
+<ol class="track-ai-steps"><li>Copy the prompt and open an AI assistant.</li><li>Continue the conversation, then ask for a downloadable <b>.followpath</b> file.</li><li>Return here and upload the file. We’ll check its modules, sections and topics.</li></ol>
+<div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy V6 prompt</button><a class="builder-secondary track-ai-link" id="trackFlowOpenChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT <span aria-hidden="true">↗</span></a><button class="builder-text-action" id="trackFlowBack" type="button">Review my brief</button></div>
 <div class="track-flow-confirm-panel">
-  <p class="track-flow-question">Already have the file?</p>
+  <p class="track-flow-question">Already have your file?</p>
   <button class="builder-primary" id="trackFlowOpenImport" type="button">Upload my track file <span aria-hidden="true">→</span></button>
   <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Help me fix a file issue</button>
   <details class="track-prompt-preview"><summary>View the prompt before copying</summary><textarea id="trackPromptPreview" rows="10" readonly aria-label="Prompt to copy"></textarea></details>
-  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your brief is saved in this dialog. You can return after generating the file.</p>
+  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your learning brief is ready. You can come back to this step whenever you need it.</p>
 </div>
 </section>
 <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
@@ -10131,7 +10147,7 @@ input,select,textarea{min-width:0}
         return;
       }
       openBuilder("build");
-      requestAnimationFrame(() => $("trackCreateGoal")?.focus());
+      requestAnimationFrame(() => $("learningGuideStart")?.focus());
     }
 
     function titleFromLearningGoal(goal) {
@@ -10306,18 +10322,25 @@ input,select,textarea{min-width:0}
       // Keep the user's scroll position stable; revealing Step 2 must not jump
       // the page down toward legacy JSON/paste controls.
     }
-    $("trackCreateForm").addEventListener("submit", event => {
-      event.preventDefault();
-      const goal = $("trackCreateGoal").value.trim();
-      if (!goal) { $("trackCreateGoal").focus(); return; }
-      $("simpleTrackIdea").value = goal;
-      $("simpleLevel").value = $("trackCreateExperience").value.trim();
-      $("simpleGoal").value = $("trackCreateOutcome").value.trim();
-      $("simpleLearnerName").value = "";
-      $("simpleRewardPreference").value = "";
-      $("trackFlowCopyStatus").textContent = "Copy the prompt and follow the steps with ChatGPT or another AI assistant.";
+    $("trackCreateForm").addEventListener("submit", event => event.preventDefault());
+    document.addEventListener("learning-guide-ready", () => {
+      $("trackFlowCopyStatus").textContent = "Your reviewed learning brief is ready. Copy the prompt when you want to continue.";
       $("trackFlowCopyStatus").classList.remove("is-copied");
       setTrackFlowStep(2);
+      requestAnimationFrame(() => $("trackFlowCopyPrompt")?.focus());
+    });
+    $("learningGuidePreparePrompt").addEventListener("click", () => {
+      const brief = window.FollowTrackLearningGuide?.getProfile?.() || {};
+      if (!String(brief.goal || "").trim()) { $("learningGuideReviewFields").querySelector('[name="goal"]')?.focus(); return; }
+      $("simpleTrackIdea").value = brief.goal;
+      $("simpleLevel").value = brief.currentLevel || "";
+      $("simpleGoal").value = brief.desiredOutcome || "";
+      $("simpleLearnerName").value = "";
+      $("simpleRewardPreference").value = brief.preferences || "";
+      $("trackFlowCopyStatus").textContent = "Your reviewed learning brief is ready. Copy the prompt when you want to continue.";
+      $("trackFlowCopyStatus").classList.remove("is-copied");
+      setTrackFlowStep(2);
+      requestAnimationFrame(() => $("trackFlowCopyPrompt")?.focus());
     });
     $("trackFlowCopyPrompt").addEventListener("click", async () => {
       const button = $("trackFlowCopyPrompt");
@@ -10350,7 +10373,7 @@ input,select,textarea{min-width:0}
         button.textContent = "Copy V6 prompt";
       }
     });
-    $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
+    $("trackFlowBack").addEventListener("click", () => { setTrackFlowStep(1); requestAnimationFrame(() => $("learningGuideReviewTitle")?.focus()); });
     $("trackFlowOpenImport").addEventListener("click", () => {
       // The user confirms the file exists; now switch directly to the existing
       // Import a track tab and focus the upload control.
@@ -13320,6 +13343,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
       requestAnimationFrame(() => (tab === "import" ? $("chooseImportFile") : $("trackCreateGoal"))?.focus());
       if (tab === "build") {
+        window.FollowTrackLearningGuide?.reset?.();
         setTrackFlowStep(1);
         $("trackCreateStatus").textContent = "";
          $("builderName").value = TRACK.name || "";
@@ -13397,14 +13421,17 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
       return valid;
     }
     function aiPromptText() {
+      const guideProfile = window.FollowTrackLearningGuide?.getProfile?.() || {};
       const brief = {
-        goal: $("trackCreateGoal").value.trim(),
-        currentLevel: $("trackCreateExperience").value.trim() || null,
-        desiredOutcome: $("trackCreateOutcome").value.trim() || null,
-        timeline: $("trackCreateTimeline").value.trim() || null,
-        availableTime: $("trackCreateTime").value.trim() || null,
-        preferences: $("trackCreatePreferences").value.trim() || null,
-        locale: $("trackCreateLocale").value.trim() || null
+        goal: String(guideProfile.goal || $("simpleTrackIdea")?.value || "").trim(),
+        goalCategory: guideProfile.goalCategory || null,
+        currentLevel: guideProfile.currentLevel || $("simpleLevel")?.value || null,
+        desiredOutcome: guideProfile.desiredOutcome || $("simpleGoal")?.value || null,
+        timeline: guideProfile.timeline || null,
+        availableTime: guideProfile.availableTime || null,
+        preferences: guideProfile.preferences || $("simpleRewardPreference")?.value || null,
+        locale: guideProfile.locale || null,
+        context: guideProfile.context || null
       };
       const schema = [
         "OUTPUT FILE CONTRACT — follow exactly",
@@ -14280,9 +14307,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
 
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
-  <script src="../../assets/js/components/learning-track-conversation.js"></script>
-  <script src="../../assets/js/components/track-journey-guide.js?v=20261221-1"></script>
-  <script src="../../assets/js/components/learning-goal-voice-input.js"></script>
+  <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-1"></script>
+  
+  <script src="../../assets/js/components/learning-goal-voice-input.js?v=20261224-1"></script>
 
 </body>
 

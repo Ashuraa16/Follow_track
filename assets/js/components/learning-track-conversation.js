@@ -1,587 +1,170 @@
 (() => {
   "use strict";
-
   const $ = id => document.getElementById(id);
-  const welcome = $("learningGuideWelcome");
-  const session = $("learningGuideSession");
-  const thread = $("learningGuideThread");
-  const composer = $("learningGuideComposer");
-  const answerInput = $("conversationAnswer");
-  const sendButton = $("learningGuideSend");
-  const skipButton = $("learningGuideSkip");
-  const finishButton = $("learningGuideFinishNow");
-  const completeCard = $("learningGuideComplete");
-  const promptActions = $("conversationPromptActions");
-  const promptPreview = $("learningGuidePromptPreviewText");
-  const progressBar = $("learningGuideProgressBar");
-  const progressLabel = $("learningGuideProgressLabel");
-  const stepCount = $("learningGuideStepCount");
-  const startButton = $("learningGuideStart");
-  const recommendations = $("learningGuideRecommendations");
+  const welcome=$("learningGuideWelcome"), session=$("learningGuideSession"), thread=$("learningGuideThread");
+  const composer=$("learningGuideComposer"), answerInput=$("conversationAnswer"), sendButton=$("learningGuideSend");
+  const skipButton=$("learningGuideSkip"), finishButton=$("learningGuideFinishNow");
+  const progressBar=$("learningGuideProgressBar"), progressLabel=$("learningGuideProgressLabel"), stepCount=$("learningGuideStepCount");
+  const review=$("learningGuideReview"), reviewFields=$("learningGuideReviewFields");
+  const startButton=$("learningGuideStart"), promptReady=$("learningGuidePreparePrompt");
+  if(!welcome||!session||!thread||!composer||!answerInput||!sendButton||!reviewFields) return;
 
-  if (!welcome || !session || !thread || !composer || !answerInput || !sendButton) return;
+  const profile={goal:"",goalCategory:"",currentLevel:"",desiredOutcome:"",timeline:"",availableTime:"",preferences:"",locale:"",context:""};
+  const fields=["goal","currentLevel","desiredOutcome","schedule","preferences"];
+  const messages=[];
+  let fieldIndex=0, active=false, reviewed=false;
+  const skipped=new Set();
+  const labelMap={goal:"Your goal",currentLevel:"Where you’re starting",desiredOutcome:"What you want to do",timeline:"Target timeframe",availableTime:"Time each week",preferences:"Learning preferences",locale:"Language or region",context:"Useful context"};
+  const clean=v=>String(v||"").replace(/\s+/g," ").trim();
 
-  const MAX_TURNS = 12;
-  const SESSION_LIMIT_MS = 10 * 60 * 1000;
-  const REQUIRED_FIELDS = ["goal", "level", "mainGoal"];
-  const profile = {
-    goal: "",
-    level: "",
-    mainGoal: "",
-    learnerName: "",
-    rewardPreference: ""
-  };
-
-  const STOP_WORDS = new Set([
-    "a","an","and","are","as","at","be","become","by","do","for","from","get",
-    "how","i","in","into","is","it","me","my","of","on","or","the","to","want",
-    "what","with","you","your","learn","learning","study","studying","beginner",
-    "intermediate","advanced","level","course","track","roadmap"
-  ]);
-  const ON_TOPIC_WORDS = new Set([
-    "learn","learning","study","skill","skills","developer","development","engineer",
-    "engineering","career","job","project","build","create","create","interview",
-    "exam","certification","practice","course","roadmap","technology","tech",
-    "python","java","javascript","typescript","react","angular","node","spring",
-    "backend","frontend","ai","machine","data","sql","cloud","aws","api","apis",
-    "beginner","intermediate","advanced","basics","experience","experience","upsc","ssc","gate","cat","jee","neet","aws","azure","certification","test","placement"
-  ]);
-  const LEVEL_CUES = /\b(beginner|intermediate|advanced|expert|novice|not sure|new to|no experience|no prior|no coding|never coded|starting from scratch|know|used|have used|tried|know the basics|basic knowledge|comfortable with|familiar with|worked with|worked as|built|studied|studying|student|college|university|self-taught|professional experience|already know|years? of experience|revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i;
-  const OUTCOME_CUES = /\b(become|career|job|role|interview|pass|clear|crack|prepare|certification|certified|build|create|develop|launch|deploy|production|portfolio|project|work as|freelance|understand|master|confidence|independently|real-world|real work|practice|promotion|qualify|transition|solve|perform|revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i;
-
-  let messages = [];
-  let turns = 0;
-  let currentField = "goal";
-  let startedAt = 0;
-  let deadline = 0;
-  let timerHandle = null;
-  let active = false;
-  let complete = false;
-  let busy = false;
-  let typingMessage = "Preparing your next track question…";
-  let speechUtterance = null;
-
-  function make(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
+  function classifyGoal(text){
+    const t=text.toLowerCase();
+    const tests=[["technology","\\b(programming|software|coding|developer|data|ai|cloud|cybersecurity|engineering|api|sql)\\b"],["career","\\b(job|career|role|interview|promotion|freelanc)\\b"],["exam","\\b(exam|certification|certificate|upsc|ssc|gate|cat|jee|neet|test)\\b"],["creative","\\b(design|writing|music|art|video|photography|creative)\\b"],["language","\\b(language|spanish|french|english|japanese|speaking)\\b"]];
+    for(const [name,pattern] of tests) if(new RegExp(pattern,"i").test(t)) return name;
+    return "general";
   }
-
-  function cleanText(value, max = 3000) {
-    return String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+  function inferFromGoal(){
+    const goal=profile.goal;
+    if(!goal) return;
+    const level=goal.match(/\b(beginner|intermediate|advanced|expert|no experience|starting from scratch|know the basics|familiar with|comfortable with)\b/i);
+    if(level) profile.currentLevel=level[0];
+    const outcome=goal.match(/\b(?:so i can|so that i can|to be able to|my goal is to|success looks like)\s+(.+)/i);
+    if(outcome) profile.desiredOutcome=clean(outcome[1]).replace(/[.!?]+$/,"");
   }
-
-  function tokens(value) {
-    return cleanText(value, 6000).toLocaleLowerCase()
-      .replace(/[^a-z0-9+#.\s-]/g, " ")
-      .split(/\s+/)
-      .filter(word => word.length > 1 && !STOP_WORDS.has(word));
-  }
-
-  function hasField(key) {
-    return Boolean(cleanText(profile[key]));
-  }
-
-  function missingFields() {
-    return REQUIRED_FIELDS.filter(key => !hasField(key));
-  }
-
-  function inferOutcome(value) {
-    const text = cleanText(value);
-    const explicit = text.match(/\b(?:so i can|so that i can|to be able to|my target is to|my target is|success looks like|by the end i want to|i want to build|i want to create|i want to develop|i need to pass|i want to pass|i want to clear|i want to crack|prepare for)\s+(.+)/i);
-    if (explicit) return cleanText(explicit[1].replace(/[.!?]+$/, ""), 1200);
-    if (/\b(build and deploy|design and build|pass the|clear the|ship a|launch a|develop and deploy|implement and test)\b/i.test(text)) {
-      return text;
-    }
+  function nextField(){
+    if(!profile.goal) return "goal";
+    if(!profile.currentLevel&&!skipped.has("currentLevel")) return "currentLevel";
+    if(!profile.desiredOutcome&&!skipped.has("desiredOutcome")) return "desiredOutcome";
+    if(!profile.timeline&&!profile.availableTime&&!skipped.has("schedule")) return "schedule";
+    if(!profile.preferences&&!profile.locale&&!profile.context&&!skipped.has("preferences")) return "preferences";
     return "";
   }
-
-  function messageIsOnTopic(value) {
-    const text = cleanText(value);
-    if (!hasField("goal")) {
-      if (/^(who|when|where|why|what is|what was|define|explain|calculate|translate|tell me a joke|tell me about|what's the weather|what is the weather)\b/i.test(text)) {
-        return false;
-      }
-      return /\b(i want to become|i would like to become|i'd like to become|i want to be|i would like to be|i'd like to be|i want to learn|i need to learn|i am learning|i'm learning|learn|study|skill|career|developer|engineer|python|java|javascript|react|angular|backend|frontend|data|design|marketing|finance|law|medical|language|exam|certification|project|cybersecurity|devops|product manager|interview|job|prepare|clear|crack|upsc|ssc|gate|cat|jee|neet|aws|azure|ux|ui|cloud|accounting|biology|chemistry|physics|mathematics|spanish|french)\b/i.test(text);
-    }
-    // Each answer must address the field currently being asked. A mention of
-    // the goal's keyword alone is not enough to legitimise an unrelated query.
-    if (currentField === "level") {
-      return LEVEL_CUES.test(text);
-    }
-    if (currentField === "outcome") {
-      return OUTCOME_CUES.test(text) || /\b(so i can|to be able to|for my career|for my work|my target is)\b/i.test(text);
-    }
-    const words = tokens(text);
-    if (!words.length) return false;
-    return words.some(word => ON_TOPIC_WORDS.has(word));
+  function question(field){
+    return {
+      goal:"First, what would you love to learn or be able to do? A rough idea is a great place to start.",
+      currentLevel:"What have you already tried or learned in this area? “I’m new to it” is a perfectly good answer.",
+      desiredOutcome:"Picture the finish line: what would you like to make, pass, understand, or do with this skill?",
+      schedule:"Do you have a target date or a rough amount of time you could give this each week? Either one is useful; you can skip both.",
+      preferences:"Anything that would help this feel like your path—how you like to learn, language or region, or context I should know?"
+    }[field];
   }
-
-  function nextField() {
-    if (!hasField("goal")) return "goal";
-    if (!hasField("level")) return "level";
-    if (!hasField("mainGoal")) return "outcome";
-    return "";
+  function avatar(){
+    const el=document.createElement("span");el.className="learning-guide-message-avatar";el.setAttribute("aria-hidden","true");
+    el.innerHTML='<span class="guide-face"><i></i><i></i><b></b></span>';return el;
   }
-
-  function questionFor(field) {
-    if (field === "goal") {
-      return "What do you want to learn or become? Name the subject, skill or role. You can describe it in one sentence or give me the full picture.";
-    }
-    if (field === "level") {
-      return "Where are you starting from? Tell me what you already know, what you have tried, and whether you are a beginner or have some experience.";
-    }
-    if (field === "outcome") {
-      return "What should you be able to do by the end of this track? For example, build a real project, become job-ready, pass an exam or perform better in interviews.";
-    }
-    return "";
+  function addMessage(role,content){
+    messages.push({role,content:clean(content).slice(0,1600)});
+    const row=document.createElement("div");row.className="learning-guide-message "+(role==="user"?"is-user":"is-agent");
+    if(role==="assistant") row.appendChild(avatar());
+    const bubble=document.createElement("div");bubble.className="learning-guide-message-bubble";
+    const label=document.createElement("div");label.className="learning-guide-message-label";label.textContent=role==="user"?"YOU":"YOUR GUIDE";
+    const body=document.createElement("p");body.className=role==="user"?"learning-guide-answer":"learning-guide-help";body.textContent=content;
+    bubble.append(label,body);row.appendChild(bubble);thread.appendChild(row);
+    requestAnimationFrame(()=>{thread.scrollTop=thread.scrollHeight;});
   }
-
-  function acknowledgeAndAsk(value, field) {
-    const shortGoal = cleanText(profile.goal, 100);
-    if (field === "level") {
-      return `Got it — we're shaping a track around ${shortGoal || "your learning goal"}. ${questionFor("level")}`;
-    }
-    if (field === "outcome") {
-      return "That gives me the starting point. " + questionFor("outcome");
-    }
-    return questionFor(field);
+  function updateProgress(){
+    const filled=["goal","currentLevel","desiredOutcome"].filter(key=>Boolean(profile[key])).length;
+    const pct=reviewed?100:Math.min(88,filled/3*88);
+    if(progressBar) progressBar.style.width=pct+"%";
+    if(progressLabel) progressLabel.textContent=reviewed?"Brief ready to review":"A few quick questions · skip anything";
+    if(stepCount) stepCount.textContent=reviewed?"REVIEW":"QUESTION "+Math.min(fieldIndex+1,5);
+    if(finishButton) finishButton.hidden=!profile.goal||reviewed;
   }
-
-  function syncHiddenFields() {
-    const fieldMap = {
-      goal: "simpleTrackIdea",
-      level: "simpleLevel",
-      mainGoal: "simpleGoal",
-      learnerName: "simpleLearnerName",
-      rewardPreference: "simpleRewardPreference"
-    };
-    Object.entries(fieldMap).forEach(([key, id]) => {
-      const field = $(id);
-      if (!field) return;
-      field.value = profile[key] || "";
-      field.dispatchEvent(new Event("input", { bubbles: true }));
-      field.dispatchEvent(new Event("change", { bubbles: true }));
+  function showQuestion(){
+    const field=nextField();
+    if(!field){showReview();return;}
+    fieldIndex=fields.indexOf(field);
+    addMessage("assistant",question(field));
+    answerInput.placeholder=field==="goal"?"A skill, project, role, exam…":"A short answer is plenty…";
+    updateProgress();
+  }
+  function capture(field,value){
+    const v=clean(value);
+    if(field==="goal"){profile.goal=v;profile.goalCategory=classifyGoal(v);inferFromGoal();}
+    else if(field==="currentLevel"){profile.currentLevel=v;skipped.delete(field);}
+    else if(field==="desiredOutcome"){profile.desiredOutcome=v;skipped.delete(field);}
+    else if(field==="schedule"){
+      if(/^(no|none|not sure|skip|n\\/a)$/i.test(v)){skipped.add("schedule");return;}
+      if(/\b(week|weekly|hours?|minutes?|days? per)\b/i.test(v))profile.availableTime=v;
+      if(/\b(by|before|in \d+|this year|next year|deadline|month|date|exam|summer|winter)\b/i.test(v))profile.timeline=v;
+      if(!profile.availableTime&&!profile.timeline)profile.timeline=v;
+    } else if(field==="preferences"){profile.preferences=v;skipped.delete(field);}
+    const map={goal:"simpleTrackIdea",currentLevel:"simpleLevel",desiredOutcome:"simpleGoal",preferences:"simpleRewardPreference"};
+    Object.entries(map).forEach(([key,id])=>{const input=$(id);if(input)input.value=profile[key]||"";});
+  }
+  function showReview(){
+    active=false;reviewed=true;session.hidden=true;review.hidden=false;
+    reviewFields.replaceChildren();
+    const keys=["goal","currentLevel","desiredOutcome","timeline","availableTime","preferences","locale","context"];
+    keys.forEach(key=>{
+      const wrap=document.createElement("label");wrap.className="learning-guide-review-field"+(key==="goal"?" is-required":"");
+      const title=document.createElement("span");title.textContent=labelMap[key]+(key==="goal"?" · required":" · optional");
+      const input=document.createElement(key==="goal"||key==="desiredOutcome"||key==="preferences"||key==="context"?"textarea":"input");
+      if(input.tagName==="TEXTAREA")input.rows=key==="goal"?2:1;
+      input.name=key;input.maxLength=key==="goal"?500:1200;input.value=profile[key]||"";
+      input.placeholder=key==="goal"?"Describe the goal you want to work toward":"Add a detail, or leave this blank";
+      input.addEventListener("input",()=>{profile[key]=clean(input.value);if(key==="goal")profile.goalCategory=classifyGoal(profile.goal);});
+      wrap.append(title,input);reviewFields.appendChild(wrap);
     });
-  }
-
-  function updatePromptPreview() {
-    if (!promptPreview || !window.FollowTrackPromptBuilder?.build) return;
-    try {
-      promptPreview.value = window.FollowTrackPromptBuilder.build();
-    } catch (error) {
-      console.error("Could not update the custom track prompt:", error);
-      promptPreview.value = "The custom track prompt could not be prepared. Your learning brief is still available.";
-    }
-  }
-
-  function updateProgress() {
-    const left = Math.max(0, deadline - Date.now());
-    const minutes = Math.floor(left / 60000);
-    const seconds = Math.floor((left % 60000) / 1000);
-    const label = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-    const captured = REQUIRED_FIELDS.filter(hasField).length;
-    if (progressBar) progressBar.style.width = Math.round(captured / 3 * 100) + "%";
-    if (progressLabel) {
-      progressLabel.textContent = complete
-        ? "Your brief is ready"
-        : `${captured} of 3 essentials · ${label} remaining`;
-    }
-    if (stepCount) stepCount.textContent = complete
-      ? "BRIEF READY"
-      : `${turns} / ${MAX_TURNS} MESSAGES`;
-    if (finishButton) finishButton.hidden = !hasField("goal") || complete;
-  }
-
-  function stopSpeech() {
-    if (!("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    speechUtterance = null;
-  }
-
-  function addSpeechControl(bubble, text) {
-    if (!("speechSynthesis" in window) || typeof window.SpeechSynthesisUtterance !== "function") return;
-    const button = make("button", "learning-guide-listen", "▶ Read aloud");
-    button.type = "button";
-    button.addEventListener("click", () => {
-      stopSpeech();
-      speechUtterance = new SpeechSynthesisUtterance(text);
-      speechUtterance.lang = "en-IN";
-      speechUtterance.rate = 0.9;
-      speechUtterance.pitch = 1.05;
-      const availableVoices = window.speechSynthesis.getVoices();
-      const preferredVoice = availableVoices.find(voice => /^en-IN$/i.test(voice.lang)) || availableVoices.find(voice => /^en-/i.test(voice.lang));
-      if (preferredVoice) speechUtterance.voice = preferredVoice;
-      button.textContent = "Ⅱ Speaking…";
-      speechUtterance.onend = () => {
-        speechUtterance = null;
-        button.textContent = "▶ Read aloud";
-      };
-      speechUtterance.onerror = () => {
-        speechUtterance = null;
-        button.textContent = "▶ Read aloud";
-      };
-      window.speechSynthesis.speak(speechUtterance);
-    });
-    bubble.appendChild(button);
-  }
-
-  function renderThread() {
-    stopSpeech();
-    thread.replaceChildren();
-    messages.forEach(message => {
-      const row = make("div", "learning-guide-message " + (message.role === "user" ? "is-user" : "is-agent"));
-      if (message.role === "assistant") row.appendChild(make("span", "learning-guide-message-avatar", "F"));
-      const bubble = make("div", "learning-guide-message-bubble");
-      bubble.appendChild(make("div", "learning-guide-message-label",
-        message.role === "user" ? "YOU" : "FOLLOW PATH GUIDE"));
-      bubble.appendChild(make("p",
-        message.role === "user" ? "learning-guide-answer" : "learning-guide-help",
-        message.content));
-      if (message.role === "assistant") addSpeechControl(bubble, message.content);
-      row.appendChild(bubble);
-      thread.appendChild(row);
-    });
-
-    if (busy) {
-      const row = make("div", "learning-guide-message is-agent");
-      row.appendChild(make("span", "learning-guide-message-avatar", "F"));
-      const bubble = make("div", "learning-guide-message-bubble");
-      bubble.appendChild(make("span", "learning-guide-typing", typingMessage));
-      row.appendChild(bubble);
-      thread.appendChild(row);
-    }
-    requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+    addMessage("assistant","That’s a lovely starting point. Here’s the brief I’ll pass into your prompt. You can edit it before we continue.");
     updateProgress();
+    review.querySelector('[name="goal"]')?.focus();
   }
-
-  function appendMessage(role, content) {
-    messages.push({ role, content: cleanText(content, 1800) });
-    renderThread();
+  function backToConversation(){
+    reviewed=false;review.hidden=true;session.hidden=false;active=true;
+    const pending=nextField();\n    if(!pending){skipped.delete("preferences");profile.preferences="";profile.locale="";profile.context="";}\n    addMessage("assistant","Sure—let’s carry on. "+question(nextField()||"preferences"));
+    updateProgress();answerInput.focus();
   }
-
-  function askNext() {
-    currentField = nextField();
-    if (!currentField) {
-      void finishBrief("Your learning goal, starting point and target outcome are clear.");
-      return;
-    }
-    appendMessage("assistant", acknowledgeAndAsk("", currentField));
+  function start(){
+    Object.keys(profile).forEach(key=>profile[key]="");
+    messages.length=0;thread.replaceChildren();fieldIndex=0;active=true;reviewed=false;
+    welcome.hidden=true;review.hidden=true;session.hidden=false;composer.hidden=false;
+    showQuestion();answerInput.focus();
   }
-
-  function captureProfile(value) {
-    const text = cleanText(value);
-    if (!hasField("goal")) profile.goal = text;
-    else if (currentField === "level" && !hasField("level")) profile.level = /\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i.test(text) ? "Has prior exposure and wants a revision/refresher path" : text;
-    else if (currentField === "outcome" && !hasField("mainGoal")) profile.mainGoal = text;
-
-    // Capture additional details when the learner puts them in one message.
-      if (!hasField("level") && LEVEL_CUES.test(text)) {
-        profile.level = /\b(revision|revise|refresher|refresh|review|recap|brush up|revisit)\b/i.test(text)
-          ? "Has prior exposure and wants a revision/refresher path"
-          : text;
-      }
-    if (!hasField("mainGoal")) {
-      const outcome = inferOutcome(text);
-      if (outcome) profile.mainGoal = outcome;
-    }
-    syncHiddenFields();
+  function submit(event){
+    event?.preventDefault();if(!active)return;
+    const value=clean(answerInput.value);
+    if(!value){answerInput.focus();return;}
+    const field=nextField();addMessage("user",value);capture(field,value);answerInput.value="";
+    const upcoming=nextField();
+    if(upcoming){window.setTimeout(showQuestion,150);}
+    else showReview();
   }
-
-  function getFallbackReply() {
-    const missing = nextField();
-    return missing
-      ? acknowledgeAndAsk("", missing)
-      : "I have the essentials. I’ll check whether a matching track already exists in your library catalogue.";
+  function skip(){
+    if(!active)return;
+    const field=nextField();
+    if(field==="goal"){addMessage("assistant","Your goal is the one thing I need. It can be broad for now—what’s on your mind?");answerInput.focus();return;}
+    if(field==="currentLevel"){skipped.add(field);}
+    if(field==="desiredOutcome"){skipped.add(field);}
+    if(field==="schedule"){profile.timeline="";profile.availableTime="";skipped.add(field);}
+    if(field==="preferences"){profile.preferences="";profile.locale="";profile.context="";skipped.add(field);}
+    showQuestion();
   }
-
-  async function processAnswer(value) {
-    if (!active || complete || busy) return;
-    turns += 1;
-    appendMessage("user", value);
-
-    // Keep the conversation cooperative: accept natural-language answers instead of
-    // rejecting them with brittle keyword checks that trap learners in repeated prompts.
-    captureProfile(value);
-    currentField = nextField();
-    if (!currentField) {
-      void finishBrief("I have enough information to recommend a suitable learning track.");
-      return;
-    }
-    if (turns >= MAX_TURNS) {
-      void finishBrief("I’ve reached the conversation limit. I’ll prepare a brief from what you shared, and you can refine it later.");
-      return;
-    }
-
-    typingMessage = "Preparing your next track question…";
-    busy = true;
-    renderThread();
-    let reply = getFallbackReply();
-    await new Promise(resolve => window.setTimeout(resolve, 380));
-    currentField = nextField();
-    if (!currentField) {
-      busy = false;
-      void finishBrief("Your learning goal, current level and target outcome are clear. I’ll check the catalogue for a matching track.");
-      return;
-    }
-    busy = false;
-    appendMessage("assistant", reply);
-    currentField = nextField();
+  function prepare(){
+    const goalInput=reviewFields.querySelector('[name="goal"]');
+    profile.goal=clean(goalInput?.value);
+    if(!profile.goal){goalInput?.setCustomValidity("Please add a learning goal.");goalInput?.reportValidity();goalInput?.focus();goalInput?.setCustomValidity("");return;}
+    reviewFields.querySelectorAll("[name]").forEach(input=>profile[input.name]=clean(input.value));
+    profile.goalCategory=classifyGoal(profile.goal);
+    Object.entries({goal:"simpleTrackIdea",currentLevel:"simpleLevel",desiredOutcome:"simpleGoal",preferences:"simpleRewardPreference"}).forEach(([key,id])=>{if($(id))$(id).value=profile[key]||"";});
+    document.dispatchEvent(new CustomEvent("learning-guide-ready"));
   }
-
-  function appendCustomDraftAction() {
-    if (!recommendations) return;
-    const card = make("article", "learning-guide-custom-draft-card");
-    const copy = make("div", "learning-guide-custom-draft-copy");
-    copy.append(
-      make("span", "learning-guide-eyebrow", "CUSTOM TRACK"),
-      make("h5", "", "Create an editable starter track"),
-      make("p", "", "No catalogue match? Save a five-module starter structure from your brief, then expand and edit it in the track editor.")
-    );
-    const button = make("button", "builder-secondary learning-guide-custom-draft", "Create custom starter track");
-    button.type = "button";
-    button.addEventListener("click", async () => {
-      if (button.disabled) return;
-      button.disabled = true;
-      button.textContent = "Creating and saving…";
-      try {
-        const createDraft = window.FollowTrackDashboard?.createCustomDraft;
-        if (typeof createDraft !== "function") throw new Error("The custom track builder is not ready. Refresh the page and try again.");
-        await createDraft({ ...profile });
-      } catch (error) {
-        button.disabled = false;
-        button.textContent = "Try creating the custom track again";
-        card.appendChild(make("p", "learning-guide-catalogue-status", error?.message || "The custom track could not be created."));
-      }
-    });
-    card.append(copy, button);
-    recommendations.appendChild(card);
+  function reset(){
+    active=false;reviewed=false;skipped.clear();Object.keys(profile).forEach(key=>profile[key]="");
+    messages.length=0;thread.replaceChildren();answerInput.value="";
+    session.hidden=true;review.hidden=true;welcome.hidden=false;updateProgress();
   }
-
-  async function loadRecommendations() {
-    if (!recommendations) return;
-    recommendations.hidden = false;
-    recommendations.replaceChildren();
-    const heading = make("div", "learning-guide-recommendations-heading");
-    heading.append(
-      make("span", "learning-guide-eyebrow", "MATCHED FROM THE SHARED TRACK LIBRARY"),
-      make("h4", "", "Tracks that fit your goal")
-    );
-    recommendations.appendChild(heading);
-    const status = make("p", "learning-guide-catalogue-status", "Looking for a matching track…");
-    recommendations.appendChild(status);
-
-    if (!window.FollowTrackCatalogue?.recommend) {
-      status.textContent = "Catalogue search is unavailable. You can still use the custom-track option below.";
-      appendCustomDraftAction();
-      return;
-    }
-    try {
-      const matches = await window.FollowTrackCatalogue.recommend(profile, 10);
-      recommendations.replaceChildren(heading);
-      if (!matches.length) {
-        recommendations.appendChild(make("p", "learning-guide-catalogue-status",
-          "No close catalogue match was found. You can continue with a custom track below."));
-        appendCustomDraftAction();
-        return;
-      }
-      recommendations.appendChild(make("p", "learning-guide-catalogue-status", `Found ${matches.length} relevant ${matches.length === 1 ? "track" : "tracks"} in the shared library. Review the match details and add the one that fits your goal.`));
-      matches.forEach((track, index) => {
-        const card = make("article", "learning-guide-recommendation-card");
-        const rank = make("span", "learning-guide-recommendation-rank", index === 0 ? "BEST MATCH" : "CATALOGUE MATCH");
-        const title = make("h5", "", track.name || "Learning track");
-        const description = make("p", "", track.subtitle || track.description || "A curated learning path.");
-        const matchesLabel = make("small", "learning-guide-match-terms",
-          track.matched_terms?.length ? "Matched: " + track.matched_terms.join(" · ") : "Based on your learning goal");
-        const button = make("button", "builder-primary learning-guide-enroll", "Add to my dashboard and open");
-        button.type = "button";
-        button.addEventListener("click", async () => {
-          if (button.disabled) return;
-          button.disabled = true;
-          button.textContent = "Adding track…";
-          try {
-            const opener = window.FollowTrackDashboard?.enrollAndOpen;
-            if (typeof opener !== "function") throw new Error("The dashboard could not open the selected track. Refresh the page and try again.");
-            await opener(track.id);
-          } catch (error) {
-            button.disabled = false;
-            button.textContent = "Try again";
-            status.textContent = error?.message || "Could not add this track. Please try again.";
-          }
-        });
-        card.append(rank, title, description, matchesLabel, button);
-        recommendations.appendChild(card);
-      });
-      recommendations.appendChild(make("p", "learning-guide-catalogue-note",
-        "Adding a track saves it to your account and opens it in your dashboard. Your progress starts separately from other learners."));
-      appendCustomDraftAction();
-    } catch (error) {
-      recommendations.replaceChildren(heading, make("p", "learning-guide-catalogue-status",
-        error?.message || "Could not search the catalogue. Try again or create a custom track."));
-      appendCustomDraftAction();
-    }
-  }
-
-  async function finishBrief(message) {
-    if (complete) return;
-    complete = true;
-    active = false;
-    typingMessage = "Generating your prompt and checking the shared track library…";
-    busy = true;
-    if (timerHandle) window.clearInterval(timerHandle);
-    timerHandle = null;
-    stopSpeech();
-    syncHiddenFields();
-    if (composer) composer.hidden = true;
-    if (finishButton) finishButton.hidden = true;
-    appendMessage("assistant", message || "I have enough detail. I’m preparing your learning brief and checking the shared track library now.");
-    updateProgress();
-
-    // Keep a visible preparation state before revealing the generated prompt.
-    await new Promise(resolve => window.setTimeout(resolve, 650));
-    busy = false;
-    typingMessage = "Preparing your next track question…";
-    updatePromptPreview();
-    if (promptActions && recommendations?.parentNode) {
-      recommendations.parentNode.insertBefore(promptActions, recommendations);
-    }
-    if (promptActions) {
-      promptActions.hidden = false;
-      promptActions.classList.add("is-generated");
-    }
-    const preview = $("learningGuidePromptPreview");
-    if (preview) preview.open = true;
-    const copyStatus = $("copyStatus");
-    if (copyStatus) copyStatus.textContent = "Your prompt has been generated. Preview it, then copy it into any AI assistant you use.";
-    const promptPill = $("promptLivePill");
-    if (promptPill) promptPill.textContent = "PROMPT READY";
-    if (completeCard) {
-      completeCard.hidden = false;
-      const copy = completeCard.querySelector("p");
-      if (copy) copy.textContent = "Your prompt is ready. Copy it into an AI assistant if you want a detailed custom curriculum, or choose a matching track from the library below.";
-    }
-    appendMessage("assistant", "Your custom prompt is generated and visible below. Copy it, paste it into any AI assistant, download the returned track file, and import that file here. I’m also showing matching tracks from the shared library.");
-    updateProgress();
-    await loadRecommendations();
-  }
-
-  function resetConversation() {
-    stopSpeech();
-    if (timerHandle) window.clearInterval(timerHandle);
-    timerHandle = null;
-    messages = [];
-    turns = 0;
-    currentField = "goal";
-    startedAt = 0;
-    deadline = 0;
-    active = false;
-    complete = false;
-    busy = false;
-    typingMessage = "Preparing your next track question…";
-    Object.keys(profile).forEach(key => { profile[key] = ""; });
-    syncHiddenFields();
-    if (recommendations) {
-      recommendations.hidden = true;
-      recommendations.replaceChildren();
-    }
-    if (promptActions) {
-      promptActions.hidden = true;
-      promptActions.classList.remove("is-generated");
-    }
-    const promptPreview = $("learningGuidePromptPreview");
-    if (promptPreview) promptPreview.open = false;
-    window.FollowTrackPromptBuilder?.reset?.();
-    if (completeCard) completeCard.hidden = true;
-    if (composer) composer.hidden = true;
-    welcome.hidden = false;
-    session.hidden = true;
-    answerInput.value = "";
-    updateProgress();
-    renderThread();
-  }
-
-  function startConversation() {
-    resetConversation();
-    active = true;
-    startedAt = Date.now();
-    deadline = startedAt + SESSION_LIMIT_MS;
-    welcome.hidden = true;
-    session.hidden = false;
-    if (composer) composer.hidden = false;
-    if (completeCard) completeCard.hidden = true;
-    if (promptActions) promptActions.hidden = true;
-    if (recommendations) recommendations.hidden = true;
-    if (progressBar) progressBar.style.width = "0%";
-    if (sendButton) {
-      sendButton.disabled = false;
-      sendButton.textContent = "Send answer ↑";
-    }
-    appendMessage("assistant",
-      "Hi! I’m your Follow Path learning assistant. Tell me what you’re aiming for — a new skill, a job role, an interview or an exam. I’ll understand your goal, check the available track library, and show you the closest matches before suggesting a custom track.");
-    answerInput.placeholder = "Tell me what you want to learn, build or prepare for…";
-    answerInput.focus();
-    timerHandle = window.setInterval(() => {
-      if (!active || complete) return;
-      updateProgress();
-      if (Date.now() >= deadline) {
-        void finishBrief("Time is up. I’ll prepare the best learning brief from the details you shared.");
-      }
-    }, 1000);
-    updateProgress();
-  }
-
-  async function submitAnswer(event) {
-    if (event) event.preventDefault();
-    if (!active || busy || complete) return;
-    sendButton.disabled = true;
-    await (window.FollowTrackVoiceInput?.stop?.() || Promise.resolve());
-    const value = cleanText(answerInput.value);
-    if (!value) {
-      answerInput.setCustomValidity("Add a short answer before sending.");
-      answerInput.reportValidity();
-      answerInput.setCustomValidity("");
-      answerInput.focus();
-      sendButton.disabled = false;
-      return;
-    }
-    answerInput.value = "";
-    await processAnswer(value);
-    sendButton.disabled = complete || busy;
-    if (active && !complete) answerInput.focus();
-  }
-
-  function finishNow() {
-    if (!active || complete || !hasField("goal")) return;
-    void finishBrief("You chose to finish the brief now. I’ll use the learning information you’ve shared and show any close catalogue matches.");
-  }
-
-  startButton?.addEventListener("click", startConversation);
-  $("learningGuideRestart")?.addEventListener("click", resetConversation);
-  $("builderClose")?.addEventListener("click", resetConversation);
-  $("builderOverlay")?.addEventListener("click", event => {
-    if (event.target === $("builderOverlay")) resetConversation();
-  });
-  finishButton?.addEventListener("click", finishNow);
-  skipButton?.addEventListener("click", finishNow);
-
-  composer.addEventListener("submit", submitAnswer);
-  answerInput.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-      event.preventDefault();
-      void submitAnswer();
-    }
-  });
-
-  window.addEventListener("pagehide", () => {
-    stopSpeech();
-    if (timerHandle) window.clearInterval(timerHandle);
-  });
-
-  window.FollowTrackLearningGuide = Object.freeze({
-    start: startConversation,
-    reset: resetConversation,
-    finish: finishNow,
-    getProfile: () => ({ ...profile })
-  });
+  startButton?.addEventListener("click",start);
+  composer.addEventListener("submit",submit);
+  skipButton?.addEventListener("click",skip);
+  finishButton?.addEventListener("click",showReview);
+  promptReady?.addEventListener("click",prepare);
+  $("learningGuideReturn")?.addEventListener("click",backToConversation);
+  $("learningGuideRestart")?.addEventListener("click",()=>{review.hidden=true;session.hidden=true;welcome.hidden=false;active=false;reviewed=false;});
+  $("builderClose")?.addEventListener("click",reset);
+  $("builderOverlay")?.addEventListener("click",e=>{if(e.target===$("builderOverlay"))reset();});
+  answerInput.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();submit(e);}});
+  window.addEventListener("pagehide",()=>{active=false;});
+  window.FollowTrackLearningGuide=Object.freeze({start,reset,finish:showReview,getProfile:()=>({...profile})});
+  updateProgress();
 })();
