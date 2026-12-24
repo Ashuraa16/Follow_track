@@ -7,7 +7,7 @@
   if (!start || !avatar || !caption || !status || !audio || !fields) return;
   const profile = {goal:"",goalCategory:"",currentLevel:"",desiredOutcome:"",timeline:"",availableTime:"",preferences:"",locale:"",context:""};
   const transcript = [];
-  let pc = null, stream = null, channel = null, authToken = "", interactionId = "", muted = false, finished = false;
+  let pc = null, stream = null, channel = null, authToken = "", interactionId = "", muted = false, finished = false, pendingBrief = null;\n  const liveTranscripts = new Map();
   const setState = (s, text) => { avatar.dataset.state=s; status.lastElementChild.textContent=text; };
   const setCaption = (s, speaker) => { caption.textContent=s; if(s) transcript.push({speaker,text:s}); };
   const clean = v => String(v || "").replace(/\s+/g," ").trim().slice(0,1200);
@@ -17,7 +17,7 @@
     Object.assign(profile, data || {});
     profile.goal=clean(profile.goal); profile.goalCategory=clean(profile.goalCategory)||"general";
     if(!profile.goal) { setState("listening","Tell me what you’d like to learn first."); return; }
-    finished=true; teardown(false); $("voiceGuideStage").hidden=true; review.hidden=false;
+    finished=true; pendingBrief=null; teardown(false); $("voiceGuideStage").hidden=true; review.hidden=false;
     const labels={goal:"What you want to learn",currentLevel:"Where you’re starting",desiredOutcome:"What success looks like",timeline:"Target timeframe",availableTime:"Time each week",preferences:"Learning preferences",locale:"Language or region",context:"Helpful context"};
     fields.replaceChildren();
     Object.keys(labels).forEach(key=>{
@@ -42,22 +42,41 @@
   function handleMessage(raw) {
     let e; try{e=JSON.parse(raw)}catch(_){return}
     const type=e.event_type || e.type || "";
-    const payload=e.data || e;
-    if(type.includes("transcript") || type==="output_text"){
-      const text=clean(payload.text || payload.delta || e.text || e.delta || "");
-      const speaker=payload.source || e.source || (type.includes("input")?"user":"model");
-      if(text){ setCaption(text,speaker==="user"?"user":"model"); setState(speaker==="user"?"thinking":"speaking",speaker==="user"?"Listening":"Speaking"); }
+    if(type==="output.transcript.start"){
+      liveTranscripts.set(e.transcript_id,{speaker:e.source==="user"?"user":"model",text:""});
+      return;
+    }
+    if(type==="output.transcript.delta"){
+      const item=liveTranscripts.get(e.transcript_id);
+      if(item && e.transcription_type!=="interim" && e.text){
+        item.text+=e.text; caption.textContent=item.text;
+        setState(item.speaker==="user"?"thinking":"speaking",item.speaker==="user"?"Listening":"Speaking");
+      }
+      return;
+    }
+    if(type==="output.transcript.stop"){
+      const item=liveTranscripts.get(e.transcript_id);
+      if(item){transcript.push(item);liveTranscripts.delete(e.transcript_id);}
+      return;
     }
     if(type==="function_call" || e.function_call){
-      const call=e.function_call || payload.function_call || e;
+      const call=e.function_call || e;
       if(call.name==="complete_learning_brief"){
-        const args=call.arguments || call.args || {};
-        try { profile.goal=args.goal||profile.goal; Object.assign(profile,args); } catch(_){}
-        send({event_type:"function_result",function_call_id:call.id, result:{ok:true, message:"Brief captured. Thank the learner warmly and keep the wrap-up short."}});
-        showReview(profile);
+        const args=call.arguments || {};
+        Object.assign(profile,args); pendingBrief={...profile};
+        send({event_type:"function_result",call_id:call.call_id||call.id,name:call.name,is_error:false,result:{ok:true}});
+        setState("thinking","Finishing your learning brief…");
+        setTimeout(()=>{if(pendingBrief&&!finished)showReview(pendingBrief);},7000);
       }
+      return;
     }
-    if(type.includes("audio") || type.includes("model_turn")) setState("speaking","Speaking");
+    if(type==="output.audio.stop" || (type==="interaction.status_update" && e.status==="idle")){
+      if(pendingBrief) showReview(pendingBrief);
+      else setState("listening","I’m listening");
+      return;
+    }
+    if(type==="output.interrupted"){setState("listening","I’m listening");return;}
+    if(type==="error"){caption.textContent="The voice connection had a problem. Please try again.";setState("idle","Connection problem");return;}
   }
   async function begin(){
     start.disabled=true; setState("thinking","Connecting your voice guide…");
