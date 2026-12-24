@@ -8629,34 +8629,59 @@ input,select,textarea{min-width:0}
 </ol>
 <div id="trackCreateForm" class="track-create-form">
 <div class="track-flow-card learning-guide-card" id="trackFlowStep1">
-  <section class="learning-guide-welcome" id="learningGuideWelcome">
-    <div class="learning-guide-intro">
-      <span class="learning-guide-character" aria-hidden="true"><span class="guide-face"><i></i><i></i><b></b></span></span>
-      <div><span class="learning-guide-eyebrow">A QUICK CONVERSATION</span><h4>Let’s shape a path that feels like yours.</h4><p>I’ll ask a few short questions, one at a time. You can skip anything you’re unsure about.</p></div>
+  <section class="voice-guide-stage" id="voiceGuideStage" aria-labelledby="voiceGuideTitle">
+    <div class="voice-guide-visual" id="voiceGuideAvatar" data-state="idle" aria-hidden="true">
+      <span class="voice-guide-aura"></span>
+      <svg class="voice-guide-face" viewBox="0 0 240 240" role="presentation">
+        <defs>
+          <radialGradient id="voiceFaceSkin" cx="35%" cy="26%" r="75%"><stop offset="0" stop-color="#ffe2cf"/><stop offset=".48" stop-color="#f2ad91"/><stop offset="1" stop-color="#c97372"/></radialGradient>
+          <linearGradient id="voiceFaceShade" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset=".48" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#6e3b7d" stop-opacity=".36"/></linearGradient>
+          <radialGradient id="voiceFaceHair" cx="50%" cy="20%" r="90%"><stop offset="0" stop-color="#5c3e70"/><stop offset="1" stop-color="#2e274c"/></radialGradient>
+          <filter id="voiceFaceShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="9" flood-color="#211b44" flood-opacity=".3"/></filter>
+        </defs>
+        <ellipse cx="120" cy="213" rx="75" ry="13" fill="#8e6fdc" opacity=".18"/>
+        <g filter="url(#voiceFaceShadow)">
+          <path d="M43 111C38 63 72 28 119 28c48 0 84 33 81 83l-8 53c-5 42-31 63-72 63s-67-21-72-63z" fill="url(#voiceFaceHair)"/>
+          <path d="M57 113c0-44 25-67 63-67s64 23 64 67v42c0 45-23 71-64 71s-63-26-63-71z" fill="url(#voiceFaceSkin)"/>
+          <path d="M57 117c-9-39 2-72 31-84 19-8 42-5 54 2-21 1-32 13-38 26-8 17-19 25-47 25z" fill="url(#voiceFaceHair)"/>
+          <path d="M118 47c25 8 47 28 55 56 10 36 3 82-15 105 25-12 38-35 42-68l2-29c2-43-23-75-60-82z" fill="url(#voiceFaceShade)" opacity=".8"/>
+          <path d="M49 129c-14-7-17 10-11 26 5 13 13 15 22 11m124-37c14-7 17 10 11 26-5 13-13 15-22 11" fill="#d8887c"/>
+          <ellipse cx="91" cy="127" rx="17" ry="13" fill="#fff8f3" opacity=".72"/><ellipse cx="150" cy="127" rx="17" ry="13" fill="#fff8f3" opacity=".72"/>
+          <path class="voice-guide-brow left" d="M75 107q16-12 31-1" fill="none" stroke="#623d55" stroke-width="5" stroke-linecap="round"/>
+          <path class="voice-guide-brow right" d="M136 106q16-11 31 1" fill="none" stroke="#623d55" stroke-width="5" stroke-linecap="round"/>
+          <ellipse class="voice-guide-eye left" cx="91" cy="127" rx="5.7" ry="7.5" fill="#3b2c4b"/><ellipse class="voice-guide-eye right" cx="150" cy="127" rx="5.7" ry="7.5" fill="#3b2c4b"/>
+          <circle cx="93" cy="124" r="1.8" fill="#fff"/><circle cx="152" cy="124" r="1.8" fill="#fff"/>
+          <path d="M118 127q-4 17-1 22 4 4 10 0" fill="none" stroke="#bf7770" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="80" cy="151" rx="13" ry="7" fill="#ee8c86" opacity=".34"/><ellipse cx="160" cy="151" rx="13" ry="7" fill="#ee8c86" opacity=".34"/>
+          <path class="voice-guide-mouth" d="M99 170q20 14 42 0" fill="none" stroke="#91485b" stroke-width="5" stroke-linecap="round"/>
+          <path d="M69 183q49 42 100 0" fill="none" stroke="#fff1df" stroke-opacity=".52" stroke-width="3"/>
+        </g>
+      </svg>
+      <span class="voice-guide-orbit one"></span><span class="voice-guide-orbit two"></span>
     </div>
-    <p class="learning-guide-note">This is a guided, scripted chat. It runs in your browser and doesn’t send your answers to an AI service.</p>
-    <button class="builder-primary" id="learningGuideStart" type="button">Start with my goal <span aria-hidden="true">→</span></button>
-  </section>
-  <section class="learning-guide-session" id="learningGuideSession" hidden aria-label="Learning goal conversation">
-    <div class="learning-guide-progress"><div><span id="learningGuideProgressLabel">A few quick questions</span><span id="learningGuideStepCount">QUESTION 1</span></div><div class="learning-guide-progress-track"><span id="learningGuideProgressBar"></span></div></div>
-    <div class="learning-guide-thread" id="learningGuideThread" role="log" aria-live="polite" aria-relevant="additions text"></div>
-    <form class="learning-guide-composer" id="learningGuideComposer">
-      <label class="sr-only" for="conversationAnswer">Your answer</label>
-      <textarea id="conversationAnswer" rows="2" maxlength="1200" placeholder="A sentence is plenty…" autocomplete="off"></textarea>
-      <div class="learning-guide-composer-actions">
-        <div class="learning-guide-voice-wrap"><button type="button" class="learning-guide-voice-button" id="learningGoalVoiceButton" aria-pressed="false"><span aria-hidden="true">◉</span> <span id="learningGoalVoiceButtonText">Speak</span></button><span id="learningGoalVoiceStatus" role="status" aria-live="polite">Optional voice typing. Your browser’s speech service may process audio.</span></div>
-        <div class="learning-guide-send-actions"><button class="builder-text-action" id="learningGuideSkip" type="button">Skip this</button><button class="builder-primary" id="learningGuideSend" type="submit">Send answer <span aria-hidden="true">↑</span></button></div>
+    <div class="voice-guide-content">
+      <span class="voice-guide-kicker">YOUR VOICE GUIDE</span>
+      <h4 id="voiceGuideTitle">Let’s make a learning path that feels like yours.</h4>
+      <p class="voice-guide-caption" id="voiceGuideCaption" aria-live="polite">Tap the button and tell me what you’re excited to learn.</p>
+      <div class="voice-guide-state" id="voiceGuideStatus" role="status" aria-live="polite"><span class="voice-guide-state-dot"></span><span>Ready when you are</span></div>
+      <div class="voice-guide-controls">
+        <button class="builder-primary voice-guide-start" id="learningGuideStart" type="button"><span aria-hidden="true">◉</span> Start voice chat</button>
+        <button class="builder-secondary" id="voiceGuideMute" type="button" aria-pressed="false" hidden>Mute microphone</button>
+        <button class="builder-text-action" id="voiceGuideFinish" type="button" hidden>Finish and review</button>
       </div>
-    </form>
-    <button class="builder-text-action learning-guide-finish" id="learningGuideFinishNow" type="button" hidden>Review what I have so far</button>
+      <p class="voice-guide-privacy">Short voice conversation · No camera · Your microphone starts only after you tap Start.</p>
+      <details class="voice-guide-data-note"><summary>How voice chat works</summary><p>Your voice is sent to Google Gemini to run this conversation. Google’s free-tier terms say submitted content may be used to improve its products. Follow Path does not save the live conversation to your account.</p></details>
+    </div>
+    <audio id="voiceGuideAudio" autoplay playsinline></audio>
   </section>
-  <section class="learning-guide-review" id="learningGuideReview" hidden aria-labelledby="learningGuideReviewTitle">
-    <div class="learning-guide-review-heading"><span class="learning-guide-eyebrow">YOUR LEARNING BRIEF</span><h4 id="learningGuideReviewTitle">Does this sound like you?</h4><p>Edit anything, or leave a detail blank. Your goal is the only required part.</p></div>
+  <section class="learning-guide-review voice-guide-review" id="learningGuideReview" hidden aria-labelledby="learningGuideReviewTitle">
+    <div class="learning-guide-review-heading"><span class="learning-guide-eyebrow">YOUR LEARNING BRIEF</span><h4 id="learningGuideReviewTitle">Does this sound right?</h4><p>I’ve pulled together the details you shared. Make any edits before creating your prompt.</p></div>
     <div class="learning-guide-review-fields" id="learningGuideReviewFields"></div>
-    <div class="learning-guide-review-actions"><button class="builder-text-action" id="learningGuideReturn" type="button">Back to conversation</button><button class="builder-primary" id="learningGuidePreparePrompt" type="button">Prepare my V6 prompt <span aria-hidden="true">→</span></button></div>
+    <details class="voice-guide-transcript"><summary>Review what I said</summary><div id="voiceGuideTranscript"></div></details>
+    <div class="learning-guide-review-actions"><button class="builder-text-action" id="learningGuideRestart" type="button">Start over</button><button class="builder-primary" id="learningGuidePreparePrompt" type="button">Continue with this brief <span aria-hidden="true">→</span></button></div>
   </section>
   <p class="track-create-status learning-guide-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
-</div>
+</div></div>
 </div>
 <section class="track-flow-card learning-guide-prompt-step" id="trackFlowStep2" hidden>
 <div class="track-flow-card-head"><span>YOUR BRIEF IS READY</span><b>Continue with the AI you choose</b></div>
@@ -10303,6 +10328,17 @@ input,select,textarea{min-width:0}
       },
       async createCustomDraft(brief) {
         return createCustomDraftFromBrief(brief);
+      },
+      async createVoiceGuideSession() {
+        if (!authUser || !supabaseClient) throw new Error("Sign in before starting the voice guide.");
+        const { data, error } = await supabaseClient.functions.invoke("followpath-voice-guide", { body: { action: "create" } });
+        if (error) {
+          let details = null;
+          try { details = await error.context?.json?.(); } catch (_) {}
+          throw new Error(details?.message || "The voice guide could not connect. Please try again.");
+        }
+        if (!data?.interactionId || !data?.authToken) throw new Error("The voice guide returned an incomplete session.");
+        return data;
       }
     });
 
@@ -14310,7 +14346,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
   <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-1"></script>
   
-  <script src="../../assets/js/components/learning-goal-voice-input.js?v=20261224-1"></script>
+  
 
 </body>
 
