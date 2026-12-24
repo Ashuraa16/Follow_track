@@ -7658,6 +7658,33 @@ input,select,textarea{min-width:0}
 .track-prompt-preview textarea{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid #2a3a51;border-radius:10px;background:#0b1321;color:#dce5f3;font:11px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
 @media(max-width:600px){.track-flow-steps{grid-template-columns:1fr}.track-create-wide{grid-column:auto}.track-ai-link{width:100%}}
 </style>
+<style id="track-create-form-ux">
+#builderOverlay .track-brief-card{padding:clamp(18px,3vw,30px);border:1px solid rgba(157,174,210,.16);background:linear-gradient(145deg,rgba(24,36,57,.96),rgba(13,21,35,.98));border-radius:20px}
+#builderOverlay .track-brief-intro{display:flex;align-items:flex-start;gap:13px;margin-bottom:22px}
+#builderOverlay .track-brief-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:rgba(156,139,255,.14);color:#c7bbff;font-size:18px}
+#builderOverlay .track-brief-intro b{display:block;color:#f2f5fc;font-size:15px}
+#builderOverlay .track-brief-intro p{margin:5px 0 0;color:#9eacc1;font-size:12px;line-height:1.5}
+#builderOverlay .track-brief-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 15px}
+#builderOverlay .track-brief-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+#builderOverlay .track-brief-field-wide{grid-column:1/-1}
+#builderOverlay .track-brief-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#e8edf7;font-size:12px;font-weight:750}
+#builderOverlay .track-brief-label i{font-style:normal;color:#91a1ba;font-size:10px;font-weight:600}
+#builderOverlay .track-brief-field textarea,#builderOverlay .track-brief-field select{width:100%;min-width:0;border:1px solid #33435e;border-radius:11px;background:#0a1321;color:#edf2fb;padding:12px 13px;font:inherit;font-size:13px;line-height:1.55;transition:border-color .16s,box-shadow .16s}
+#builderOverlay .track-brief-field textarea{resize:vertical;min-height:88px}
+#builderOverlay .track-brief-field textarea:focus,#builderOverlay .track-brief-field select:focus{outline:none;border-color:#a99aff;box-shadow:0 0 0 3px rgba(169,154,255,.13)}
+#builderOverlay .track-brief-field textarea::placeholder{color:#6f8099}
+#builderOverlay .track-brief-help{color:#8999b0;font-size:10px;line-height:1.5}
+#builderOverlay .track-brief-count{align-self:flex-end;color:#7889a2;font-size:10px;font-variant-numeric:tabular-nums}
+#builderOverlay .track-brief-optional-heading{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding-top:16px;border-top:1px solid rgba(255,255,255,.08)}
+#builderOverlay .track-brief-optional-heading b{color:#e8edf7;font-size:12px}
+#builderOverlay .track-brief-optional-heading span{color:#8393aa;font-size:10px}
+#builderOverlay .track-brief-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:24px;padding-top:17px;border-top:1px solid rgba(255,255,255,.08)}
+#builderOverlay .track-brief-footer>span{color:#8f9fb6;font-size:11px}
+#builderOverlay .track-brief-footer button{min-width:142px;min-height:44px}
+#builderOverlay .track-create-status:empty{display:none}
+#builderOverlay .track-flow-steps{margin-bottom:18px}
+@media(max-width:640px){#builderOverlay .track-brief-fields{grid-template-columns:minmax(0,1fr);gap:14px}#builderOverlay .track-brief-field-wide,#builderOverlay .track-brief-optional-heading{grid-column:auto}#builderOverlay .track-brief-footer{align-items:stretch;flex-direction:column}#builderOverlay .track-brief-footer button{width:100%}#builderOverlay .track-brief-optional-heading{flex-wrap:wrap}}
+</style>
 </head>
 
 <body>
@@ -8622,56 +8649,74 @@ input,select,textarea{min-width:0}
       <div class="builder-body">
         <div class="builder-pane active" id="builderBuild">
 <section class="track-create-panel">
-<div class="track-create-heading"><span class="track-create-kicker">CREATE A LEARNING TRACK</span><h3>What do you want to be able to do?</h3><p>Start with the outcome you want. Add a little context if it would help tailor your path.</p></div>
-<ol class="track-flow-steps" aria-label="Creation progress">
-<li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your learning brief</b><small>Share your goal and any useful context</small></div></li>
-<li data-flow-step="2"><span>2</span><div><b>Build with AI</b><small>Chat, then bring your track file back</small></div></li>
-</ol>
-<div id="trackCreateForm" class="track-create-form">
-<div class="track-flow-card learning-guide-card" id="trackFlowStep1">
-  <section class="voice-guide-stage" id="voiceGuideStage" aria-labelledby="voiceGuideTitle">
-    <div class="voice-guide-visual" id="voiceGuideAvatar" data-state="idle" aria-label="Your friendly learning guide">
-    <canvas id="voiceGuideCanvas" role="img" aria-label="Animated 3D bunny learning guide"></canvas>
-    <span class="voice-guide-aura" aria-hidden="true"></span>
-    <span class="voice-guide-orbit one" aria-hidden="true"></span><span class="voice-guide-orbit two" aria-hidden="true"></span>
+  <div class="track-create-heading">
+    <span class="track-create-kicker">CREATE A LEARNING TRACK</span>
+    <h3>What do you want to learn or achieve?</h3>
+    <p>Tell us the destination. Follow Track will shape the learning journey and decide the right modules, practice and assessments.</p>
   </div>
-    <div class="voice-guide-content">
-      <span class="voice-guide-kicker">YOUR VOICE GUIDE</span>
-      <h4 id="voiceGuideTitle">Let’s make a learning path that feels like yours.</h4>
-      <p class="voice-guide-caption" id="voiceGuideCaption" aria-live="polite">Press once and speak naturally. Your guide listens, responds aloud, and moves with the conversation.</p>
-      <div class="voice-guide-state" id="voiceGuideStatus" role="status" aria-live="polite"><span class="voice-guide-state-dot"></span><span>Ready when you are</span></div>
-      <div class="voice-guide-controls">
-        <button class="builder-primary voice-guide-start" id="learningGuideStart" type="button"><span aria-hidden="true">◉</span> Start chatting</button>
-        <button class="builder-secondary" id="voiceGuideMute" type="button" aria-pressed="false" hidden>Mute microphone</button>
-        <button class="builder-text-action" id="voiceGuideFinish" type="button" hidden>Finish and review</button>
+  <ol class="track-flow-steps" aria-label="Track creation progress">
+    <li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your learning brief</b><small>Share the goal and useful context</small></div></li>
+    <li data-flow-step="2"><span>2</span><div><b>Generate and import</b><small>Use your AI assistant, then validate the file</small></div></li>
+  </ol>
+  <form id="trackCreateForm" class="track-create-form" novalidate>
+    <section class="track-flow-card track-brief-card" id="trackFlowStep1">
+      <div class="track-brief-intro">
+        <span class="track-brief-icon" aria-hidden="true">✦</span>
+        <div><b>Your learning brief</b><p>Only your goal is required. The other details help make the plan more realistic.</p></div>
       </div>
-      <p class="voice-guide-privacy"></p>
+      <div class="track-brief-fields">
+        <label class="track-brief-field track-brief-field-wide" for="createTrackGoal">
+          <span class="track-brief-label">What do you want to learn or achieve? <i>Required</i></span>
+          <textarea id="createTrackGoal" name="goal" rows="4" maxlength="1200" required placeholder="Example: I want to become an AI Engineer and build production-ready AI agents." aria-describedby="createTrackGoalHint createTrackGoalCount"></textarea>
+          <span class="track-brief-help" id="createTrackGoalHint">Be as specific or broad as you like. You can describe a skill, exam, career goal or personal project.</span>
+          <span class="track-brief-count" id="createTrackGoalCount">0 / 1200</span>
+        </label>
+        <label class="track-brief-field track-brief-field-wide" for="createTrackOutcome">
+          <span class="track-brief-label">What do you want to be able to do? <i>Optional</i></span>
+          <textarea id="createTrackOutcome" name="desiredOutcome" rows="2" maxlength="1200" placeholder="Example: Build three practical AI projects and become ready to apply for AI engineering roles."></textarea>
+          <span class="track-brief-help">Describe what success would look like. Skip this if you are not sure yet.</span>
+        </label>
+        <div class="track-brief-optional-heading"><b>Personalise your plan</b><span>Optional · you can leave these blank</span></div>
+        <label class="track-brief-field" for="createTrackLevel">
+          <span class="track-brief-label">Your current level</span>
+          <select id="createTrackLevel" name="currentLevel">
+            <option value="">Select your level</option><option>Complete beginner</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option><option>Not sure</option>
+          </select>
+        </label>
+        <label class="track-brief-field" for="createTrackTime">
+          <span class="track-brief-label">Time you can dedicate</span>
+          <select id="createTrackTime" name="availableTime">
+            <option value="">Select weekly availability</option><option>30 minutes/day</option><option>1 hour/day</option><option>2 hours/day</option><option>3–4 hours/day</option><option>5+ hours/day</option><option>Flexible / Not sure</option>
+          </select>
+        </label>
+        <label class="track-brief-field track-brief-field-wide" for="createTrackTimeline">
+          <span class="track-brief-label">Target timeline</span>
+          <select id="createTrackTimeline" name="timeline">
+            <option value="">No timeline selected</option><option>2 weeks</option><option>1 month</option><option>3 months</option><option>6 months</option><option>12 months</option><option>No fixed deadline</option>
+          </select>
+          <span class="track-brief-help">The plan will account for your available time rather than promising an unrealistic finish date.</span>
+        </label>
+      </div>
+      <div class="track-brief-footer">
+        <span>Usually takes less than a minute</span>
+        <button class="builder-primary" id="learningGuidePreparePrompt" type="submit">Continue <span aria-hidden="true">→</span></button>
+      </div>
+      <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
+    </section>
+  </form>
+  <section class="track-flow-card learning-guide-prompt-step" id="trackFlowStep2" hidden>
+    <div class="track-flow-card-head"><span>YOUR BRIEF IS READY</span><b>Generate your learning track</b></div>
+    <p class="track-flow-help">Copy the prepared V6 prompt into ChatGPT or another capable AI assistant. It will use your brief to research, design and return a downloadable Follow Track curriculum file.</p>
+    <ol class="track-ai-steps"><li>Copy the prompt below and open your preferred AI assistant.</li><li>Let it clarify anything important, then ask it to create the downloadable <b>.followpath</b> file.</li><li>Return here and upload that file. Follow Track checks its structure before anything is imported.</li></ol>
+    <div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy V6 prompt</button><a class="builder-secondary track-ai-link" id="trackFlowOpenChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT <span aria-hidden="true">↗</span></a><button class="builder-text-action" id="trackFlowBack" type="button">Edit my brief</button></div>
+    <div class="track-flow-confirm-panel">
+      <p class="track-flow-question">Already have your curriculum file?</p>
+      <button class="builder-primary" id="trackFlowOpenImport" type="button">Upload and check my file <span aria-hidden="true">→</span></button>
+      <details class="track-prompt-preview"><summary>Preview the prompt</summary><textarea id="trackPromptPreview" rows="10" readonly aria-label="Prepared V6 prompt"></textarea></details>
+      <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your learning brief is ready. Copy the prompt to continue.</p>
     </div>
-    <audio id="voiceGuideAudio" autoplay playsinline></audio>
   </section>
-  <section class="learning-guide-review voice-guide-review" id="learningGuideReview" hidden aria-labelledby="learningGuideReviewTitle">
-    <div class="learning-guide-review-heading"><span class="learning-guide-eyebrow">YOUR LEARNING BRIEF</span><h4 id="learningGuideReviewTitle">Does this sound right?</h4><p>I’ve pulled together the details you shared. Make any edits before creating your prompt.</p></div>
-    <div class="learning-guide-review-fields" id="learningGuideReviewFields"></div>
-    <details class="voice-guide-transcript"><summary>Review what I said</summary><div id="voiceGuideTranscript"></div></details>
-    <div class="learning-guide-review-actions"><button class="builder-text-action" id="learningGuideRestart" type="button">Start over</button><button class="builder-primary" id="learningGuidePreparePrompt" type="button">Continue with this brief <span aria-hidden="true">→</span></button></div>
-  </section>
-  <p class="track-create-status learning-guide-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
-</div></div>
-</div>
-<section class="track-flow-card learning-guide-prompt-step" id="trackFlowStep2" hidden>
-<div class="track-flow-card-head"><span>YOUR BRIEF IS READY</span><b>Continue with the AI you choose</b></div>
-<p class="track-flow-help">Copy your V6 prompt, open ChatGPT, paste it into a new chat and follow its file instructions. The same prompt works with other AI assistants.</p>
-<ol class="track-ai-steps"><li>Copy the prompt and open an AI assistant.</li><li>Continue the conversation, then ask for a downloadable <b>.followpath</b> file.</li><li>Return here and upload the file. We’ll check its modules, sections and topics.</li></ol>
-<div class="track-flow-actions"><button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy V6 prompt</button><a class="builder-secondary track-ai-link" id="trackFlowOpenChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT <span aria-hidden="true">↗</span></a><button class="builder-text-action" id="trackFlowBack" type="button">Review my brief</button></div>
-<div class="track-flow-confirm-panel">
-  <p class="track-flow-question">Already have your file?</p>
-  <button class="builder-primary" id="trackFlowOpenImport" type="button">Upload my track file <span aria-hidden="true">→</span></button>
-  <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Help me fix a file issue</button>
-  <details class="track-prompt-preview"><summary>View the prompt before copying</summary><textarea id="trackPromptPreview" rows="10" readonly aria-label="Prompt to copy"></textarea></details>
-  <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Your learning brief is ready. You can come back to this step whenever you need it.</p>
-</div>
-</section>
-<p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
+  <p class="track-create-status" id="trackCreateStatusLegacy" role="status" aria-live="polite"></p>
 </section>
 <details class="simple-utilities"><summary>More options <span>Track export and progress backup</span></summary>
 <div class="simple-save-row"><div><b>Download this learning track</b><p>Save the syllabus and learning content as a reusable file.</p></div><button class="builder-secondary" id="simpleDownloadTrack" type="button">↓ Save track file</button></div>
@@ -14319,7 +14364,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
 
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
-  <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-8"></script>
+  
   
   
 
