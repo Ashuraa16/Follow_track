@@ -7836,6 +7836,98 @@ input,select,textarea{min-width:0}
   }
 </style>
 
+<style id="track-builder-functional-ux-fix">
+  #builderOverlay .builder-modal { display:flex !important; flex-direction:column !important; overflow:hidden !important; }
+  #builderOverlay .builder-tabs {
+    display:flex !important; flex:0 0 auto; gap:8px !important;
+    padding:12px clamp(16px,3vw,34px) !important;
+    background:#0c1727 !important; border-bottom:1px solid rgba(255,255,255,.08);
+  }
+  #builderOverlay .builder-tab {
+    flex:1 1 0; min-width:0; min-height:44px; border-radius:10px !important;
+    border:1px solid rgba(143,158,188,.15) !important;
+    background:rgba(255,255,255,.025) !important; color:#aebbd0 !important;
+    font-size:12px !important; letter-spacing:0 !important;
+  }
+  #builderOverlay .builder-tab.active {
+    border-color:rgba(159,143,255,.5) !important;
+    background:linear-gradient(110deg,rgba(119,101,237,.23),rgba(52,127,158,.16)) !important;
+    color:#f4f2ff !important; box-shadow:inset 0 0 0 1px rgba(159,143,255,.08) !important;
+  }
+  #builderOverlay .builder-body {
+    display:block !important; flex:1 1 auto !important; min-height:0 !important;
+    overflow-x:hidden !important; overflow-y:auto !important;
+    overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#34435c transparent;
+    padding:clamp(18px,2.5vw,34px) clamp(16px,4vw,54px) 30px !important;
+  }
+  #builderOverlay .builder-pane { display:none !important; width:100%; min-width:0; animation:none !important; }
+  #builderOverlay .builder-pane.active { display:block !important; }
+  #builderOverlay .builder-pane[hidden] { display:none !important; }
+  #builderOverlay .track-create-panel { max-width:820px; margin:0 auto; padding:0 !important; gap:16px !important; }
+  #builderOverlay .track-create-heading { margin:0 !important; }
+  #builderOverlay .track-create-heading h3 { margin:4px 0 5px !important; font-size:clamp(24px,2.8vw,32px) !important; }
+  #builderOverlay .track-create-heading p { font-size:13px !important; }
+  #builderOverlay .track-flow-steps { display:none !important; }
+  #builderOverlay .track-flow-card {
+    width:100%; padding:0 !important; border:0 !important;
+    background:transparent !important; box-shadow:none !important;
+  }
+  #builderOverlay .track-field { display:grid; gap:9px; }
+  #builderOverlay .track-field label { color:#edf2fb; font-size:13px; font-weight:750; }
+  #builderOverlay .track-field textarea {
+    min-height:clamp(140px,20vh,205px) !important; padding:16px 17px !important;
+    border-radius:14px !important; font-size:14px !important; line-height:1.6;
+  }
+  #builderOverlay .learning-goal-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 !important; }
+  #builderOverlay .learning-goal-hint { color:#8494aa; font-size:11px; }
+  #builderOverlay .learning-goal-voice-button { min-height:40px; padding:8px 14px; }
+  #builderOverlay .learning-goal-voice-status { min-height:16px; margin:0 !important; font-size:10px; }
+  #builderOverlay .track-create-footer { margin-top:16px !important; }
+  #builderOverlay .track-optional-settings { display:none !important; }
+  #builderOverlay .simple-utilities { display:none !important; }
+  #builderOverlay .track-ai-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #builderOverlay .track-open-chatgpt {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+    padding:10px 16px; text-decoration:none; border-radius:10px;
+  }
+  #builderOverlay .track-open-chatgpt[hidden] { display:none !important; }
+  #builderOverlay #builderImport { max-width:820px; margin:0 auto; }
+  #builderOverlay #builderImport .import-safety-note { margin:0 0 14px !important; }
+  #builderOverlay #builderImport .import-intro { margin:0 0 14px !important; }
+  #builderOverlay #builderImport .import-drop {
+    width:100%; min-height:190px; margin:0 !important; padding:24px !important;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:9px; border-radius:16px;
+  }
+  #builderOverlay #builderImport .import-drop button { min-height:44px; margin-top:7px; }
+  #builderOverlay #builderImport .import-preview,
+  #builderOverlay #builderImport .import-track-options,
+  #builderOverlay #builderImport .builder-validation { width:100%; max-width:100%; margin:14px 0 0 !important; }
+  #builderOverlay #builderImport textarea { width:100% !important; margin:0 !important; }
+  #builderOverlay .builder-modal, #builderOverlay .builder-body { overscroll-behavior:contain; }
+  #builderOverlay .builder-pane,
+  #builderOverlay .track-flow-card { transition:opacity .18s ease, transform .18s ease; }
+  @media(max-width:700px) {
+    #builderOverlay .builder-modal { width:100% !important; height:100dvh !important; max-height:100dvh !important; min-height:0 !important; border:0 !important; border-radius:0 !important; }
+    #builderOverlay .builder-head { padding:calc(12px + env(safe-area-inset-top)) 16px 12px !important; }
+    #builderOverlay .builder-tabs { padding:9px 12px !important; gap:7px !important; }
+    #builderOverlay .builder-tab { min-height:42px; padding:8px 5px !important; font-size:11px !important; }
+    #builderOverlay .builder-body { padding:18px 15px calc(20px + env(safe-area-inset-bottom)) !important; }
+    #builderOverlay .track-create-heading h3 { font-size:25px !important; }
+    #builderOverlay .track-field textarea { min-height:150px !important; }
+    #builderOverlay .learning-goal-toolbar { align-items:stretch; flex-direction:column; }
+    #builderOverlay .learning-goal-voice-button { width:100%; justify-content:center; }
+    #builderOverlay .track-create-footer { align-items:stretch !important; flex-direction:column !important; }
+    #builderOverlay .track-create-footer button,
+    #builderOverlay .track-flow-actions button,
+    #builderOverlay .track-ai-actions button { width:100%; }
+    #builderOverlay .track-ai-actions { align-items:stretch; flex-direction:column; }
+    #builderOverlay .track-flow-actions { flex-direction:column; }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    #builderOverlay *,#builderOverlay *:before,#builderOverlay *:after { transition:none !important; animation:none !important; }
+  }
+</style>
 </head>
 
 <body>
@@ -8811,29 +8903,20 @@ input,select,textarea{min-width:0}
   </ol>
   <form id="trackCreateForm" class="track-create-form">
     <section class="track-flow-card is-active" id="trackFlowStep1">
-      <label class="track-field" for="trackCreateGoal">
-        <span>My learning goal <i>Required</i></span>
-        <textarea id="trackCreateGoal" rows="5" maxlength="500" required placeholder="For example: Learn Python and build practical AI applications."></textarea>
+      <div class="track-field">
+        <label for="trackCreateGoal"><span>What do you want to learn?</span></label>
+        <textarea id="trackCreateGoal" rows="5" maxlength="500" required placeholder="Example: Teach me Python and help me build practical AI applications."></textarea>
         <div class="learning-goal-toolbar">
-          <small>A skill, technology, role or project is enough to get started.</small>
+          <span class="learning-goal-hint">Type your goal or dictate it. You can edit the text.</span>
           <button class="learning-goal-voice-button" id="trackGoalVoiceButton" type="button" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
-            <span id="trackGoalVoiceLabel">Speak your goal</span>
+            <span id="trackGoalVoiceLabel">Use voice</span>
           </button>
         </div>
-        <p class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Or use your keyboard. You can edit the text anytime.</p>
-      </label>
-      <details class="track-optional-settings">
-        <summary>Add a little context <span>Optional</span></summary>
-        <div class="track-create-grid">
-          <label class="track-field" for="trackCreateLevel"><span>Current level</span>
-            <select id="trackCreateLevel"><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option></select>
-          </label>
-          <label class="track-field" for="trackCreateOutcome"><span>Main outcome</span>
-            <select id="trackCreateOutcome"><option value="Learn a skill deeply">Learn it deeply</option><option value="Prepare for a job or interview">Prepare for a job or interview</option><option value="Build a real-world project">Build a real-world project</option><option value="Prepare for an exam or certification">Prepare for an exam or certification</option></select>
-          </label>
-        </div>
-      </details>
+        <p class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Voice transcription runs on your device after its first model download.</p>
+      </div>
+      <input type="hidden" id="trackCreateLevel" value="Beginner">
+      <input type="hidden" id="trackCreateOutcome" value="Learn a skill deeply">
       <div class="track-create-footer">
         <span>Your goal is used to prepare a detailed prompt.</span>
         <button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Next <span aria-hidden="true">→</span></button>
@@ -8842,14 +8925,14 @@ input,select,textarea{min-width:0}
   </form>
   <section class="track-flow-card" id="trackFlowStep2" hidden>
     <div class="track-flow-card-head"><span>STEP 2 OF 2</span><b>Your prompt is ready</b></div>
-    <p class="track-flow-help">Copy the prompt, open ChatGPT or another AI assistant, and ask it to create your downloadable <strong>.followpath</strong> file.</p>
+    <p class="track-flow-help">Copy the prompt, open ChatGPT or another AI assistant, and ask it to create your downloadable <strong>.followtrack</strong> file.</p>
     <div class="track-flow-actions">
       <button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy prompt</button>
       <button class="builder-secondary" id="trackFlowBack" type="button">Back</button>
     </div>
     <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Copy the prompt to continue. Your goal will stay here.</p>
     <div class="track-ai-actions">
-      <button class="builder-secondary" id="trackFlowOpenChatGPT" type="button" disabled>Open ChatGPT ↗</button>
+      <a class="builder-secondary track-open-chatgpt" id="trackFlowOpenChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" hidden>Open ChatGPT ↗</a>
       <p>You can also paste the copied prompt into Claude, Gemini or any other LLM.</p>
     </div>
     <div class="track-create-footer track-next-footer">
@@ -8882,7 +8965,7 @@ input,select,textarea{min-width:0}
             <div class="drop-icon">⇧</div><b id="importDropTitle">Choose a track file</b><span
               id="importDropHint">Choose your downloaded .followtrack or .json file · up to 5 MB</span>
             <button class="builder-secondary" id="chooseImportFile">Choose file</button>
-            <input type="file" id="builderFile" accept=".followtrack,.learningquest,.learningtrack,.json,application/json" hidden>
+            <input type="file" id="builderFile" accept=".followtrack,.followpath,.learningquest,.learningtrack,.json,application/json" hidden>
           </div>
           <div class="selected-file" id="selectedImportFile" hidden></div>
           <details class="import-paste-details" hidden aria-hidden="true">
@@ -10532,76 +10615,131 @@ input,select,textarea{min-width:0}
         if (body) body.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
-    // Free, browser-native speech recognition. Availability depends on the browser and microphone permission.
+    // Lazy-load Whisper Small in-browser. Audio stays on the device; model assets are cached by the browser.
     (() => {
       const voiceButton = $("trackGoalVoiceButton");
       const voiceLabel = $("trackGoalVoiceLabel");
       const voiceStatus = $("trackGoalVoiceStatus");
       const goalField = $("trackCreateGoal");
-      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!voiceButton || !voiceStatus || !goalField) return;
-      if (!SpeechRecognitionAPI) {
-        voiceButton.disabled = true;
-        voiceStatus.textContent = "Speech input is not supported in this browser. You can type your goal instead.";
-        return;
-      }
-      let recognition = null;
-      let listening = false;
-      const setListening = (active) => {
-        listening = active;
+      let recorder = null, mediaStream = null, chunks = [], transcriberPromise = null, recordingTimer = null;
+      const setState = (state, message) => {
+        const active = state === "recording";
         voiceButton.classList.toggle("is-listening", active);
         voiceButton.setAttribute("aria-pressed", String(active));
-        voiceLabel.textContent = active ? "Stop listening" : "Speak your goal";
+        voiceLabel.textContent = active ? "Stop recording" : state === "loading" ? "Loading…" : "Use voice";
+        voiceButton.disabled = state === "loading" || state === "transcribing";
         voiceStatus.classList.toggle("is-listening", active);
-        if (active) voiceStatus.textContent = "Listening… Speak clearly. Select Stop listening when you are done.";
+        voiceStatus.classList.toggle("is-error", state === "error");
+        if (message) voiceStatus.textContent = message;
       };
-      voiceButton.addEventListener("click", () => {
-        if (listening && recognition) {
-          recognition.stop();
+      const loadWhisper = async () => {
+        if (!transcriberPromise) {
+          transcriberPromise = (async () => {
+            const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1");
+            env.allowLocalModels = false;
+            const useWebGPU = !!navigator.gpu;
+            return pipeline("automatic-speech-recognition", "onnx-community/whisper-small", {
+              device: useWebGPU ? "webgpu" : "wasm",
+              dtype: "q4",
+              progress_callback: (progress) => {
+                if (progress.status === "progress" && progress.total) {
+                  const percent = Math.round((progress.loaded || 0) / progress.total * 100);
+                  voiceStatus.textContent = "Preparing voice model… " + percent + "%";
+                } else if (progress.status === "downloading") {
+                  voiceStatus.textContent = "Downloading the voice model for first use…";
+                } else if (progress.status === "loading") {
+                  voiceStatus.textContent = "Loading the voice model…";
+                }
+              }
+            });
+          })().catch(error => { transcriberPromise = null; throw error; });
+        }
+        return transcriberPromise;
+      };
+      const toMono16k = async (blob) => {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error("Audio processing is not supported in this browser.");
+        const context = new AudioContextClass();
+        try {
+          const buffer = await context.decodeAudioData(await blob.arrayBuffer());
+          const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i));
+          const mono = new Float32Array(buffer.length);
+          for (let i = 0; i < mono.length; i++) {
+            let sum = 0;
+            for (const channel of channels) sum += channel[i] || 0;
+            mono[i] = sum / channels.length;
+          }
+          const targetLength = Math.floor(mono.length * 16000 / buffer.sampleRate);
+          const resampled = new Float32Array(targetLength);
+          const ratio = buffer.sampleRate / 16000;
+          for (let i = 0; i < targetLength; i++) {
+            const position = i * ratio, left = Math.floor(position), fraction = position - left;
+            const right = Math.min(left + 1, mono.length - 1);
+            resampled[i] = mono[left] * (1 - fraction) + mono[right] * fraction;
+          }
+          return resampled;
+        } finally {
+          await context.close();
+        }
+      };
+      const stopRecording = () => {
+        if (recorder && recorder.state !== "inactive") recorder.stop();
+        if (recordingTimer) clearTimeout(recordingTimer);
+        recordingTimer = null;
+      };
+      voiceButton.addEventListener("click", async () => {
+        if (recorder && recorder.state === "recording") { stopRecording(); return; }
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+          setState("error", "This browser cannot record audio here. Please type your goal instead.");
           return;
         }
         try {
-          recognition = new SpeechRecognitionAPI();
-          recognition.lang = "en-IN";
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          let finalTranscript = "";
-          const startingText = goalField.value.trim();
-          recognition.onresult = (event) => {
-            let interim = "";
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-              const transcript = event.results[i][0].transcript;
-              if (event.results[i].isFinal) finalTranscript += transcript + " ";
-              else interim += transcript;
+          setState("loading", "Requesting microphone access…");
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+          recorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+          chunks = [];
+          recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+          recorder.onerror = () => setState("error", "Recording failed. Check your microphone and try again.");
+          recorder.onstop = async () => {
+            mediaStream?.getTracks().forEach(track => track.stop());
+            mediaStream = null;
+            const audioBlob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+            chunks = [];
+            if (!audioBlob.size) { setState("error", "No audio was captured. Try again."); return; }
+            try {
+              setState("transcribing", "Transcribing on your device…");
+              const [transcriber, audio] = await Promise.all([loadWhisper(), toMono16k(audioBlob)]);
+              const result = await transcriber(audio, {
+                language: "english",
+                task: "transcribe",
+                chunk_length_s: 30,
+                stride_length_s: 5
+              });
+              const transcript = (result?.text || "").trim();
+              if (!transcript) { setState("error", "No speech was recognised. Try again or type your goal."); return; }
+              const existing = goalField.value.trim();
+              goalField.value = [existing, transcript].filter(Boolean).join(existing ? " " : "");
+              goalField.dispatchEvent(new Event("input", { bubbles: true }));
+              setState("ready", "Transcription complete. Review and edit the text before continuing.");
+            } catch (error) {
+              console.error("Local Whisper transcription failed:", error);
+              setState("error", "Voice transcription could not run. Check your connection for the first model download, then try again.");
             }
-            const spoken = finalTranscript.trim();
-            goalField.value = [startingText, spoken].filter(Boolean).join(startingText && spoken ? " " : "");
-            voiceStatus.textContent = interim ? "Hearing: " + interim : "Speech added. You can edit the text.";
           };
-          recognition.onerror = (event) => {
-            const messages = {
-              "not-allowed": "Microphone access was blocked. Allow microphone access in your browser settings.",
-              "service-not-allowed": "Speech recognition is unavailable. You can type your goal instead.",
-              "no-speech": "No speech detected. Try again and speak a little closer to your microphone.",
-              "audio-capture": "No microphone was found. Connect a microphone or type your goal."
-            };
-            voiceStatus.textContent = messages[event.error] || "Speech input stopped. You can continue typing.";
-            voiceStatus.classList.add("is-error");
-            setListening(false);
-          };
-          recognition.onend = () => {
-            setListening(false);
-            if (!voiceStatus.classList.contains("is-error")) voiceStatus.textContent = goalField.value.trim()
-              ? "Speech added. Review or edit your goal before continuing."
-              : "No speech added. Try again or type your goal.";
-          };
-          voiceStatus.classList.remove("is-error");
-          recognition.start();
-          setListening(true);
+          recorder.start(250);
+          setState("recording", "Recording… Speak naturally, then select Stop recording. Maximum 45 seconds.");
+          recordingTimer = setTimeout(stopRecording, 45000);
         } catch (error) {
-          setListening(false);
-          voiceStatus.classList.add("is-error");
-          voiceStatus.textContent = "Could not start speech input. Check microphone permission or type your goal.";
+          mediaStream?.getTracks().forEach(track => track.stop());
+          mediaStream = null;
+          const message = error?.name === "NotAllowedError"
+            ? "Microphone permission was denied. Allow access in your browser settings."
+            : "Could not access the microphone. Check that one is connected and try again.";
+          setState("error", message);
         }
       });
     })();
@@ -10617,7 +10755,7 @@ input,select,textarea{min-width:0}
       $("simpleRewardPreference").value = "";
       $("trackFlowCopyStatus").textContent = "Copy the prompt to continue. Your goal will stay here.";
       $("trackFlowCopyStatus").classList.remove("is-copied");
-      $("trackFlowOpenChatGPT").disabled = true;
+      $("trackFlowOpenChatGPT").hidden = true;
       $("trackFlowNextImport").hidden = true;
       setTrackFlowStep(2);
     });
@@ -10643,7 +10781,7 @@ input,select,textarea{min-width:0}
         }
         $("trackFlowCopyStatus").textContent = "✓ Prompt copied successfully. Open an AI assistant and paste it into a new chat.";
         $("trackFlowCopyStatus").classList.add("is-copied");
-        $("trackFlowOpenChatGPT").disabled = false;
+        $("trackFlowOpenChatGPT").hidden = false;
         $("trackFlowNextImport").hidden = false;
       } catch (error) {
         $("trackFlowCopyStatus").textContent = "Could not copy automatically. Check browser clipboard permissions and try again.";
@@ -10652,9 +10790,6 @@ input,select,textarea{min-width:0}
         button.disabled = false;
         button.textContent = "Copy prompt";
       }
-    });
-    $("trackFlowOpenChatGPT").addEventListener("click", () => {
-      window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
     });
     $("trackFlowBack").addEventListener("click", () => setTrackFlowStep(1));
     $("trackFlowNextImport").addEventListener("click", () => {
@@ -13645,19 +13780,29 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       builderReturnFocus = null;
     }
     function switchBuilderTab(tab) {
-      document.querySelectorAll(".builder-tab").forEach(b => {
-        const selected = b.dataset.builderTab === tab;
-        b.classList.toggle("active", selected);
-        b.setAttribute("aria-selected", String(selected));
-        b.setAttribute("tabindex", selected ? "0" : "-1");
+      const selectedTab = tab === "import" ? "import" : "build";
+      const buildPane = $("builderBuild");
+      const importPane = $("builderImport");
+      builderOverlay.querySelectorAll(".builder-tabs .builder-tab").forEach(button => {
+        const selected = button.dataset.builderTab === selectedTab;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-selected", String(selected));
+        button.setAttribute("aria-pressed", String(selected));
+        button.setAttribute("tabindex", selected ? "0" : "-1");
       });
-      $("builderBuild").classList.toggle("active", tab === "build");
-      $("builderImport").classList.toggle("active", tab === "import");
-      $("builderTitle").textContent = tab === "import" ? "Import a track" : "Create a track";
-      const description = document.querySelector(".builder-head p");
-      if (description) description.textContent = tab === "import"
-        ? "Add a track file from your device. We’ll validate it before adding it to your library."
-         : "Enter your goal, copy the prompt, then generate and upload your track file.";
+      buildPane.classList.toggle("active", selectedTab === "build");
+      importPane.classList.toggle("active", selectedTab === "import");
+      buildPane.hidden = selectedTab !== "build";
+      importPane.hidden = selectedTab !== "import";
+      buildPane.setAttribute("aria-hidden", String(selectedTab !== "build"));
+      importPane.setAttribute("aria-hidden", String(selectedTab !== "import"));
+      $("builderTitle").textContent = selectedTab === "import" ? "Upload a track" : "Create a track";
+      const description = builderOverlay.querySelector(".builder-head p");
+      if (description) description.textContent = selectedTab === "import"
+        ? "Choose your downloaded track file. We’ll check it before adding it to your library."
+        : "Describe your goal, generate a track file, then upload it here.";
+      const body = builderOverlay.querySelector(".builder-body");
+      if (body) body.scrollTo({ top: 0, behavior: "smooth" });
     }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
