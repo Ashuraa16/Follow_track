@@ -75,7 +75,7 @@
           window.location.replace(window.FollowTrackConfig.landingUrl);
         });
       } else {
-        nav.innerHTML = '<a class="ft-button" href="${window.FollowTrackConfig.loginUrl}">Sign in</a><a class="ft-button primary" href="${window.FollowTrackConfig.signupUrl}">Sign up</a><a class="ft-button" href="${window.FollowTrackConfig.dashboardUrl}?offline=1">Continue offline</a>';
+        nav.innerHTML = `<a class="ft-button" href="${window.FollowTrackConfig.loginUrl}">Sign in</a><a class="ft-button primary" href="${window.FollowTrackConfig.signupUrl}">Sign up</a><a class="ft-button" href="${window.FollowTrackConfig.dashboardUrl}?offline=1">Continue offline</a>`;
         if (localStorage.getItem(receiptKey)) void checkApprovalReceipt();
       }
     } catch (_) {
