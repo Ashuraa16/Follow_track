@@ -587,7 +587,7 @@
       if (profileMissing) {
         const warning = document.createElement("div");
         warning.className = "admin-inline-warning";
-        warning.textContent = "Pending approval: this signup has an Auth identity only. No Follow Track profile or application data exists yet.";
+        warning.textContent = "Pending approval: this signup has an Auth identity only. No Follow Path profile or application data exists yet.";
         const repair = createAdminButton("Approve account", "admin-button primary");
         repair.dataset.approveUser = user.user_id;
         profileGroup.append(warning, repair);
@@ -1210,7 +1210,7 @@
     const file = values.get("track_file");
     const button = form.querySelector('[type="submit"]');
     if (!(file instanceof File) || !file.size) {
-      showMessage("Choose a non-empty Follow Track file first.", "error");
+      showMessage("Choose a non-empty Follow Path file first.", "error");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -1263,7 +1263,7 @@
 
   function buildAdminTrackPrompt() {
     return [
-      "ROLE: Follow Track senior curriculum architect.",
+      "ROLE: Follow Path senior curriculum architect.",
       "Create a complete, accurate, practical learning track. Ask one concise clarification question only if a missing choice materially changes the curriculum; otherwise state assumptions and proceed.",
       "",
       "INPUT: [Insert the learning goal, audience, starting level, target outcome, and any constraints here.]",
@@ -1281,7 +1281,7 @@
       "{",
       '  "format": "learning-quest-content",',
       '  "schemaVersion": 1,',
-      '  "track": {"ownerName":"Follow Track Admin","name":"Concise track name","subtitle":"Short outcome-focused subtitle","description":"One-sentence description"},',
+      '  "track": {"ownerName":"Follow Path Admin","name":"Concise track name","subtitle":"Short outcome-focused subtitle","description":"One-sentence description"},',
       '  "modules": [{"number":1,"title":"Module title","topics":["Topic",{"title":"Parent topic","subtopics":["Subtopic"]}],"questions":["Useful review question"],"tasks":["Practical task with an observable completion condition"]}],',
       '  "coding": [],',
       '  "machine": [],',
@@ -1510,11 +1510,11 @@
     if (disapproveUser) { const email=disapproveUser.dataset.deleteEmail||"this pending signup"; if(!window.confirm("Disapprove "+email+"? They will be notified, signed out of the learning workspace, and shown the offline-learning option if they sign in again.")) return; setButtonBusy(disapproveUser,true,"Disapproving…"); clearMessage(); try { await authAction("disapprove_user",{target_user:disapproveUser.dataset.disapproveUser}); showMessage("Account disapproved. The user will be notified and their sign-in will be restricted.","success"); await Promise.all([loadUsers(),loadOverview(),loadActivity()]); } catch(error) { showRpcError("Could not disapprove signup",error); } finally { setButtonBusy(disapproveUser,false); } return; }
     const approveUser = event.target.closest("[data-approve-user]");
     if (approveUser) {
-      if (!window.confirm("Approve this signup? This creates the user's Follow Track profile and enables application access.")) return;
+      if (!window.confirm("Approve this signup? This creates the user's Follow Path profile and enables application access.")) return;
       setButtonBusy(approveUser, true, "Approving…");
       try {
         await rpc("admin_approve_user", { p_user: approveUser.dataset.approveUser });
-        showMessage("Account approved. The user can now access Follow Track.", "success");
+        showMessage("Account approved. The user can now access Follow Path.", "success");
         await Promise.all([loadUsers(), loadOverview(), loadActivity()]);
       } catch (error) {
         showRpcError("Could not approve account", error);
