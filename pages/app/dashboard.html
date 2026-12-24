@@ -13723,6 +13723,25 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       const body = builderOverlay.querySelector(".builder-body");
       if (body) body.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    // The two builder tabs must actually switch panes. Keep this listener scoped
+    // to the modal so unrelated buttons elsewhere in the dashboard are untouched.
+    builderOverlay.querySelectorAll(".builder-tabs .builder-tab").forEach((button, index, buttons) => {
+      button.setAttribute("role", "tab");
+      button.addEventListener("click", () => switchBuilderTab(button.dataset.builderTab));
+      button.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const current = buttons.indexOf(button);
+        const next = event.key === "Home" ? 0
+          : event.key === "End" ? buttons.length - 1
+          : (current + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
+        buttons[next].focus();
+        switchBuilderTab(buttons[next].dataset.builderTab);
+      });
+    });
+    builderOverlay.querySelector(".builder-tabs")?.setAttribute("role", "tablist");
+
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
     }
