@@ -17,7 +17,7 @@
       <li data-journey-step="1"><span class="ft-journey-number">1</span><span><b>Your goal</b><small>Tell us what you want to learn</small></span></li>
       <li data-journey-step="2"><span class="ft-journey-number">2</span><span><b>Copy the prompt</b><small>We prepare it for you</small></span></li>
       <li data-journey-step="3"><span class="ft-journey-number">3</span><span><b>Use ChatGPT</b><small>Generate and download your file</small></span></li>
-      <li data-journey-step="4"><span class="ft-journey-number">4</span><span><b>Upload your file</b><small>Add it to Follow Track</small></span></li>
+      <li data-journey-step="4"><span class="ft-journey-number">4</span><span><b>Upload your file</b><small>Add it to Follow Path</small></span></li>
       <li data-journey-step="5"><span class="ft-journey-number">5</span><span><b>Start learning</b><small>Open your first module</small></span></li>
     </ol>
     <p class="ft-journey-hint" id="ftJourneyHint">Start by describing your learning goal below. You do not need to know the perfect syllabus.</p>`;
