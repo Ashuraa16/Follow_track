@@ -204,7 +204,7 @@
       if (currentAccess.available === false) {
         showError("Admin access is not configured yet. Continuing to the learner dashboard.", true);
       } else if (currentAccess.account_status === "pending_approval") {
-        window.location.replace("/pages/app/dashboard.html");
+        window.location.replace(window.FollowTrackConfig.dashboardUrl);
         return;
       } else if (currentAccess.is_active !== true) {
         await window.FollowTrackAuth.signOut();
@@ -236,7 +236,7 @@
       console.error("Could not resume the shared-track import:", importError);
       // A share import is optional; an already-authenticated learner must still
       // reach the dashboard if the share link is unavailable or importing is paused.
-      window.location.replace("/pages/app/dashboard.html?shareImport=pending");
+      window.location.replace(window.FollowTrackConfig.dashboardUrl + "?shareImport=pending");
       return;
     } finally {
       submit.disabled = false;
@@ -307,7 +307,7 @@
         if (authError) throw authError;
         await importPendingShareTrack();
         showError("Password updated. Redirecting to your dashboard.", true);
-        window.setTimeout(() => window.location.replace("/pages/app/dashboard.html"), 500);
+        window.setTimeout(() => window.location.replace(window.FollowTrackConfig.dashboardUrl), 500);
       } else if (mode === "login") {
         let data, authError;
         if (identifier.includes("@")) {
@@ -334,7 +334,7 @@
         if (currentAccess.available === false) {
           showError("Admin access is not configured yet. Continuing to the learner dashboard.", true);
         } else if (currentAccess.account_status === "pending_approval") {
-          window.location.replace("/pages/app/dashboard.html");
+          window.location.replace(window.FollowTrackConfig.dashboardUrl);
           return;
         } else if (currentAccess.is_active !== true) {
           await window.FollowTrackAuth.signOut();
@@ -380,7 +380,7 @@
         if (usernameError) throw new Error("Could not verify username availability.");
         if (available === false) throw new Error("That username is already taken.");
         const approvalReceipt = await createApprovalReceipt();
-        const emailRedirect = new URL("/pages/auth/login.html", window.location.origin);
+        const emailRedirect = new URL(window.FollowTrackConfig.loginUrl, window.location.origin);
         const importCode = pendingShareCode();
         if (importCode) emailRedirect.searchParams.set("import", importCode);
         const { data, error: authError } = await client.auth.signUp({
@@ -402,7 +402,7 @@
         form.reset();
         if (data.session) {
           showError("Account created. Your workspace is opening in local-only mode while Super Admin approval is pending.", true);
-          window.location.replace("/pages/app/dashboard.html");
+          window.location.replace(window.FollowTrackConfig.dashboardUrl);
           return;
         }
         showError(approvalReminderSaved
