@@ -1050,3 +1050,16 @@
 #builderOverlay>.simple-utilities{display:none!important}
 #builderOverlay>.builder-modal{width:100%!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}
 @media(max-width:680px){#builderOverlay>.builder-modal{width:100%!important;min-width:0!important;max-width:100%!important;flex:1 1 auto!important}}
+
+@media(max-width:680px){
+ #builderOverlay .track-create-panel{gap:12px}
+ #builderOverlay .track-create-heading h3{font-size:24px;line-height:1.12;margin:5px 0}
+ #builderOverlay .track-create-heading p{font-size:12px;line-height:1.45}
+ #builderOverlay .track-flow-steps{display:none}
+ #builderOverlay .voice-guide-stage{gap:0;padding:12px}
+ #builderOverlay .voice-guide-visual{width:min(100%,178px);max-width:178px}
+ #builderOverlay .voice-guide-content h4{font-size:1.3rem;margin:.3rem 0}
+ #builderOverlay .voice-guide-caption{font-size:.92rem;margin:.35rem 0}
+ #builderOverlay .voice-guide-controls{margin:.55rem 0 .35rem}
+ #builderOverlay .voice-guide-privacy{font-size:.69rem;line-height:1.35}
+}
