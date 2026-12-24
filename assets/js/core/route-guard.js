@@ -44,7 +44,7 @@
           if (saved) localStorage.setItem("followTrack_guest_v1:offline-local-track", saved);
         } catch (_) {}
         await auth.signOut();
-        redirect("/pages/app/dashboard.html?offline=1&message=" + encodeURIComponent(reason + " Your offline learning is still available on this device."));
+        redirect(config.dashboardUrl + "?offline=1&message=" + encodeURIComponent(reason + " Your offline learning is still available on this device."));
       } else {
         await auth.signOut();
         markUnauthenticated(reason);
@@ -99,7 +99,7 @@
                 if (localSnapshot) localStorage.setItem("followTrack_guest_v1:offline-local-track", localSnapshot);
               } catch (_) {}
               await auth.signOut();
-              window.location.replace("/pages/app/dashboard.html?offline=1&state=rejected&message=" + encodeURIComponent(message + " Your offline learning is still available on this device."));
+              window.location.replace(config.dashboardUrl + "?offline=1&state=rejected&message=" + encodeURIComponent(message + " Your offline learning is still available on this device."));
             }).subscribe();
         }
       }
