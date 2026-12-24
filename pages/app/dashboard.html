@@ -13761,7 +13761,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
     async function readImportFile(file) {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Reading your track file"; $("loadingCaption").textContent = `Loading ${file.name}…`;
       try {
-        if (!file || !(/\.(json|followtrack|learningtrack|learningquest)$/i.test(file.name) || file.type === "application/json")) throw new Error("Choose a Follow Path file (.followtrack, .learningtrack or .json).");
+        if (!file || !(/\.(json|followpath|followtrack)$/i.test(file.name) || file.type === "application/json")) throw new Error("Choose a Follow Path curriculum file (.followpath or .json).");
         if (file.size === 0) throw new Error("This file is empty. Choose a Follow Path export.");
         if (file.size > 5 * 1024 * 1024) throw new Error("This file is larger than 5 MB. Choose a smaller track file.");
         await new Promise(r => setTimeout(r, 120));
@@ -13822,7 +13822,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Path. Do not ret
         }
         $("builderLoading").hidden = true;
         closeBuilder();
-        if (kind === "content") {
+        if (kind === "content" || kind === "curriculum-v3") {
           openTrackHome();
           toast(localOnlyMode
             ? "Track saved locally. Re-import it after your account is approved to submit it for admin review."
