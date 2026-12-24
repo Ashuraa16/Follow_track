@@ -36,7 +36,7 @@
   }
   function speak(text,onEnd){
     caption.textContent=text;
-    if(!window.speechSynthesis){setState("speaking","Your guide is speaking");onEnd?.();return;}
+    if(!window.speechSynthesis){waitingForSpeech=false;setState("speaking","Your guide is speaking");onEnd?.();return;}
     window.speechSynthesis.cancel();
     const utterance=new SpeechSynthesisUtterance(text);
     utterance.rate=.96;utterance.pitch=1.12;utterance.volume=1;
@@ -52,7 +52,7 @@
     recognition=new Recognition();recognition.lang=navigator.language||"en-US";recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=1;
     recognition.onstart=()=>setState("listening","I’m listening");
     recognition.onresult=event=>{const result=event.results?.[event.resultIndex||0];const text=clean(result?.[0]?.transcript);if(text)void handleAnswer(text);};
-    recognition.onerror=event=>{if(event.error==="not-allowed"||event.error==="service-not-allowed"){active=false;start.disabled=false;setState("idle","Allow microphone access, then tap Start chatting.");}else if(event.error!=="no-speech"&&active){setState("idle","I didn’t catch that. Tap Start chatting to try again.");active=false;start.disabled=false;}};
+    recognition.onerror=event=>{if(event.error==="not-allowed"||event.error==="service-not-allowed"){active=false;start.disabled=false;start.innerHTML='<span aria-hidden="true">◉</span> Try again';setState("idle","Allow microphone access, then tap Try again.");}else if(event.error!=="no-speech"&&active){setState("idle","I didn’t catch that. Tap Try again.");active=false;start.disabled=false;start.innerHTML='<span aria-hidden="true">◉</span> Try again';}};
     recognition.onend=()=>{if(active&&!paused&&!waitingForSpeech&&!finishAfterSpeech)setTimeout(startListening,180);};
   }
   function startListening(){
@@ -88,11 +88,12 @@
       pause.hidden=false;finish.hidden=false;
       start.disabled=true;start.innerHTML='<span aria-hidden="true">◉</span> Listening…';
       await generateReply("");
-      start.disabled=false;
+      start.disabled=true;
     }catch(error){
+      active=false;try{recognition?.stop();}catch(_){};
       start.disabled=false;start.innerHTML='<span aria-hidden="true">◉</span> Try again';
-      setState("idle",error?.message||"Your guide couldn’t start. Please try again.");
-      caption.textContent=error?.message||"Your guide couldn’t start. Please try again.";
+      const detail=String(error?.message||"").toLowerCase();const message=detail.includes("webgpu")||detail.includes("shader")||detail.includes("feature")?"This device can’t run the local guide. Try Chrome or Edge with graphics acceleration on.":detail.includes("network")||detail.includes("fetch")?"Your guide couldn’t load. Check your connection and try again.":"Your guide couldn’t start. Please try again.";setState("idle",message);
+      caption.textContent=message;
     }
   }
   function showReview(){
