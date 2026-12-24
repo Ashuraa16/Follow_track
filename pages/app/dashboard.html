@@ -7658,6 +7658,184 @@ input,select,textarea{min-width:0}
 .track-prompt-preview textarea{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:12px;border:1px solid #2a3a51;border-radius:10px;background:#0b1321;color:#dce5f3;font:11px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
 @media(max-width:600px){.track-flow-steps{grid-template-columns:1fr}.track-create-wide{grid-column:auto}.track-ai-link{width:100%}}
 </style>
+<style id="track-modal-centered-responsive">
+  /* One large, centered workspace across desktop and mobile. */
+  #builderOverlay.builder-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    display: none;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: clamp(12px, 2.4vw, 30px) !important;
+    overflow: hidden;
+    background: rgba(3, 7, 18, .84) !important;
+    backdrop-filter: blur(15px);
+  }
+  #builderOverlay.builder-overlay.open { display: flex !important; }
+  #builderOverlay .builder-modal {
+    display: flex;
+    flex-direction: column;
+    width: min(1180px, 96vw) !important;
+    max-width: 1180px !important;
+    height: min(920px, 93dvh) !important;
+    max-height: 93dvh !important;
+    min-height: min(620px, 86dvh);
+    margin: auto !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(151, 164, 194, .24) !important;
+    border-radius: 24px !important;
+    background: linear-gradient(155deg, #111b2d 0%, #0b1321 72%, #101a2b 100%) !important;
+    box-shadow: 0 32px 110px rgba(0,0,0,.7), 0 0 70px rgba(113,91,255,.1) !important;
+  }
+  #builderOverlay .builder-head {
+    flex: 0 0 auto;
+    align-items: center;
+    padding: clamp(18px, 2.2vw, 28px) clamp(20px, 3vw, 38px) 18px !important;
+  }
+  #builderOverlay .builder-head h2 { font-size: clamp(22px, 2.4vw, 30px) !important; }
+  #builderOverlay .builder-head p { font-size: 13px !important; }
+  #builderOverlay .builder-tabs {
+    flex: 0 0 auto;
+    position: relative;
+    padding: 12px clamp(20px, 3vw, 38px) !important;
+    border-bottom: 1px solid rgba(255,255,255,.08);
+    background: #0d1727 !important;
+  }
+  #builderOverlay .builder-tab {
+    min-height: 46px;
+    border-radius: 11px !important;
+    text-align: center;
+    font-size: 13px !important;
+  }
+  #builderOverlay .builder-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: clamp(20px, 3vw, 42px) clamp(20px, 5vw, 64px) 34px !important;
+    scrollbar-gutter: stable;
+  }
+  #builderOverlay .builder-pane { width: 100%; min-width: 0; }
+  #builderOverlay .track-create-panel {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 !important;
+    gap: clamp(16px, 2.2vw, 26px);
+  }
+  #builderOverlay .track-create-heading { margin: 0 !important; }
+  #builderOverlay .track-create-heading h3 { font-size: clamp(26px, 3.2vw, 38px) !important; }
+  #builderOverlay .track-create-heading p { font-size: 14px !important; }
+  #builderOverlay .track-flow-steps { display: none !important; }
+  #builderOverlay .track-flow-card {
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  #builderOverlay .track-field textarea {
+    min-height: clamp(150px, 23vh, 230px) !important;
+    padding: 18px 20px !important;
+    border-radius: 16px !important;
+    font-size: 15px !important;
+  }
+  #builderOverlay .track-optional-settings {
+    max-width: 100%;
+    border-color: rgba(133,151,190,.18) !important;
+    background: rgba(255,255,255,.025) !important;
+  }
+  #builderOverlay .track-create-footer { margin-top: 22px !important; }
+  #builderOverlay .track-create-submit,
+  #builderOverlay .track-flow-actions button,
+  #builderOverlay .track-ai-actions button,
+  #builderOverlay .track-next-footer button {
+    min-height: 48px;
+    padding-inline: 22px;
+    font-size: 13px;
+  }
+  #builderOverlay .track-flow-help { max-width: 760px; font-size: 14px; }
+  #builderOverlay .track-flow-status { max-width: 760px; }
+  #builderOverlay .simple-utilities { display: none !important; }
+  #builderOverlay #builderImport {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  #builderOverlay #builderImport .import-intro,
+  #builderOverlay #builderImport .import-drop,
+  #builderOverlay #builderImport .import-validation,
+  #builderOverlay #builderImport .import-preview,
+  #builderOverlay #builderImport .import-track-options {
+    margin-left: 0 !important;
+    width: 100%;
+    max-width: 100%;
+  }
+  #builderOverlay #builderImport .import-drop {
+    min-height: clamp(190px, 30vh, 280px);
+    flex-direction: column;
+    border-radius: 18px;
+  }
+  #builderOverlay #builderImport textarea,
+  #builderOverlay #builderImport .import-preview { margin-left: 0 !important; width: 100% !important; }
+  #builderOverlay .learning-goal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  #builderOverlay .learning-goal-toolbar > small { color: #94a3b8; font-size: 11px; }
+  #builderOverlay .learning-goal-voice-button { min-height: 42px; padding: 9px 15px; }
+  #builderOverlay .learning-goal-voice-status { min-height: 17px; margin: 6px 0 0; font-size: 11px; }
+  #builderOverlay .learning-goal-voice-status.is-error { color: #ffb1b8; }
+  @media (max-width: 700px) {
+    #builderOverlay.builder-overlay { padding: 0 !important; }
+    #builderOverlay .builder-modal {
+      width: 100% !important;
+      height: 100dvh !important;
+      min-height: 0 !important;
+      max-height: 100dvh !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+    }
+    #builderOverlay .builder-head { padding: max(14px, env(safe-area-inset-top)) 16px 14px !important; }
+    #builderOverlay .builder-head h2 { font-size: 21px !important; }
+    #builderOverlay .builder-head p { font-size: 11px !important; }
+    #builderOverlay .builder-tabs { padding: 10px 14px !important; gap: 8px !important; }
+    #builderOverlay .builder-tab { flex: 1 1 0; min-width: 0; padding: 9px 7px !important; font-size: 11px !important; }
+    #builderOverlay .builder-body {
+      padding: 22px 17px calc(24px + env(safe-area-inset-bottom)) !important;
+    }
+    #builderOverlay .track-create-heading h3 { font-size: 27px !important; }
+    #builderOverlay .track-field textarea { min-height: 150px !important; font-size: 14px !important; }
+    #builderOverlay .track-create-grid,
+    #builderOverlay .import-track-options .import-options-grid { grid-template-columns: minmax(0,1fr) !important; }
+    #builderOverlay .track-create-footer { align-items: stretch !important; flex-direction: column !important; }
+    #builderOverlay .track-create-footer button,
+    #builderOverlay .track-flow-actions button,
+    #builderOverlay .track-ai-actions button,
+    #builderOverlay .track-next-footer button { width: 100%; }
+    #builderOverlay .track-ai-actions { align-items: stretch; flex-direction: column; }
+    #builderOverlay .track-flow-actions { flex-direction: column; }
+    #builderOverlay .learning-goal-toolbar { align-items: flex-start; flex-direction: column; }
+    #builderOverlay .learning-goal-voice-button { width: 100%; justify-content: center; }
+    #builderOverlay #builderImport .import-options-heading { display: grid; }
+    #builderOverlay #builderImport .import-description-field { grid-column: auto; }
+  }
+  @media (max-height: 620px) and (min-width: 701px) {
+    #builderOverlay .builder-modal { height: 96dvh !important; max-height: 96dvh !important; min-height: 0; }
+    #builderOverlay .builder-body { padding-top: 16px !important; padding-bottom: 18px !important; }
+    #builderOverlay .track-field textarea { min-height: 110px !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #builderOverlay *, #builderOverlay *::before, #builderOverlay *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+
 </head>
 
 <body>
@@ -8635,8 +8813,15 @@ input,select,textarea{min-width:0}
     <section class="track-flow-card is-active" id="trackFlowStep1">
       <label class="track-field" for="trackCreateGoal">
         <span>My learning goal <i>Required</i></span>
-        <textarea id="trackCreateGoal" rows="4" maxlength="500" required placeholder="For example: Learn Python and build practical AI applications."></textarea>
-        <small>A skill, technology, role, exam or project is enough to get started.</small>
+        <textarea id="trackCreateGoal" rows="5" maxlength="500" required placeholder="For example: Learn Python and build practical AI applications."></textarea>
+        <div class="learning-goal-toolbar">
+          <small>A skill, technology, role or project is enough to get started.</small>
+          <button class="learning-goal-voice-button" id="trackGoalVoiceButton" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
+            <span id="trackGoalVoiceLabel">Speak your goal</span>
+          </button>
+        </div>
+        <p class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Or use your keyboard. You can edit the text anytime.</p>
       </label>
       <details class="track-optional-settings">
         <summary>Add a little context <span>Optional</span></summary>
@@ -10347,6 +10532,80 @@ input,select,textarea{min-width:0}
         if (body) body.scrollTo({ top: 0, behavior: "smooth" });
       });
     }
+    // Free, browser-native speech recognition. Availability depends on the browser and microphone permission.
+    (() => {
+      const voiceButton = $("trackGoalVoiceButton");
+      const voiceLabel = $("trackGoalVoiceLabel");
+      const voiceStatus = $("trackGoalVoiceStatus");
+      const goalField = $("trackCreateGoal");
+      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!voiceButton || !voiceStatus || !goalField) return;
+      if (!SpeechRecognitionAPI) {
+        voiceButton.disabled = true;
+        voiceStatus.textContent = "Speech input is not supported in this browser. You can type your goal instead.";
+        return;
+      }
+      let recognition = null;
+      let listening = false;
+      const setListening = (active) => {
+        listening = active;
+        voiceButton.classList.toggle("is-listening", active);
+        voiceButton.setAttribute("aria-pressed", String(active));
+        voiceLabel.textContent = active ? "Stop listening" : "Speak your goal";
+        voiceStatus.classList.toggle("is-listening", active);
+        if (active) voiceStatus.textContent = "Listening… Speak clearly. Select Stop listening when you are done.";
+      };
+      voiceButton.addEventListener("click", () => {
+        if (listening && recognition) {
+          recognition.stop();
+          return;
+        }
+        try {
+          recognition = new SpeechRecognitionAPI();
+          recognition.lang = "en-IN";
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          let finalTranscript = "";
+          const startingText = goalField.value.trim();
+          recognition.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcript = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalTranscript += transcript + " ";
+              else interim += transcript;
+            }
+            const spoken = finalTranscript.trim();
+            goalField.value = [startingText, spoken].filter(Boolean).join(startingText && spoken ? " " : "");
+            voiceStatus.textContent = interim ? "Hearing: " + interim : "Speech added. You can edit the text.";
+          };
+          recognition.onerror = (event) => {
+            const messages = {
+              "not-allowed": "Microphone access was blocked. Allow microphone access in your browser settings.",
+              "service-not-allowed": "Speech recognition is unavailable. You can type your goal instead.",
+              "no-speech": "No speech detected. Try again and speak a little closer to your microphone.",
+              "audio-capture": "No microphone was found. Connect a microphone or type your goal."
+            };
+            voiceStatus.textContent = messages[event.error] || "Speech input stopped. You can continue typing.";
+            voiceStatus.classList.add("is-error");
+            setListening(false);
+          };
+          recognition.onend = () => {
+            setListening(false);
+            if (!voiceStatus.classList.contains("is-error")) voiceStatus.textContent = goalField.value.trim()
+              ? "Speech added. Review or edit your goal before continuing."
+              : "No speech added. Try again or type your goal.";
+          };
+          voiceStatus.classList.remove("is-error");
+          recognition.start();
+          setListening(true);
+        } catch (error) {
+          setListening(false);
+          voiceStatus.classList.add("is-error");
+          voiceStatus.textContent = "Could not start speech input. Check microphone permission or type your goal.";
+        }
+      });
+    })();
+
     $("trackCreateForm").addEventListener("submit", event => {
       event.preventDefault();
       const goal = $("trackCreateGoal").value.trim();
