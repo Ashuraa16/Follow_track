@@ -25,87 +25,40 @@
     if(renderer||!canvas.isConnected)return;
     try{
       T=await import("https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js");
+      const {GLTFLoader}=await import("https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/loaders/GLTFLoader.js");
       scene=new T.Scene();
-      camera=new T.PerspectiveCamera(32,1,.1,40);camera.position.set(0,2.25,7.7);camera.lookAt(0,2.05,0);
+      camera=new T.PerspectiveCamera(32,1,.1,40);camera.position.set(0,1.55,5.6);camera.lookAt(0,1.35,0);
       renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"low-power"});
       renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setClearColor(0x000000,0);renderer.outputColorSpace=T.SRGBColorSpace;
-      scene.add(new T.HemisphereLight(0xfff4f6,0x9a83aa,2.3));
-      const key=new T.DirectionalLight(0xfff4e8,3.1);key.position.set(-3,6,6);scene.add(key);
-      const rim=new T.DirectionalLight(0xbcc9ff,1.6);rim.position.set(4,3,-4);scene.add(rim);
-      const fur=material(0xfff2e4,.83),cream=material(0xfffbf6,.8),inner=material(0xf79caa,.75),pink=material(0xe9829c,.55),eyeWhite=material(0xffffff,.25),iris=material(0x65aee8,.28),pupil=material(0x28304a,.2),shine=new T.MeshBasicMaterial({color:0xffffff}),brow=material(0x77515a,.75),mint=material(0x8acfb2,.65),shadow=new T.MeshBasicMaterial({color:0xd9c7e8,transparent:true,opacity:.3});
-      root=new T.Group();scene.add(root);
-      const body=new T.Group();root.add(body);
-      sphere(body,fur,[0,1.05,0],[.57,.75,.43]);
-      sphere(body,cream,[0,1.08,.34],[.36,.48,.13]);
-      sphere(body,fur,[-.35,.42,.08],[.31,.27,.37]);sphere(body,fur,[.35,.42,.08],[.31,.27,.37]);
-      sphere(body,cream,[-.38,.3,.2],[.32,.16,.33]);sphere(body,cream,[.38,.3,.2],[.32,.16,.33]);
-      const tail=sphere(body,cream,[0,.65,-.42],[.23,.23,.23]);
-      const scarf=new T.Mesh(new T.TorusGeometry(.4,.09,12,32),mint);scarf.rotation.x=Math.PI/2;scarf.position.set(0,1.68,.02);body.add(scarf);
-      const scarfEnd=sphere(body,mint,[.24,1.45,.25],[.11,.27,.09]);scarfEnd.rotation.z=-.35;
-      head=new T.Group();head.position.set(0,2.12,.02);root.add(head);
-      sphere(head,fur,[0,0,0],[.82,.84,.7]);
-      sphere(head,cream,[0,-.23,.51],[.38,.27,.2]);
-      sphere(head,cream,[-.15,-.34,.6],[.19,.14,.1]);sphere(head,cream,[.15,-.34,.6],[.19,.14,.1]);
-      const nose=sphere(head,pink,[0,-.22,.705],[.085,.06,.045]);
-      curve(head,[[-.01,-.27,.704],[0,-.32,.711],[.01,-.27,.704]],.012,brow);
-      smile=curve(head,[[-.18,-.43,.64],[-.1,-.5,.69],[0,-.51,.7],[.1,-.5,.69],[.18,-.43,.64]],.018,brow);
-      mouth=sphere(head,pupil,[0,-.47,.68],[.12,.018,.025]);mouth.visible=false;
-      tongue=sphere(head,inner,[0,-.51,.704],[.065,.01,.012]);tongue.visible=false;
-      for(const x of [-.42,.42])sphere(head,material(0xf0a0ad,.8),[x,-.28,.57],[.13,.07,.025]);
-      for(const x of [-.3,.3]){
-        const e=new T.Group();e.position.set(x,.07,.59);head.add(e);eyes.push(e);
-        sphere(e,eyeWhite,[0,0,0],[.145,.18,.092]);
-        sphere(e,iris,[0,-.012,.078],[.094,.119,.05]);
-        sphere(e,pupil,[0,-.026,.119],[.051,.076,.028]);
-        sphere(e,shine,[-.032,.034,.145],[.028,.032,.012]);
-        sphere(e,shine,[.036,-.062,.143],[.012,.016,.008]);
-        const lid=sphere(e,fur,[0,.16,.092],[.15,.012,.095]);lids.push(lid);
-        const browCurve=curve(head,[[x-.13,.31,.58],[x,.36,.63],[x+.13,.31,.58]],.024,brow);brows.push(browCurve);
-      }
-      const earSets=[];
-      for(const x of [-.47,.47]){
-        const ear=new T.Group();ear.position.set(x,.59,-.02);ear.rotation.z=x<0?.18:-.18;head.add(ear);ears.push(ear);earSets.push(ear);
-        sphere(ear,fur,[0,.55,0],[.25,.64,.17]);
-        sphere(ear,inner,[0,.56,.139],[.155,.48,.045]);
-        sphere(ear,cream,[0,.17,.14],[.13,.19,.04]);
-      }
-      for(const x of [-.54,.54]){
-        const arm=new T.Group();arm.position.set(x,1.42,.02);root.add(arm);arms.push(arm);
-        sphere(arm,fur,[0,-.24,.06],[.19,.34,.2]);
-        sphere(arm,cream,[0,-.47,.13],[.16,.14,.15]);
-        for(let i=0;i<3;i++)sphere(arm,cream,[(i-1)*.07,-.52,.24],[.025,.05,.025]);
-      }
-      const floor=new T.Mesh(new T.CircleGeometry(1.15,48),shadow);floor.rotation.x=-Math.PI/2;floor.position.y=.04;scene.add(floor);
+      scene.add(new T.HemisphereLight(0xfff4f6,0x9a83aa,2.2));
+      const key=new T.DirectionalLight(0xfff4e8,3);key.position.set(-3,6,6);scene.add(key);
+      const rim=new T.DirectionalLight(0xbcc9ff,1.4);rim.position.set(4,3,-4);scene.add(rim);
+      const loader=new GLTFLoader();
+      const gltf=await loader.loadAsync("https://gobkit.com/freebies/animal006/Hare.glb");
+      root=gltf.scene;
+      const box=new T.Box3().setFromObject(root),size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3());
+      const scale=2.55/Math.max(size.y,.01);root.scale.setScalar(scale);
+      root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+      scene.add(root);
+      const mixer=new T.AnimationMixer(root),clips=new Map(gltf.animations.map(clip=>[clip.name.toLowerCase(),clip]));
+      const idle=clips.get("idle"),talk=clips.get("attack"),walk=clips.get("walk");
+      let current=null,wasSpeaking=false,last=performance.now();
+      const play=(clip,loop=true)=>{if(!clip||current===clip)return;const next=mixer.clipAction(clip);next.reset();next.setLoop(loop?T.LoopRepeat:T.LoopOnce,loop?Infinity:1);next.clampWhenFinished=!loop;next.fadeIn(.22);if(current)mixer.existingAction(current)?.fadeOut(.18);next.play();current=clip;};
+      play(idle);
       const resize=()=>{if(!renderer)return;const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();};
       new ResizeObserver(resize).observe(canvas);resize();
-      let last=performance.now();blinkAt=last+800;gazeChange=last+1300;
       function tick(now){
         raf=requestAnimationFrame(tick);const dt=Math.min(.05,(now-last)/1000);last=now;
         if(!renderer||!root)return;
-        if(now>gazeChange){gazeX=(Math.random()-.5)*.18;gazeY=(Math.random()-.5)*.1;gazeChange=now+1200+Math.random()*2100;}
-        if(now>=blinkAt&&blinkStart<0){blinkStart=now;blinkAt=now+2400+Math.random()*2700;}
-        const blink=blinkStart>=0?Math.max(0,1-(now-blinkStart)/150):0;
-        if(blinkStart>=0&&now-blinkStart>150)blinkStart=-1;
-        lids.forEach(l=>{l.scale.y=.012+blink*.185;l.position.y=.16-blink*.015;});
-        eyes.forEach(e=>{e.rotation.y+=((gazeX-e.rotation.y)*Math.min(1,dt*6));e.rotation.x+=((gazeY-e.rotation.x)*Math.min(1,dt*6));});
-        const listening=avatar.dataset.state==="listening",speaking=avatar.dataset.state==="speaking",thinking=avatar.dataset.state==="thinking";
-        const waving=now<waveUntil;
-        root.position.y=reduceMotion?0:Math.sin(now*.0017)*(speaking?.035:.018);
-        root.rotation.y+=((gazeX*.35-root.rotation.y)*Math.min(1,dt*2));
-        head.rotation.x+=(((listening?-.035:thinking?.04:0)-head.rotation.x)*Math.min(1,dt*3));
-        head.rotation.z+=(((listening?.07:emotion==="happy"?-.025:0)-head.rotation.z)*Math.min(1,dt*3));
-        ears[0].rotation.z=.18+Math.sin(now*.0015)*.04+(speaking?Math.sin(now*.005)*.09:0);
-        ears[1].rotation.z=-.18-Math.sin(now*.0015+1)*.04-(speaking?Math.sin(now*.005+1)*.09:0);
-        arms[0].rotation.z=-.15+Math.sin(now*.002)*.04;
-        arms[1].rotation.z=waving?1.15+Math.sin(now*.012)*.25:.15+Math.sin(now*.0018)*.035;
-        mouth.visible=speaking;smile.visible=!speaking;tongue.visible=speaking;
-        if(speaking){mouth.scale.y=.045+Math.abs(Math.sin(now*.018))*.1;tongue.scale.y=.01+mouth.scale.y*.25;}
-        else{mouth.scale.y=.018;tongue.scale.y=.01;}
+        const speaking=avatar.dataset.state==="speaking";
+        if(speaking!==wasSpeaking){play(speaking?(talk||idle):(idle||walk));wasSpeaking=speaking;}
+        mixer.update(dt);
+        if(!reduceMotion){root.rotation.y=Math.sin(now*.00055)*.035;root.position.y=(-box.min.y*scale)+(Math.sin(now*.0018)*.018);}
         renderer.render(scene,camera);
       }
       tick(performance.now());
-      waveUntil=performance.now()+1800;
-    }catch(error){setState("idle","Your guide couldn’t load. Please refresh and try again.");}
+      waveUntil=performance.now()+2200;
+    }catch(error){console.error("Learning guide character failed to load",error);setState("idle","Your guide couldn’t load. Please refresh and try again.");}
   }
   function watchAvatar(){
     const overlay=$("builderOverlay");if(!overlay)return;
@@ -153,13 +106,24 @@
     recognition.onend=()=>{if(active&&!paused&&!waitingForSpeech&&!finishAfterSpeech)setTimeout(startListening,180);};
   }
   function startListening(){if(!active||paused||waitingForSpeech||finishAfterSpeech||!recognition)return;try{recognition.start();}catch(_){setTimeout(()=>{try{if(active&&!paused)recognition.start();}catch(__){}},300);}}
+  async function requestGuideReply(messages){
+    try{
+      const response=await fetch("/api/learning-guide",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages})});
+      if(response.ok){const data=await response.json();if(data.reply)return clean(data.reply);}
+      if(response.status!==404&&response.status!==503)throw new Error("The guide is busy. Please try again.");
+    }catch(error){
+      if(error?.message==="The guide is busy. Please try again.")throw error;
+    }
+    const local=await loadEngine();
+    const result=await local.chat.completions.create({messages,temperature:.76,max_tokens:96});
+    return clean(result.choices?.[0]?.message?.content)||"That sounds good. Tell me a little more about what you’d like to learn.";
+  }
   async function generateReply(userText){
     waitingForSpeech=true;setState("thinking","Thinking of what to ask next…");
     if(userText)history.push({role:"user",content:userText});
     const messages=[{role:"system",content:systemPrompt},...history];
     if(answers.length>=6)messages.push({role:"user",content:"You now have the six learning details. In one warm, brief response, recap the goal and key details and say you have a learning brief ready to review. Ask no new questions."});
-    const result=await engine.chat.completions.create({messages,temperature:.76,max_tokens:96});
-    const reply=clean(result.choices?.[0]?.message?.content)||"That sounds good. Tell me a little more about what you’d like to learn.";
+    const reply=await requestGuideReply(messages);
     history.push({role:"assistant",content:reply});
     emotion=/great|love|exciting|wonderful|awesome/i.test(reply)?"happy":"curious";
     if(answers.length>=6)finishAfterSpeech=true;
@@ -176,9 +140,9 @@
     start.disabled=true;start.innerHTML='<span aria-hidden="true">◌</span> Getting ready…';
     try{
       makeRecognition();
-      if(!navigator.gpu)throw new Error("This device can’t run the local guide. Try Chrome or Edge with graphics acceleration on.");
-      await loadEngine();active=true;paused=false;finishAfterSpeech=false;emotion="happy";
+      active=true;paused=false;finishAfterSpeech=false;emotion="happy";
       pause.hidden=false;finish.hidden=false;start.disabled=true;
+      waveUntil=performance.now()+2400;
       await generateReply("");
     }catch(error){
       active=false;try{recognition?.stop();}catch(_){}
