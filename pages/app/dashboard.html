@@ -14259,6 +14259,8 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     $("importDrop").addEventListener("dragover", e => { e.preventDefault(); $("importDrop").style.borderColor = "#9b8cff" });
     $("importDrop").addEventListener("dragleave", () => $("importDrop").style.borderColor = "");
     $("importDrop").addEventListener("drop", e => { e.preventDefault(); $("importDrop").style.borderColor = ""; const f = e.dataTransfer.files[0]; if (f) readImportFile(f) });
+    $("chooseImportFile").addEventListener("click", () => $("builderFile").click());
+    $("importDrop").addEventListener("click", event => { if (event.target.closest("button")) return; $("builderFile").click(); });
     $("builderFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) readImportFile(f); e.target.value = "" });
     async function readImportFile(file) {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Reading your track file"; $("loadingCaption").textContent = `Loading ${file.name}…`;
