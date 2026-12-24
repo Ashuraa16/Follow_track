@@ -587,3 +587,104 @@
   #builderOverlay #builderImport .builder-actions button { width: 100%; }
   #builderOverlay #builderImport .import-options-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Compact creation flow — final layout and visibility corrections. */
+#builderOverlay .builder-body { padding: 24px 20px 34px !important; }
+#builderOverlay .builder-pane { display: none !important; }
+#builderOverlay .builder-pane.active:not([hidden]) { display: block !important; }
+#builderOverlay #builderImport.active:not([hidden]) {
+  display: grid !important;
+  align-content: start;
+  min-height: 100%;
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+#builderOverlay #builderBuild.active:not([hidden]) { display: block !important; }
+#builderOverlay .track-create-panel { gap: 14px; }
+#builderOverlay .track-flow-steps { display: none !important; }
+#builderOverlay .track-create-heading h3 { margin: 4px 0; font-size: clamp(25px,2.6vw,32px); }
+#builderOverlay .track-create-heading p { margin: 0; font-size: 13px; }
+#builderOverlay .track-create-form { margin-top: 4px; }
+#builderOverlay .track-flow-card {
+  gap: 13px;
+  padding: 20px;
+  border-radius: 15px;
+}
+#builderOverlay .goal-input-wrap { gap: 8px; }
+#builderOverlay .goal-textarea-shell { position: relative; width: 100%; }
+#builderOverlay .goal-textarea-shell textarea {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  max-height: 220px;
+  padding: 15px 58px 48px 16px !important;
+  resize: vertical;
+  border-radius: 13px;
+  line-height: 1.55;
+}
+#builderOverlay .learning-goal-voice-button {
+  position: absolute !important;
+  right: 10px !important;
+  bottom: 10px !important;
+  left: auto !important;
+  top: auto !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px;
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50% !important;
+  border: 1px solid rgba(169,154,255,.35);
+  background: #1a2540;
+  color: #d9d0ff;
+  box-shadow: 0 4px 12px rgba(0,0,0,.2);
+}
+#builderOverlay .learning-goal-voice-button svg { width: 17px; height: 17px; }
+#builderOverlay .learning-goal-voice-status { margin: 0; font-size: 11px; color: #91a0b5; }
+#builderOverlay .goal-optional-fields { margin-top: 8px; }
+#builderOverlay .goal-optional-label { display: none; }
+#builderOverlay .goal-optional-fields label { margin-bottom: 7px; font-size: 12px; }
+#builderOverlay #trackCreateContext { min-height: 66px; max-height: 110px; }
+#builderOverlay .track-create-footer { padding-top: 2px; }
+#builderOverlay .track-create-footer > span { max-width: 280px; font-size: 11px; }
+#builderOverlay #trackFlowStep2 .track-flow-card-head { gap: 8px; }
+#builderOverlay #trackFlowStep2 .track-flow-help { margin: 0; max-width: 620px; font-size: 13px; }
+#builderOverlay #trackFlowStep2 .track-ai-actions p { font-size: 11px; }
+#builderOverlay #trackFlowStep2 .track-next-footer > span { max-width: 300px; }
+#builderOverlay #builderImport .import-safety-note { display: none; }
+#builderOverlay #builderImport .import-intro { margin: 0; }
+#builderOverlay #builderImport .import-intro b { font-size: 20px; }
+#builderOverlay #builderImport .import-intro p { margin: 4px 0 0; font-size: 12px; }
+#builderOverlay #builderImport .import-drop {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-height: 230px;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 28px 20px;
+  cursor: pointer;
+}
+#builderOverlay #builderImport .import-drop > * { visibility: visible; }
+#builderOverlay #builderImport .import-drop .import-upload-location { display: none; }
+#builderOverlay #builderImport .builder-bottom {
+  position: static;
+  margin-top: 2px;
+  padding: 14px 0 0;
+  background: transparent;
+}
+#builderOverlay #builderImport .builder-note { max-width: 340px; }
+@media (max-width:680px) {
+  #builderOverlay .builder-head { padding: 14px 15px 11px !important; }
+  #builderOverlay .builder-tabs { padding: 8px 12px !important; }
+  #builderOverlay .builder-body { padding: 19px 13px calc(22px + env(safe-area-inset-bottom)) !important; }
+  #builderOverlay .track-create-heading h3 { font-size: 25px; }
+  #builderOverlay .track-flow-card { padding: 15px 13px; }
+  #builderOverlay .goal-textarea-shell textarea { min-height: 126px; }
+  #builderOverlay .track-create-footer > span { max-width: none; }
+  #builderOverlay #builderImport .import-drop { min-height: 210px; }
+  #builderOverlay #builderImport .builder-bottom { position: static; }
+}
