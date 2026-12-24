@@ -884,3 +884,80 @@
   #builderOverlay .learning-guide-message { max-width: 98%; }
   #builderOverlay .learning-guide-welcome { padding: 22px 16px !important; }
 }
+
+
+/* Create-track wizard: focused slide layout and clear next actions */
+#builderOverlay .track-create-panel{width:min(760px,100%);margin:0 auto;padding:clamp(8px,2vw,20px);color:#eaf0fa}
+#builderOverlay .track-create-heading{margin:0 0 20px}
+#builderOverlay .track-create-kicker{display:block;color:#a99bff;font-size:10px;font-weight:800;letter-spacing:1.5px}
+#builderOverlay .track-create-heading h3{margin:8px 0 6px;color:#f4f6fc;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-spacing:-.035em}
+#builderOverlay .track-create-heading p{margin:0;color:#aab6c8;font-size:13px;line-height:1.6}
+#builderOverlay .track-flow-steps{display:flex;gap:0;list-style:none;margin:0 0 20px;padding:0}
+#builderOverlay .track-flow-steps li{position:relative;display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#8290a5}
+#builderOverlay .track-flow-steps li+li:before{content:"";height:1px;flex:1;order:-1;margin:0 12px 0 0;background:#344156}
+#builderOverlay .track-flow-steps li span{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border:1px solid #43516a;border-radius:50%;font-size:12px;font-weight:800}
+#builderOverlay .track-flow-steps li div{display:grid;gap:2px}
+#builderOverlay .track-flow-steps li b{font-size:12px;color:#dce4f1}
+#builderOverlay .track-flow-steps li small{font-size:10px;color:#8998ad}
+#builderOverlay .track-flow-steps li.is-current span{border-color:#9b8cff;background:rgba(139,120,255,.18);color:#e5deff}
+#builderOverlay .track-flow-steps li.is-done span{border-color:#55c9a2;background:rgba(63,190,146,.13);color:#9ce8c9}
+#builderOverlay .track-flow-card{width:100%;min-width:0;padding:clamp(18px,3vw,28px);border:1px solid #344258;border-radius:18px;background:linear-gradient(145deg,#172337,#111b2a);box-shadow:0 14px 38px rgba(0,0,0,.2)}
+#builderOverlay .track-flow-card[hidden]{display:none!important}
+#builderOverlay .track-flow-card.is-entering{animation:ft-track-slide-in .28s ease both}
+@keyframes ft-track-slide-in{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+#builderOverlay .track-field{display:grid;gap:9px;min-width:0}
+#builderOverlay .track-field>span{display:flex;justify-content:space-between;gap:12px;color:#edf2fb;font-size:13px;font-weight:750}
+#builderOverlay .track-field>span i{color:#b8aaff;font-size:10px;font-style:normal;font-weight:700}
+#builderOverlay .track-field textarea,#builderOverlay .track-field select{width:100%;min-width:0;border:1px solid #3a4a63;border-radius:12px;background:#0d1725;color:#f1f5fb;padding:13px 14px;font:inherit;font-size:13px;line-height:1.6;box-shadow:none}
+#builderOverlay .track-field textarea{min-height:112px;resize:vertical}
+#builderOverlay .track-field textarea::placeholder{color:#728199}
+#builderOverlay .track-field small{color:#94a3b8;font-size:11px;line-height:1.5}
+#builderOverlay .track-optional-settings{margin-top:18px;border:1px solid #344258;border-radius:12px;background:rgba(7,14,24,.25)}
+#builderOverlay .track-optional-settings summary{padding:12px 14px;color:#dce5f3;font-size:12px;font-weight:700;cursor:pointer}
+#builderOverlay .track-optional-settings summary span{float:right;color:#9b8cff;font-size:10px}
+#builderOverlay .track-create-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 14px 14px}
+#builderOverlay .track-create-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px}
+#builderOverlay .track-create-footer>span{color:#91a0b5;font-size:11px;line-height:1.5}
+#builderOverlay .track-create-footer button{min-width:132px}
+#builderOverlay .track-flow-card-head{display:grid;gap:7px;margin-bottom:14px}
+#builderOverlay .track-flow-card-head span{color:#9b8cff;font-size:10px;font-weight:800;letter-spacing:1.2px}
+#builderOverlay .track-flow-card-head b{color:#f2f5fb;font-size:20px}
+#builderOverlay .track-flow-help{max-width:620px;color:#aab7ca;font-size:13px;line-height:1.7}
+#builderOverlay .track-flow-actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 14px}
+#builderOverlay .track-flow-actions button{min-width:140px}
+#builderOverlay .track-flow-status{margin:12px 0;padding:11px 13px;border:1px solid #344258;border-radius:11px;background:#111d2d;color:#aebbd0;font-size:12px;line-height:1.55}
+#builderOverlay .track-flow-status.is-copied{border-color:rgba(73,196,151,.45);background:rgba(35,126,96,.14);color:#a6edcf}
+#builderOverlay .track-ai-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#builderOverlay .track-ai-actions button{min-width:150px}
+#builderOverlay .track-ai-actions p{margin:0;color:#91a0b5;font-size:11px}
+#builderOverlay .track-ai-actions button:disabled{opacity:.45;cursor:not-allowed}
+#builderOverlay .track-next-footer{padding-top:16px;border-top:1px solid #344258}
+#builderOverlay .track-next-footer button[hidden]{display:none!important}
+#builderOverlay .builder-note{max-width:100%;color:#9eacc0;font-size:11px;line-height:1.5}
+#builderOverlay .builder-bottom{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:16px 0 4px;border-top:1px solid #2b394d;background:transparent}
+#builderOverlay .builder-actions{display:flex;justify-content:flex-end;flex:0 0 auto}
+#builderOverlay .builder-validation,#builderOverlay .import-preview,#builderOverlay .import-track-options{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere}
+#builderOverlay .import-preview{padding:15px 17px;border:1px solid rgba(82,198,157,.3);border-radius:13px;background:rgba(28,100,79,.13);color:#d7e9e2;font-size:12px;line-height:1.65}
+#builderOverlay .import-track-options{padding:18px;border:1px solid #344258;border-radius:15px;background:#121e2e;box-shadow:none}
+#builderOverlay .import-track-options h3{margin:6px 0;color:#eef3fa;font-size:18px}
+#builderOverlay .import-track-options p{color:#9eacc0;font-size:12px;line-height:1.6}
+#builderOverlay .import-track-options .import-options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#builderOverlay .import-track-options .track-field input,#builderOverlay .import-track-options .track-field textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #3a4a63;border-radius:10px;background:#0d1725;color:#eef3fa;padding:11px 12px}
+#builderOverlay .import-track-options .import-description-field{grid-column:1/-1}
+#builderOverlay .import-track-options .import-content-details{margin-top:14px;border-top:1px solid #344258;padding-top:12px}
+#builderOverlay .import-track-options .import-content-details summary{color:#b9c7da;font-size:11px;cursor:pointer}
+#builderOverlay .import-drop{width:100%;min-width:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;gap:10px;padding:28px 18px;border:1px dashed #536782;border-radius:16px;background:linear-gradient(145deg,rgba(22,35,54,.92),rgba(14,24,38,.92))}
+#builderOverlay .import-drop>*{max-width:100%}
+#builderOverlay .import-drop span{color:#9eacc0;line-height:1.5;overflow-wrap:anywhere}
+#builderOverlay #importValidation[hidden],#builderOverlay #importTrackOptions[hidden],#builderOverlay #importPreview[hidden]{display:none!important}
+@media(max-width:640px){
+ #builderOverlay .track-create-grid,#builderOverlay .import-track-options .import-options-grid{grid-template-columns:minmax(0,1fr)}
+ #builderOverlay .track-create-footer{align-items:stretch;flex-direction:column}
+ #builderOverlay .track-create-footer button{width:100%}
+ #builderOverlay .track-flow-steps li small{display:none}
+ #builderOverlay .track-flow-steps li+li:before{margin-right:7px}
+ #builderOverlay .track-ai-actions{align-items:stretch;flex-direction:column}
+ #builderOverlay .track-ai-actions button{width:100%}
+ #builderOverlay .builder-bottom{align-items:stretch;flex-direction:column}
+ #builderOverlay .builder-actions,#builderOverlay #applyImport{width:100%}
+}
