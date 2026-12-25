@@ -6577,8 +6577,6 @@ input,select,textarea{min-width:0}
             <div class="more-menu-section" id="trackHomeMenuActions" hidden>
               <div class="more-menu-label">Track library</div>
               <div class="more-menu-actions">
-                <button type="button" role="menuitem" data-more-action="createQuest"><span class="more-icon">＋</span>Create a track</button>
-                <button type="button" role="menuitem" data-more-action="importQuest"><span class="more-icon">⇧</span>Add from file</button>
                 <button type="button" role="menuitem" data-more-action="returnToTrack" id="moreContinueTrack" hidden><span class="more-icon">▶</span>Continue current track</button>
               </div>
             </div>
@@ -6619,11 +6617,9 @@ input,select,textarea{min-width:0}
         <div class="track-home-intro">
           <div class="kicker" id="trackHomeGreeting">YOUR LEARNING SPACE</div>
           <h1 id="trackHomeTitle" tabindex="-1">Your tracks</h1>
-          <p id="questLibraryDescription">Pick up where you left off, or create a learning path around a new goal.</p>
+          <p id="questLibraryDescription">Pick up where you left off and manage your learning tracks.</p>
         </div>
         <div class="track-home-hero-actions">
-          <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
-          <button class="builder-secondary" id="importQuest" type="button">Add from file</button>
           <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
@@ -8225,16 +8221,6 @@ input,select,textarea{min-width:0}
         toast(`Could not open this track: ${error.message || "check your internet connection and try again"}`);
       }
     }
-    async function createBlankQuest() {
-      if (offlineMode && activeTrackId) { toast("Offline mode supports one learning track. Sign in to create additional tracks."); return; }
-      if (!authUser || (!supabaseClient && !offlineMode)) {
-        showAuthOverlay();
-        return;
-      }
-      openBuilder("build");
-      requestAnimationFrame(() => $("trackCreateGoal")?.focus());
-    }
-
     function titleFromLearningGoal(goal) {
       let subject = String(goal || "My learning goal")
         .replace(/^(i want to|i would like to|i'd like to|my goal is to|i want)\s+/i, "")
@@ -8545,8 +8531,6 @@ input,select,textarea{min-width:0}
         void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
       }
     });
-    $("createQuest")?.addEventListener("click", createBlankQuest);
-    $("importQuest")?.addEventListener("click", () => openBuilder("import"));
     $("trackHomeExport")?.addEventListener("click", () => $("export").click());
     $("returnToTrack")?.addEventListener("click", closeTrackHome);
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
@@ -10720,10 +10704,6 @@ input,select,textarea{min-width:0}
         window.location.assign(target + (offlineMode ? "?return=" + encodeURIComponent("/pages/app/dashboard.html?offline=1") : ""));
       } else if (action === "questLibrary") {
         openTrackHome();
-      } else if (action === "createQuest") {
-        createBlankQuest();
-      } else if (action === "importQuest") {
-        openBuilder("import");
       } else if (action === "returnToTrack") {
         closeTrackHome();
       } else if (action === "profile") {
@@ -10759,10 +10739,6 @@ input,select,textarea{min-width:0}
         $("guestAccountLabel").textContent = offlineAccessState === "rejected" ? "ACCOUNT REVIEW · REJECTED" : "OFFLINE LEARNING · THIS DEVICE"; $("guestAccountLabel").hidden = false;
         $("guestAuthActions").hidden = false; $("trackHomeMenuActions").hidden = !onTrackLibrary;
         $("signedInQuestActions").hidden = !hasTrack || onTrackLibrary; $("signedInNavigation").hidden = !hasTrack || onTrackLibrary;
-        const createMenuAction = $("moreMenu").querySelector('[data-more-action="createQuest"]');
-        const importMenuAction = $("moreMenu").querySelector('[data-more-action="importQuest"]');
-        if (createMenuAction) createMenuAction.hidden = hasTrack;
-        if (importMenuAction) importMenuAction.hidden = hasTrack;
         $("signedInAccountActions").hidden = true; $("adminDashboardMenuAction").hidden = true;
         $("moreSignOut").hidden = true; $("moreSignOut").setAttribute("aria-hidden","true");
         $("moreContinueTrack").hidden = !hasTrack;
@@ -11402,10 +11378,6 @@ input,select,textarea{min-width:0}
       return out;
     }
 
-    // The legacy Create a Track popup has been removed. Its replacement will own this flow.
-    function openBuilder(tab) { window.FollowPathCreateTrack?.open(tab); }
-    function closeBuilder() { window.FollowPathCreateTrack?.closeFromApp(); }
-    function switchBuilderTab(tab) { openBuilder(tab); }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
     }
@@ -12475,47 +12447,10 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
 
-    window.FollowPathTrackBridge = {
-      buildPrompt(values) {
-        $("simpleTrackIdea").value = values.goal || "";
-        $("simpleLevel").value = values.level || "";
-        $("simpleGoal").value = values.outcome || "";
-        $("simpleLearnerName").value = values.name || "";
-        $("simpleRewardPreference").value = values.rewards || "";
-        $("trackCreateContext").value = values.context || "";
-        return aiPromptText();
-      },
-      async checkFile(file) {
-        if (!file || !/\.(json|followpath|followtrack)$/i.test(file.name)) throw new Error("Choose a .json, .followpath or .followtrack file.");
-        if (!file.size) throw new Error("This file is empty.");
-        if (file.size > 5 * 1024 * 1024) throw new Error("This file is larger than 5 MB.");
-        $("importJSON").value = await file.text();
-        const valid = validateImportText();
-        const data = builderImportData?.data || null;
-        const chips = [...$("importChips").children].map(node => ({
-          label: node.textContent.replace(/^[✓!]\s*/, "").trim(),
-          ok: node.classList.contains("ok")
-        }));
-        return {
-          valid: !!valid && builderImportData?.kind !== "progress",
-          data,
-          checks: chips,
-          error: valid && builderImportData?.kind === "progress"
-            ? "This is a progress backup, not a learning track. Choose a .followtrack curriculum file."
-            : $("importErrors").textContent.trim() || (!valid ? $("importSummary").textContent : "")
-        };
-      },
-      importCurrent() { $("applyImport").click(); },
-      importError() {
-        const summary = $("importSummary")?.textContent?.trim();
-        const details = $("importErrors")?.textContent?.trim();
-        return details || (summary && summary !== "All required checks passed" ? summary : "");
-      }
-    };
+
 
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
-  <script src="../../assets/js/components/follow-path-create-track.js?v=20261225-1"></script>
   <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-8"></script>
   
   
