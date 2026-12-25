@@ -13779,12 +13779,13 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       importPane.classList.toggle("active", selectedTab === "import");
       buildPane.hidden = selectedTab !== "build";
       importPane.hidden = selectedTab !== "import";
-      // Explicitly clear stale inline display state and reveal the selected pane.
-      [buildPane, importPane].forEach(pane => { pane.style.removeProperty("display"); pane.style.removeProperty("visibility"); });
-      const visiblePane = selectedTab === "import" ? importPane : buildPane;
-      visiblePane.style.setProperty("display", selectedTab === "import" ? "grid" : "block", "important");
-      visiblePane.style.setProperty("visibility", "visible", "important");
-      visiblePane.style.setProperty("opacity", "1", "important");
+      // Keep visibility state in the DOM attributes/classes. CSS owns layout;
+      // inline display overrides previously caused conflicting builder-pane states.
+      [buildPane, importPane].forEach(pane => {
+        pane.style.removeProperty("display");
+        pane.style.removeProperty("visibility");
+        pane.style.removeProperty("opacity");
+      });
       buildPane.setAttribute("aria-hidden", String(selectedTab !== "build"));
       importPane.setAttribute("aria-hidden", String(selectedTab !== "import"));
       $("builderTitle").textContent = selectedTab === "import" ? "Upload a track" : "Create a track";
