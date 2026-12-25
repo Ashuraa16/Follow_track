@@ -1056,3 +1056,67 @@
   align-content: center !important;
   justify-items: center !important;
 }
+
+/* Create Track — centered five-step modal matching the approved reference. */
+#builderOverlay{align-items:center!important;justify-content:center!important;padding:24px!important;background:rgba(3,6,16,.72)!important;backdrop-filter:blur(5px)!important}
+#builderOverlay .builder-modal{width:min(720px,calc(100vw - 36px))!important;max-width:720px!important;height:auto!important;max-height:min(860px,calc(100dvh - 48px))!important;min-height:0!important;border:1px solid rgba(174,151,255,.8)!important;border-radius:20px!important;background:linear-gradient(155deg,#11162a,#0c1222 72%,#11152a)!important;box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 42px rgba(115,83,231,.13)!important}
+#builderOverlay .builder-head{display:grid;grid-template-columns:42px minmax(0,1fr) 34px;gap:13px;padding:18px 22px 12px!important;border:0!important;background:transparent!important}
+#builderOverlay .builder-head:before{content:"✦";grid-column:1;grid-row:1;width:42px;height:42px;display:grid;place-items:center;border:1px solid #ae97ff57;border-radius:50%;background:#8f70ff33;color:#c8baff;font-size:22px}
+#builderOverlay .builder-head>div{grid-column:2;grid-row:1}
+#builderOverlay .builder-head h2{margin:1px 0 3px;font:800 21px/1.2 Manrope,sans-serif;letter-spacing:-.55px;color:#f5f4ff}
+#builderOverlay .builder-head p{color:#b6bfd2;font-size:11px;line-height:1.45}
+#builderOverlay .builder-close{position:static;grid-column:3;grid-row:1;width:34px;height:34px;border-radius:9px;background:transparent;border-color:transparent;font-size:23px}
+#builderOverlay .track-flow-progress{grid-column:1/-1;margin:17px 2px 0}
+#builderOverlay .track-flow-progress ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:0;padding:0}
+#builderOverlay .track-flow-progress li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;color:#8994ad;text-align:center}
+#builderOverlay .track-flow-progress li:not(:last-child):after{content:"";position:absolute;top:12px;left:calc(50% + 14px);width:calc(100% - 28px);height:1px;background:#3a4560}
+#builderOverlay .track-flow-progress li.is-done:not(:last-child):after{background:linear-gradient(90deg,#7e6bfa,#4b9d9a)}
+#builderOverlay .track-flow-progress li>span{z-index:1;display:grid;place-items:center;width:25px;height:25px;border:1px solid #65718e;border-radius:50%;background:#151d32;color:#dce3f4;font-size:11px;font-weight:750}
+#builderOverlay .track-flow-progress li.is-current>span{border-color:#c0a5ff;background:linear-gradient(145deg,#a36aff,#6d43d9);color:white;box-shadow:0 0 15px #9769ff61}
+#builderOverlay .track-flow-progress li.is-done>span{border-color:#5ad4ad;background:#27a985;color:#071c1a}
+#builderOverlay .track-flow-progress li>b{font-size:9px;line-height:1.2;font-weight:750;white-space:nowrap}
+#builderOverlay .track-flow-progress li.is-current>b{color:#f3edff}
+#builderOverlay .builder-tabs{display:none!important}
+#builderOverlay .builder-body{width:100%;max-height:calc(min(860px,100dvh - 48px) - 115px);padding:4px 28px 24px!important;overflow:auto!important}
+#builderOverlay .track-create-panel{width:100%;max-width:none;margin:0;display:block}
+#builderOverlay .track-flow-card{display:flex;flex-direction:column;gap:13px;padding:8px 0 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+#builderOverlay .track-flow-card h3{margin:0;color:#f5f3ff;font:800 23px/1.2 Manrope,sans-serif;letter-spacing:-.6px}
+#builderOverlay .track-flow-card-head{margin-bottom:3px}
+#builderOverlay .track-flow-card-head span{display:inline-block;padding:4px 9px;border:1px solid #a07cff55;border-radius:999px;background:#805dec2e;color:#c9baff;font-size:9px;font-weight:800}
+#builderOverlay .track-flow-card-head>b{display:block;margin-top:12px;color:#f5f3ff;font-size:22px}
+#builderOverlay .track-flow-help{margin:0;color:#b4bed1;font-size:12px;line-height:1.55}
+#builderOverlay .track-create-form{display:grid;gap:14px;max-width:none}
+#builderOverlay .track-field{display:grid;gap:7px;min-width:0}
+#builderOverlay .track-field>span,#builderOverlay .track-field label{color:#e7eaf5;font-size:11px;font-weight:750}
+#builderOverlay .required-mark{color:#c19cff}
+#builderOverlay .track-field textarea,#builderOverlay .track-field input,#builderOverlay .track-field select{box-sizing:border-box;width:100%;min-width:0;min-height:43px;padding:11px 13px;border:1px solid #39435f;border-radius:10px;background:#111a30;color:#f1f3fb;font:500 12px/1.5 Inter,Manrope,sans-serif}
+#builderOverlay .track-field textarea{min-height:125px;resize:vertical;padding:14px 54px 16px 14px}
+#builderOverlay .track-field textarea:focus,#builderOverlay .track-field input:focus,#builderOverlay .track-field select:focus{border-color:#a58bff;box-shadow:0 0 0 3px #9d80ff22;outline:none}
+#builderOverlay .goal-textarea-shell{position:relative}
+#builderOverlay .learning-goal-voice-button{position:absolute;right:10px;bottom:10px;width:36px;height:36px;min-width:36px;min-height:36px;display:grid;place-items:center;padding:0;border:1px solid #b197ff72;border-radius:10px;background:linear-gradient(145deg,#8e5bf0,#6339c7);color:white}
+#builderOverlay .learning-goal-voice-button svg{width:17px;height:17px}
+#builderOverlay .track-create-required-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#builderOverlay .track-optional-details{border:1px solid #36415c;border-radius:11px;background:#151e33c7;overflow:hidden}
+#builderOverlay .track-optional-details>summary{display:flex;align-items:center;gap:10px;padding:12px 13px;list-style:none;cursor:pointer;color:#e8eaf5;font-size:11px;font-weight:750}
+#builderOverlay .track-optional-details>summary small{display:block;margin-top:3px;color:#9aa7bd;font-size:9px;font-weight:500}
+#builderOverlay .track-optional-content{display:grid;gap:12px;padding:0 13px 14px;border-top:1px solid #8c9cbe20}
+#builderOverlay .track-optional-content>.track-field{margin-top:12px}
+#builderOverlay .track-create-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:3px;padding-top:13px;border-top:1px solid #8997b82b}
+#builderOverlay .track-create-footer button,#builderOverlay .track-flow-actions button{min-height:43px;padding:0 17px;border-radius:10px;font-size:11px;font-weight:800}
+#builderOverlay .builder-primary{background:linear-gradient(110deg,#9659f4,#7137db)!important;border:1px solid #c4a8ff73!important;color:white!important}
+#builderOverlay .builder-secondary{background:#151e33!important;border:1px solid #394661!important;color:#dce4f4!important}
+#builderOverlay .track-flow-actions{display:flex;flex-wrap:wrap;gap:8px}
+#builderOverlay .track-flow-actions button{flex:1 1 auto}
+#builderOverlay #trackFlowPromptPreview{width:100%;min-height:255px;max-height:42vh;resize:vertical;padding:13px;border:1px solid #414b6b;border-radius:11px;background:#0c1426;color:#e1e8f5;font:11px/1.55 ui-monospace,Consolas,monospace}
+#builderOverlay .track-chat-instructions{display:grid;gap:11px;margin:4px 0;padding:15px;border:1px solid #303b58;border-radius:12px;background:#121b30cc;list-style:none}
+#builderOverlay .track-chat-instructions li{display:flex;align-items:flex-start;gap:11px}
+#builderOverlay .track-chat-instructions li>span{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:50%;background:linear-gradient(145deg,#a16cff,#6539ce);color:white;font-size:11px;font-weight:850}
+#builderOverlay .track-chat-instructions b{display:block;color:#e9ecf8;font-size:11px}
+#builderOverlay .track-chat-instructions small{display:block;margin-top:3px;color:#9eabc2;font-size:9px;line-height:1.45}
+#builderOverlay #builderImport{width:100%;max-width:none;margin:0;display:grid;gap:13px}
+#builderOverlay #builderImport[hidden],#builderOverlay #builderBuild[hidden]{display:none!important}
+#builderOverlay #builderImport .import-drop{min-height:190px;padding:22px 16px;gap:10px;border:1px dashed #9877f6;border-radius:13px;background:linear-gradient(145deg,#694dc226,#101a30cc)}
+#builderOverlay .track-flow-check-file{min-height:42px;justify-self:end;padding:0 20px;border-radius:10px;font-size:11px;font-weight:800}
+#builderOverlay #trackFlowImportFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:12px 0 0;border-top:1px solid #8997b82b;background:transparent}
+#builderOverlay :focus-visible{outline:2px solid #c1afff;outline-offset:3px}
+@media(max-width:650px){#builderOverlay{padding:8px!important}#builderOverlay .builder-modal{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;border-radius:16px!important}#builderOverlay .builder-head{padding:14px 14px 10px!important;grid-template-columns:34px minmax(0,1fr) 30px;gap:9px}#builderOverlay .builder-head:before{width:34px;height:34px;font-size:18px}#builderOverlay .builder-head h2{font-size:17px}#builderOverlay .builder-head p{font-size:9px}#builderOverlay .builder-close{width:30px;height:30px}#builderOverlay .track-flow-progress{margin-top:13px}#builderOverlay .track-flow-progress li>b{max-width:60px;white-space:normal;font-size:7px}#builderOverlay .track-flow-progress li>span{width:22px;height:22px;font-size:9px}#builderOverlay .track-flow-progress li:not(:last-child):after{top:10px;left:calc(50% + 12px);width:calc(100% - 24px)}#builderOverlay .builder-body{max-height:calc(100dvh - 130px);padding:3px 15px calc(16px + env(safe-area-inset-bottom))!important}#builderOverlay .track-flow-card h3{font-size:20px}#builderOverlay .track-create-required-grid{grid-template-columns:1fr}#builderOverlay #trackFlowPromptPreview{min-height:220px}#builderOverlay #trackFlowImportFooter{align-items:stretch;flex-direction:column}}
