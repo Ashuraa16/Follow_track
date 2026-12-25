@@ -8678,7 +8678,7 @@ input,select,textarea{min-width:0}
               <div class="more-menu-actions">
               <button type="button" role="menuitem" data-more-action="editTrack" id="moreEditTrack"><span class="more-icon">✎</span>Edit track</button>
               <button type="button" role="menuitem" data-more-action="export" id="moreExport"><span class="more-icon">⇩</span>Save track file</button>
-              <button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Add from file</button>
+              <button type="button" role="menuitem" data-more-action="import" id="moreImport"><span class="more-icon">⇧</span>Replace track from file</button>
               <button type="button" role="menuitem" data-more-action="reset" id="moreReset"><span class="more-icon">↺</span>Reset progress</button>
               <button type="button" role="menuitem" data-more-action="profile" id="moreProfile"><span class="more-icon">●</span>Edit profile</button>
               <button type="button" role="menuitem" data-more-action="duplicateTrack" id="moreDuplicateTrack" hidden><span class="more-icon">⧉</span>Duplicate track</button>
@@ -12975,7 +12975,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         openTrackHome();
       } else if (action === "createQuest") {
         createBlankQuest();
-      } else if (action === "importQuest") {
+      } else if (action === "importQuest" || action === "import") {
         openBuilder("import");
       } else if (action === "returnToTrack") {
         closeTrackHome();
