@@ -7103,12 +7103,11 @@
     .import-drop .builder-secondary { flex: 0 0 auto; min-height: 42px; }
     #builderImport .builder-bottom { position: sticky; bottom: -28px; z-index: 2; padding: 14px 0 4px; background: linear-gradient(180deg, rgba(17,26,41,.88), #111a29 35%); }
     #builderImport .builder-actions .builder-primary { min-height: 46px; padding: 0 22px; }
-    .track-home-hero-actions #trackHomeExport { display: none !important; }
     @media (max-width: 680px) {
       .track-home-hero { align-items: stretch; gap: 18px; padding: 20px 17px; }
       .track-home-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; }
       .track-home-hero-actions #createQuest { grid-column: 1 / -1; width: 100%; }
-      .track-home-hero-actions #trackHomeExport { width: 100%; white-space:normal; }
+      .track-home-hero-actions #trackHomeExport { width: 100%; white-space:normal; min-height:48px; }
       .builder-overlay { padding: 0; align-items: flex-end; }
       .builder-modal { width: 100%; max-height: 96dvh; border-radius: 20px 20px 0 0; }
       .builder-head { gap: 12px; padding: 19px 17px 14px; }
@@ -8701,6 +8700,7 @@ input,select,textarea{min-width:0}
         </div>
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
+          <button class="builder-secondary" id="importQuest" type="button" hidden>Add from file</button>
           <button class="builder-secondary" id="trackHomeExport" type="button">Upload Track File</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
