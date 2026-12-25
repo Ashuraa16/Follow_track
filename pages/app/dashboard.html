@@ -13684,6 +13684,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     let builderImportData = null, builderValidatedPack = null, builderReturnFocus = null;
     const builderOverlay = $("builderOverlay");
     function openBuilder(tab = "build") {
+      if (window.FollowPathCreateTrack) { window.FollowPathCreateTrack.open(tab); return; }
       builderReturnFocus = document.activeElement;
       builderOverlay.classList.add("open"); builderOverlay.setAttribute("aria-hidden", "false");
       if (tab === "import") {
@@ -13720,6 +13721,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       }
     }
     function closeBuilder() {
+      window.FollowPathCreateTrack?.closeFromApp?.();
       builderOverlay.classList.remove("open");
       builderOverlay.setAttribute("aria-hidden", "true");
       document.body.style.overflow = "";
@@ -14844,8 +14846,48 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     });
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
+
+    window.FollowPathTrackBridge = {
+      buildPrompt(values) {
+        $("simpleTrackIdea").value = values.goal || "";
+        $("simpleLevel").value = values.level || "";
+        $("simpleGoal").value = values.outcome || "";
+        $("simpleLearnerName").value = values.name || "";
+        $("simpleRewardPreference").value = values.rewards || "";
+        $("trackCreateContext").value = values.context || "";
+        return aiPromptText();
+      },
+      async checkFile(file) {
+        if (!file || !/\.(json|followpath|followtrack)$/i.test(file.name)) throw new Error("Choose a .json, .followpath or .followtrack file.");
+        if (!file.size) throw new Error("This file is empty.");
+        if (file.size > 5 * 1024 * 1024) throw new Error("This file is larger than 5 MB.");
+        $("importJSON").value = await file.text();
+        const valid = validateImportText();
+        const data = builderImportData?.data || null;
+        const chips = [...$("importChips").children].map(node => ({
+          label: node.textContent.replace(/^[✓!]\s*/, "").trim(),
+          ok: node.classList.contains("ok")
+        }));
+        return {
+          valid: !!valid && builderImportData?.kind !== "progress",
+          data,
+          checks: chips,
+          error: valid && builderImportData?.kind === "progress"
+            ? "This is a progress backup, not a learning track. Choose a .followtrack curriculum file."
+            : $("importErrors").textContent.trim() || (!valid ? $("importSummary").textContent : "")
+        };
+      },
+      importCurrent() { $("applyImport").click(); },
+      importError() {
+        const summary = $("importSummary")?.textContent?.trim();
+        const details = $("importErrors")?.textContent?.trim();
+        return details || (summary && summary !== "All required checks passed" ? summary : "");
+      }
+    };
+
   </script>
   <script src="../../assets/js/components/learning-track-catalogue.js"></script>
+  <script src="../../assets/js/components/follow-path-create-track.js?v=20261225-1"></script>
   <script src="../../assets/js/components/learning-track-conversation.js?v=20261224-8"></script>
   
   
