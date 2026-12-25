@@ -1021,3 +1021,38 @@
 @media(prefers-reduced-motion:reduce) {
   #builderOverlay *, #builderOverlay *::before, #builderOverlay *::after { animation:none !important; transition:none !important; }
 }
+
+
+/* Stable upload pane: one authoritative visibility rule for the import workflow.
+   The extra specificity intentionally wins over legacy builder overrides. */
+#builderOverlay.open #builderImport.builder-pane.active:not([hidden]) {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  align-content: start !important;
+  min-width: 0 !important;
+}
+#builderOverlay.open #builderImport.builder-pane[hidden] {
+  display: none !important;
+}
+#builderOverlay.open #builderImport #builderImportContent,
+#builderOverlay.open #builderImport .builder-import-content {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  align-content: start !important;
+  gap: 14px !important;
+}
+#builderOverlay.open #builderImport .import-intro,
+#builderOverlay.open #builderImport .import-drop {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#builderOverlay.open #builderImport .import-drop {
+  display: grid !important;
+  min-height: 220px !important;
+  align-content: center !important;
+  justify-items: center !important;
+}
