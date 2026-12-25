@@ -13016,13 +13016,15 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         const importMenuAction = $("moreMenu").querySelector('[data-more-action="importQuest"]');
         if (createMenuAction) createMenuAction.hidden = hasTrack;
         if (importMenuAction) importMenuAction.hidden = hasTrack;
-        $("signedInAccountActions").hidden = true; $("adminDashboardMenuAction").hidden = true;
+        // Offline testers can replace their current local track with an uploaded file.
+        // Keep the track-tools section available even when a track is already active.
+        $("signedInAccountActions").hidden = !hasTrack; $("adminDashboardMenuAction").hidden = true;
         $("moreSignOut").hidden = true; $("moreSignOut").setAttribute("aria-hidden","true");
         $("moreContinueTrack").hidden = !hasTrack;
         $("authNavButton").hidden = true; $("profileAvatar").hidden = true; $("signOut").hidden = true;
         $("editTrack").hidden = !hasTrack; $("import").hidden = hasTrack; $("export").hidden = !hasTrack;
         $("moreEditTrack").hidden = !hasTrack; $("moreExport").hidden = !hasTrack; $("moreReset").hidden = !hasTrack;
-        $("moreProfile").hidden = true; $("moreImport").hidden = hasTrack; $("moreSignOut").hidden = true;
+        $("moreProfile").hidden = true; $("moreImport").hidden = !hasTrack; $("moreSignOut").hidden = true;
         $("moreMenu").classList.toggle("no-active-track", !hasTrack); return;
       }
       if (accountSessionState === "pending" && authUser) {
