@@ -7069,6 +7069,9 @@
     .track-home-intro { min-width: 0; }
     .track-home-hero-actions { gap: 10px; }
     .track-home-hero-actions #createQuest { min-height: 46px; padding: 0 22px; font-size: 13px; }
+    .track-home-hero-actions #trackHomeExport{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border:1px solid rgba(173,185,210,.28);border-radius:13px;background:rgba(255,255,255,.055);color:#e5eafa;font:750 12px Manrope,sans-serif;white-space:nowrap;cursor:pointer}
+    .track-home-hero-actions #trackHomeExport:hover{background:rgba(161,139,255,.12);border-color:rgba(161,139,255,.55)}
+    .track-home-hero-actions #trackHomeExport:focus-visible{outline:2px solid #c7baff;outline-offset:3px}
     .track-home-hero-actions #importQuest { min-height: 46px; padding: 0 18px; }
     .shell.track-home-active #trackHomeMenuActions { display: none !important; }
     /* Track tools live in the contextual menu, not as a row of competing header buttons. */
@@ -7105,7 +7108,7 @@
       .track-home-hero { align-items: stretch; gap: 18px; padding: 20px 17px; }
       .track-home-hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; width: 100%; }
       .track-home-hero-actions #createQuest { grid-column: 1 / -1; width: 100%; }
-      .track-home-hero-actions #importQuest { width: 100%; }
+      .track-home-hero-actions #trackHomeExport { width: 100%; white-space:normal; }
       .builder-overlay { padding: 0; align-items: flex-end; }
       .builder-modal { width: 100%; max-height: 96dvh; border-radius: 20px 20px 0 0; }
       .builder-head { gap: 12px; padding: 19px 17px 14px; }
@@ -8698,8 +8701,7 @@ input,select,textarea{min-width:0}
         </div>
         <div class="track-home-hero-actions">
           <button class="builder-primary" id="createQuest" type="button">＋ Create a track</button>
-          <button class="builder-secondary" id="importQuest" type="button">Add from file</button>
-          <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
+          <button class="builder-secondary" id="trackHomeExport" type="button">Upload Track File</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
       </header>
@@ -10393,7 +10395,8 @@ input,select,textarea{min-width:0}
     function syncTrackActions() {
       if (offlineMode) {
         const hasTrack = Boolean(activeTrackId);
-        ["editTrack","export","trackHomeExport"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
+        ["editTrack","export"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
+        if ($("trackHomeExport")) $("trackHomeExport").hidden = false;
         ["import"].forEach(id => { if ($(id)) $(id).hidden = hasTrack; });
         ["duplicateTrack","removeTrack","trackSwitcher","shareActiveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
         // Keep both library actions available even when a current track exists.
@@ -10410,7 +10413,7 @@ input,select,textarea{min-width:0}
       const hasTrack = Boolean(activeTrackId);
       $("editTrack").hidden = true;
       $("export").hidden = !hasTrack;
-      $("trackHomeExport").hidden = !hasTrack;
+      $("trackHomeExport").hidden = false;
       $("reset").hidden = !hasTrack;
       $("trackSwitcher").hidden = !availableTracks.length;
       $("duplicateTrack").hidden = true;
@@ -10872,7 +10875,10 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     });
     $("createQuest").addEventListener("click", createBlankQuest);
     $("importQuest").addEventListener("click", () => openBuilder("import"));
-    $("trackHomeExport").addEventListener("click", () => $("export").click());
+    $("trackHomeExport").addEventListener("click", () => {
+      if (window.FollowPath && typeof window.FollowPath.openUpload === "function") window.FollowPath.openUpload();
+      else openBuilder("import");
+    });
     $("returnToTrack").addEventListener("click", closeTrackHome);
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (localOnlyMode) return true;
