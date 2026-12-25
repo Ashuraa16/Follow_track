@@ -13696,6 +13696,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (tab === "import") {
         builderImportData = null;
         $("builderFile").value = "";
+        $("trackFlowCheckFile").disabled = true;
         $("importJSON").value = "";
         $("selectedImportFile").hidden = true;
         $("selectedImportFile").textContent = "";
@@ -13706,7 +13707,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         $("importChips").innerHTML = '<span class="vchip neutral">Choose a file to begin</span>';
         $("importErrors").textContent = "";
         $("applyImport").disabled = true;
-        $("applyImport").textContent = "Use this track →";
+        $("applyImport").textContent = "Add to My Tracks →";
       }
       document.body.style.overflow = "hidden"; switchBuilderTab(tab);
       requestAnimationFrame(() => { const body = builderOverlay.querySelector(".builder-body"); if (body) body.scrollTop = 0; if (tab === "import") setTrackFlowStep(4); else $("trackCreateGoal")?.focus({ preventScroll: true }); });
