@@ -12028,7 +12028,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
         $("loadingCaption").textContent = localOnlyMode
           ? "Your changes stay on this device until your account is approved."
-          : kind === "progress" ? "Saving your progress to your account…" : "Submitting the track for administrator review…";
+          : kind === "progress" ? "Saving your progress to your account…" : "Saving your track to your account…";
         if (kind === "progress") {
           state = normalizeProgressState({ ...state, ...x.state });
           if (!(await save())) throw new Error("Progress could not be saved.");
@@ -12036,10 +12036,14 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         } else if (kind === "curriculum-v3") {
           if (localOnlyMode) throw new Error("Sign in to import a V6 curriculum. This track needs the V3 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const { data: trackId, error: importError } = await supabaseClient.rpc("create_ai_track_v3", { p_curriculum: x });
+          const { data: trackId, error: importError } = await supabaseClient.rpc("create_my_ai_track_v3", { p_curriculum: x });
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this curriculum. Please try again.");
           importedTrackId = trackId;
+          await refreshAvailableTracks();
+          if (!availableTracks.some(row => row.track_id === trackId)) {
+            throw new Error("The track was saved, but it is not visible in My Tracks yet. Refresh and try again.");
+          }
         } else if (localOnlyMode) {
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
@@ -12063,10 +12067,17 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         if (kind === "content" || kind === "curriculum-v3") {
           openTrackHome();
           toast(localOnlyMode
-            ? "Track saved locally. Re-import it after your account is approved to submit it for admin review."
-            : "Track submitted. It will appear after a Super Admin approves it.");
+            ? "Track saved locally."
+            : kind === "curriculum-v3"
+              ? "Track added to My Tracks. No approval required."
+              : "Track submitted. It will appear after a Super Admin approves it.");
         } else {
           toast("Progress restored successfully");
+        }
+        if (pendingCreateTrackImport) {
+          const pending = pendingCreateTrackImport;
+          pendingCreateTrackImport = null;
+          pending.resolve(importedTrackId);
         }
       } catch (e) {
         TRACK = old.track; DATA = old.data; rewards = old.rewards; state = old.state;
@@ -12078,20 +12089,39 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("importErrors").textContent = e?.message || "The database request failed. Check the connection and try again.";
         if (importedTrackId) toast("The track was submitted, but the page could not finish updating. Check My Tracks later or contact an administrator.");
         toast("Import failed: " + (e?.message || "check the import details"));
+        if (pendingCreateTrackImport) {
+          const pending = pendingCreateTrackImport;
+          pendingCreateTrackImport = null;
+          pending.reject(e instanceof Error ? e : new Error(e?.message || "Track import failed."));
+        }
       }
     });
 
-    // Bridge the standalone Create Track popup into the existing validated import flow.
+    // Bridge the popup's final Add action to the validated cloud importer and return its result.
+    let pendingCreateTrackImport = null;
     document.addEventListener("followpath:import", event => {
-      const payload = event.detail;
+      const detail = event.detail || {};
+      const payload = detail.payload;
+      const reject = typeof detail.reject === "function" ? detail.reject : () => {};
       if (!payload || typeof payload !== "object") {
-        toast("The generated track could not be read. Please try again.");
+        reject(new Error("The generated track could not be read."));
         return;
       }
+      if (pendingCreateTrackImport) {
+        reject(new Error("A track import is already in progress. Please wait."));
+        return;
+      }
+      pendingCreateTrackImport = {
+        resolve: typeof detail.resolve === "function" ? detail.resolve : () => {},
+        reject
+      };
       $("importJSON").value = JSON.stringify(payload);
       const valid = validateImportText();
       if (!valid || !builderImportData) {
-        toast("The track passed popup checks but failed the app import checks. Review the file and try again.");
+        const message = $("importErrors")?.textContent?.trim() || "The track failed the application's import validation.";
+        const pending = pendingCreateTrackImport;
+        pendingCreateTrackImport = null;
+        pending.reject(new Error(message));
         return;
       }
       $("applyImport").click();
