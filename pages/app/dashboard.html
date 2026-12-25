@@ -9428,6 +9428,12 @@ input,select,textarea{min-width:0}
       authLifecycle.bootstrapPromise = (async () => {
         setAuthLifecycleState("initializing");
         setBootStatus("Connecting to your account");
+        // GitHub Pages tester mode must not wait for a Supabase session request.
+        const startupParams = new URLSearchParams(window.location.search);
+        if (startupParams.get("offline") === "1") {
+          startOfflineSession();
+          return;
+        }
         if (!supabaseClient) {
           setSyncStatus("error", "Account connection unavailable");
           showAuthStatusPanel({
@@ -9451,9 +9457,8 @@ input,select,textarea{min-width:0}
           if (data.session) {
             await initializeAuthenticatedSession(data.session);
           } else {
-            const params = new URLSearchParams(window.location.search);
-            if (params.get("offline") === "1") { startOfflineSession(); }
-            else if (params.get("guest") === "1" && params.get("import")) {
+            const params = startupParams;
+            if (params.get("guest") === "1" && params.get("import")) {
               try { await startGuestSession(params.get("import")); }
               catch (guestError) {
                 console.error("Guest track setup failed:", guestError);
