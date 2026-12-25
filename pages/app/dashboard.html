@@ -4849,6 +4849,45 @@
       gap: 10px
     }
 
+    /* Track library visual polish: consistent controls, compact cards, balanced spacing. */
+    .track-home-hero{min-height:220px;gap:28px;padding:clamp(24px,3vw,38px)}
+    .track-home-intro{max-width:680px}
+    .track-home-intro .kicker{color:#8edbd6;font-size:11px;font-weight:800;letter-spacing:.13em}
+    .track-home-hero-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+    .track-home-hero-actions #trackHomeExport,
+    .track-home-hero-actions #returnToTrack{
+      display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 17px;
+      border:1px solid rgba(173,185,210,.22);border-radius:13px;background:rgba(255,255,255,.045);
+      color:#dce4f3;font:700 12px Manrope,sans-serif;text-decoration:none;white-space:nowrap;
+      box-shadow:inset 0 1px rgba(255,255,255,.035);transition:background .18s ease,border-color .18s ease,transform .18s ease
+    }
+    .track-home-hero-actions #trackHomeExport:hover,
+    .track-home-hero-actions #returnToTrack:hover{background:rgba(161,139,255,.1);border-color:rgba(161,139,255,.5);transform:translateY(-1px)}
+    .track-home-hero-actions #trackHomeExport[hidden],
+    .track-home-hero-actions #returnToTrack[hidden]{display:none!important}
+    .track-home-panel{padding:clamp(18px,2.2vw,26px)}
+    .track-home-panel-head{align-items:center;margin-bottom:18px}
+    .track-home-panel-head h2{font-size:19px;letter-spacing:-.02em}
+    .track-home-search{min-height:44px;border-radius:12px}
+    .quest-library-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+    .quest-library-item{min-height:154px;padding:18px 20px;border-radius:16px;gap:14px}
+    .quest-library-item-copy b{font-size:15px;line-height:1.45}
+    .quest-library-item-copy small{font-size:12px;line-height:1.55}
+    .quest-library-item-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+    .quest-library-item-actions .btn{min-height:40px;padding:0 15px;border-radius:11px;font-size:11px;font-weight:750}
+    .quest-library-item-actions .track-home-share{border:1px solid rgba(173,185,210,.22);background:rgba(255,255,255,.035);color:#cbd5e5}
+    .quest-library-item-actions .track-home-remove{width:42px;height:42px;display:grid;place-items:center;border-radius:12px}
+    .track-home-shared-chip{padding:5px 10px;border-radius:999px;border:1px solid rgba(109,211,185,.24);background:rgba(109,211,185,.08);color:#91ddca;font-size:9px;font-weight:800;letter-spacing:.07em}
+    .track-home-note{margin-top:14px;line-height:1.6}
+    @media(max-width:760px){
+      .track-home-hero{align-items:flex-start;min-height:0}
+      .track-home-hero-actions{width:100%;justify-content:flex-start}
+      .track-home-hero-actions #openTrackCreate{flex:1 1 100%}
+      .track-home-hero-actions #trackHomeExport,.track-home-hero-actions #returnToTrack{flex:1 1 auto}
+      .track-home-panel-head{align-items:stretch;flex-direction:column}
+      .track-home-search{width:100%}
+      .quest-library-item-actions{justify-content:flex-start}
+    }
     .track-create-hero-button {
       display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;
       padding:0 22px;border:1px solid rgba(190,176,255,.55);border-radius:14px;
