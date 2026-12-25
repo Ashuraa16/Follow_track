@@ -14417,10 +14417,26 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("The backend did not return a track ID. The track was not confirmed as saved.");
           importedTrackId = trackId;
-          await refreshAvailableTracks();
-          if (!availableTracks.some(row => row.track_id === trackId)) {
-            throw new Error("Supabase returned a track ID, but the track is not assigned to your account. Refresh My Tracks or contact support.");
-          }
+          // The RPC has already committed the track and its owner assignment atomically.
+          // Update the UI immediately; do not make a secondary library query block the import.
+          const savedTrack = {
+            track_id: trackId,
+            role: "owner",
+            archived_at: null,
+            track: {
+              id: trackId,
+              name: x.track?.name || "New learning track",
+              subtitle: x.track?.subtitle || "",
+              description: x.track?.description || ""
+            }
+          };
+          availableTracks = [savedTrack, ...availableTracks.filter(row => row.track_id !== trackId)];
+          renderTrackHome(availableTracks);
+          syncTrackActions();
+          void Promise.race([
+            refreshAvailableTracks(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Library refresh timed out")), 12000))
+          ]).catch(error => console.warn("Track was saved; background My Tracks refresh will retry later:", error));
         } else if (localOnlyMode) {
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
