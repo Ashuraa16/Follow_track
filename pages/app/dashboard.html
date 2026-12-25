@@ -12045,14 +12045,34 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         } else if (kind === "curriculum-v3") {
           if (localOnlyMode) throw new Error("Sign in to import a V6 curriculum. This track needs the V3 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const { data: trackId, error: importError } = await supabaseClient.rpc("create_my_ai_track_v3", { p_curriculum: x });
+          const saveRequest = supabaseClient.rpc("create_my_ai_track_v3", { p_curriculum: x });
+          const { data: trackId, error: importError } = await Promise.race([
+            saveRequest,
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase did not respond within 45 seconds. Check My Tracks before retrying.")), 45000))
+          ]);
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this curriculum. Please try again.");
           importedTrackId = trackId;
-          await refreshAvailableTracks();
-          if (!availableTracks.some(row => row.track_id === trackId)) {
-            throw new Error("The track was saved, but it is not visible in My Tracks yet. Refresh and try again.");
-          }
+          // The RPC commits both the track and user_tracks ownership in one transaction.
+          // Render the confirmed result immediately; library refresh must not hold the popup at 92%.
+          const savedTrack = {
+            track_id: trackId,
+            role: "owner",
+            archived_at: null,
+            track: {
+              id: trackId,
+              name: x.track?.name || "New learning track",
+              subtitle: x.track?.subtitle || "",
+              description: x.track?.description || ""
+            }
+          };
+          availableTracks = [savedTrack, ...availableTracks.filter(row => row.track_id !== trackId)];
+          renderTrackHome(availableTracks);
+          syncTrackActions();
+          void Promise.race([
+            refreshAvailableTracks(),
+            new Promise((_, reject) => setTimeout(() => reject(new Error("Library refresh timed out")), 12000))
+          ]).catch(error => console.warn("Track was saved; background My Tracks refresh will retry later:", error));
         } else if (localOnlyMode) {
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
