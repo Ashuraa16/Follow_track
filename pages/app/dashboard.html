@@ -8133,8 +8133,8 @@ input,select,textarea{min-width:0}
       if (!r.error) { superAdminNoticeItems = r.data || []; renderSuperAdminNoticeItems(); }
       if (adminLearningNotificationsChannel) return;
       adminLearningNotificationsChannel = supabaseClient.channel("follow-track-super-admin-learning-alerts").on("postgres_changes",{event:"INSERT",schema:"public",table:"admin_notifications"},payload => { const item = payload.new || {}; superAdminNoticeItems = [item,...superAdminNoticeItems.filter(x=>x.id!==item.id)].slice(0,40); renderSuperAdminNoticeItems(); toast(item.title || "New admin update",6500); }).subscribe(state => { if (state === "CHANNEL_ERROR" || state === "TIMED_OUT") console.warn("Super Admin live notifications reconnecting:",state); });
-      $("superAdminNoticeBell").addEventListener("click",() => { $("superAdminNoticePanel").hidden = !$("superAdminNoticePanel").hidden; });
-      $("superAdminNoticeClose").addEventListener("click",() => { $("superAdminNoticePanel").hidden = true; });
+      $("superAdminNoticeBell")?.addEventListener("click",() => { $("superAdminNoticePanel").hidden = !$("superAdminNoticePanel").hidden; });
+      $("superAdminNoticeClose")?.addEventListener("click",() => { $("superAdminNoticePanel").hidden = true; });
       document.addEventListener("click",e => { const w=$("superAdminNoticeWrap"); if (w && !w.contains(e.target)) $("superAdminNoticePanel").hidden=true; });
     }
     async function showPendingTrackAssignmentNotifications(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
@@ -8493,7 +8493,7 @@ input,select,textarea{min-width:0}
       bindVoice("trackContextVoiceButton", "trackCreateContext", "trackContextVoiceStatus");
     })();
 
-    $("questLibraryList").addEventListener("click", event => {
+    $("questLibraryList")?.addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
       if (shareButton) {
         event.preventDefault();
@@ -8508,25 +8508,25 @@ input,select,textarea{min-width:0}
       const button = event.target.closest("[data-open-quest]");
       if (button) selectTrackById(button.dataset.openQuest);
     });
-    $("shareActiveTrack").addEventListener("click", event => openShareControls(activeTrackId, event.currentTarget));
-    $("shareClose").addEventListener("click", () => closeShareControls());
-    $("shareBackdrop").addEventListener("click", () => closeShareControls());
-    $("shareEnabled").addEventListener("change", handleShareEnabledChange);
-    $("shareShowGlobal").addEventListener("change", () => handleSharePrivacyChange("shareShowGlobal", "show_global_stats"));
-    $("shareShowActivity").addEventListener("change", () => handleSharePrivacyChange("shareShowActivity", "show_activity"));
-    $("shareShowFocus").addEventListener("change", () => handleSharePrivacyChange("shareShowFocus", "show_current_focus"));
-    $("shareCopy").addEventListener("click", copyShareLink);
-    $("shareWeb").addEventListener("click", shareLinkWithDevice);
-    $("shareRegenerate").addEventListener("click", () => showShareConfirmation("regenerate"));
-    $("shareStop").addEventListener("click", () => showShareConfirmation("stop"));
-    $("shareConfirmYes").addEventListener("click", runShareConfirmation);
-    $("shareConfirmNo").addEventListener("click", () => {
+    $("shareActiveTrack")?.addEventListener("click", event => openShareControls(activeTrackId, event.currentTarget));
+    $("shareClose")?.addEventListener("click", () => closeShareControls());
+    $("shareBackdrop")?.addEventListener("click", () => closeShareControls());
+    $("shareEnabled")?.addEventListener("change", handleShareEnabledChange);
+    $("shareShowGlobal")?.addEventListener("change", () => handleSharePrivacyChange("shareShowGlobal", "show_global_stats"));
+    $("shareShowActivity")?.addEventListener("change", () => handleSharePrivacyChange("shareShowActivity", "show_activity"));
+    $("shareShowFocus")?.addEventListener("change", () => handleSharePrivacyChange("shareShowFocus", "show_current_focus"));
+    $("shareCopy")?.addEventListener("click", copyShareLink);
+    $("shareWeb")?.addEventListener("click", shareLinkWithDevice);
+    $("shareRegenerate")?.addEventListener("click", () => showShareConfirmation("regenerate"));
+    $("shareStop")?.addEventListener("click", () => showShareConfirmation("stop"));
+    $("shareConfirmYes")?.addEventListener("click", runShareConfirmation);
+    $("shareConfirmNo")?.addEventListener("click", () => {
       if (shareBusy) return;
       $("shareConfirmation").hidden = true;
       shareConfirmAction = null;
       $("shareRegenerate").focus();
     });
-    $("shareRetry").addEventListener("click", retryShareLinks);
+    $("shareRetry")?.addEventListener("click", retryShareLinks);
     document.addEventListener("keydown", handleShareKeydown);
     document.addEventListener("pointerdown", event => {
       if ($("shareControls").hidden || shareBusy) return;
@@ -8536,7 +8536,7 @@ input,select,textarea{min-width:0}
       closeShareControls();
     });
     window.addEventListener("resize", positionSharePanel, { passive: true });
-    $("trackHomeSearch").addEventListener("input", () => renderTrackHome());
+    $("trackHomeSearch")?.addEventListener("input", () => renderTrackHome());
     window.addEventListener("focus", () => {
       if (authUser && !localOnlyMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
@@ -8545,10 +8545,10 @@ input,select,textarea{min-width:0}
         void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
       }
     });
-    $("createQuest").addEventListener("click", createBlankQuest);
-    $("importQuest").addEventListener("click", () => openBuilder("import"));
-    $("trackHomeExport").addEventListener("click", () => $("export").click());
-    $("returnToTrack").addEventListener("click", closeTrackHome);
+    $("createQuest")?.addEventListener("click", createBlankQuest);
+    $("importQuest")?.addEventListener("click", () => openBuilder("import"));
+    $("trackHomeExport")?.addEventListener("click", () => $("export").click());
+    $("returnToTrack")?.addEventListener("click", closeTrackHome);
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (localOnlyMode) return true;
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
@@ -9476,12 +9476,12 @@ input,select,textarea{min-width:0}
       })();
       return authLifecycle.bootstrapPromise;
     }
-    $("authSigninTab").addEventListener("click", () => setAuthMode("signin"));
-    $("authSignupTab").addEventListener("click", () => setAuthMode("signup"));
-    $("authNavButton").addEventListener("click", () => {
+    $("authSigninTab")?.addEventListener("click", () => setAuthMode("signin"));
+    $("authSignupTab")?.addEventListener("click", () => setAuthMode("signup"));
+    $("authNavButton")?.addEventListener("click", () => {
       window.location.assign("/pages/auth/login.html?return=" + encodeURIComponent("/pages/app/dashboard.html?offline=1"));
     });
-    $("authLegacyConfirm").addEventListener("change", () => {
+    $("authLegacyConfirm")?.addEventListener("change", () => {
       const confirmed = $("authLegacyConfirm").checked;
       $("authMigrationTools").hidden = !confirmed;
       $("authExportTrack").hidden = true;
@@ -9496,7 +9496,7 @@ input,select,textarea{min-width:0}
         ? "Found unlinked browser data. It has not been loaded into Follow Path."
         : "No legacy browser-only backup was found.";
     });
-    $("authExportTrack").addEventListener("click", () => {
+    $("authExportTrack")?.addEventListener("click", () => {
       const legacyTrack = readLegacyJson("learningQuestTrackContent");
       if (!legacyTrack) {
         $("authLegacyMessage").textContent = "The browser-only track backup is no longer available.";
@@ -9505,7 +9505,7 @@ input,select,textarea{min-width:0}
       const trackName = legacyTrack.track?.name || "Follow Path";
       downloadJSON(legacyTrack, `${trackName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.followtrack`);
     });
-    $("authExportProgress").addEventListener("click", () => {
+    $("authExportProgress")?.addEventListener("click", () => {
       const legacyProgress = readLegacyJson("devAngularQuestPremium_v3");
       if (!legacyProgress) {
         $("authLegacyMessage").textContent = "The browser-only progress backup is no longer available.";
@@ -9518,7 +9518,7 @@ input,select,textarea{min-width:0}
         `${trackName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-progress.questbackup`
       );
     });
-    $("authStatusRetry").addEventListener("click", async () => {
+    $("authStatusRetry")?.addEventListener("click", async () => {
       const retry = authLifecycle.retryAction;
       if (typeof retry !== "function") return;
       $("authStatusRetry").disabled = true;
@@ -9530,8 +9530,8 @@ input,select,textarea{min-width:0}
         $("authStatusRetry").disabled = false;
       }
     });
-    $("authStatusSignOut").addEventListener("click", () => signOutCurrentUser({ skipSave: true }));
-    $("authForgotPassword").addEventListener("click", async () => {
+    $("authStatusSignOut")?.addEventListener("click", () => signOutCurrentUser({ skipSave: true }));
+    $("authForgotPassword")?.addEventListener("click", async () => {
       if (!supabaseClient) return;
       const email = $("authEmail").value.trim();
       if (!email) {
@@ -9554,7 +9554,7 @@ input,select,textarea{min-width:0}
         button.disabled = false;
       }
     });
-    $("authForm").addEventListener("submit", async e => {
+    $("authForm")?.addEventListener("submit", async e => {
       e.preventDefault();
       if (!supabaseClient) return;
       const email = $("authEmail").value.trim(), password = $("authPassword").value;
@@ -9677,11 +9677,11 @@ input,select,textarea{min-width:0}
         authLifecycle.signOutPromise = null;
       }
     }
-    $("signOut").addEventListener("click", () => signOutCurrentUser());
-    $("trackSwitcher").addEventListener("change", async e => {
+    $("signOut")?.addEventListener("click", () => signOutCurrentUser());
+    $("trackSwitcher")?.addEventListener("change", async e => {
       if (e.target.value) await selectTrackById(e.target.value);
     });
-    $("duplicateTrack").addEventListener("click", async () => {
+    $("duplicateTrack")?.addEventListener("click", async () => {
       if (!authUser || !activeTrackId) return;
       try {
         const { data: duplicateId, error } = await supabaseClient.rpc("duplicate_track", {
@@ -9837,11 +9837,11 @@ input,select,textarea{min-width:0}
         if (trackRemovalTarget) confirmButton.textContent = "Remove Track";
       }
     }
-    $("confirmTrackRemoval").addEventListener("click", () => {
+    $("confirmTrackRemoval")?.addEventListener("click", () => {
       if (trackRemovalTarget) removeTrackFromLibrary(trackRemovalTarget.trackId);
     });
-    $("cancelTrackRemoval").addEventListener("click", () => closeTrackRemovalConfirmation());
-    $("trackRemovalModal").addEventListener("click", event => {
+    $("cancelTrackRemoval")?.addEventListener("click", () => closeTrackRemovalConfirmation());
+    $("trackRemovalModal")?.addEventListener("click", event => {
       if (event.target === $("trackRemovalModal")) closeTrackRemovalConfirmation();
     });
     document.addEventListener("keydown", event => {
@@ -9862,14 +9862,14 @@ input,select,textarea{min-width:0}
         }
       }
     });
-    $("removeTrack").addEventListener("click", event => {
+    $("removeTrack")?.addEventListener("click", event => {
       openTrackRemovalConfirmation(activeTrackId, event.currentTarget);
     });
-    $("authChooseAvatar").addEventListener("click", () => {
+    $("authChooseAvatar")?.addEventListener("click", () => {
       cropContext = "signup";
       $("avatarFile").click();
     });
-    $("profileChangeAvatar").addEventListener("click", () => {
+    $("profileChangeAvatar")?.addEventListener("click", () => {
       cropContext = "profile";
       $("avatarFile").click();
     });
@@ -9937,44 +9937,44 @@ input,select,textarea{min-width:0}
       ctx.drawImage($("avatarCropCanvas"), 8, 8, 304, 304, 0, 0, 512, 512);
       return new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.92));
     }
-    $("avatarZoom").addEventListener("input", e => {
+    $("avatarZoom")?.addEventListener("input", e => {
       cropScale = Number(e.target.value) / 100;
       drawAvatarCrop();
     });
-    $("avatarZoomIn").addEventListener("click", () => {
+    $("avatarZoomIn")?.addEventListener("click", () => {
       const zoom = $("avatarZoom");
       zoom.value = String(Math.min(300, Number(zoom.value) + 10));
       cropScale = Number(zoom.value) / 100;
       drawAvatarCrop();
     });
-    $("avatarZoomOut").addEventListener("click", () => {
+    $("avatarZoomOut")?.addEventListener("click", () => {
       const zoom = $("avatarZoom");
       zoom.value = String(Math.max(100, Number(zoom.value) - 10));
       cropScale = Number(zoom.value) / 100;
       drawAvatarCrop();
     });
-    $("avatarCropCanvas").addEventListener("pointerdown", e => {
+    $("avatarCropCanvas")?.addEventListener("pointerdown", e => {
       cropDrag = { x: e.clientX, y: e.clientY, offsetX: cropOffsetX, offsetY: cropOffsetY };
       e.currentTarget.setPointerCapture(e.pointerId);
     });
-    $("avatarCropCanvas").addEventListener("pointermove", e => {
+    $("avatarCropCanvas")?.addEventListener("pointermove", e => {
       if (!cropDrag) return;
       cropOffsetX = cropDrag.offsetX + e.clientX - cropDrag.x;
       cropOffsetY = cropDrag.offsetY + e.clientY - cropDrag.y;
       drawAvatarCrop();
     });
-    $("avatarCropCanvas").addEventListener("pointerup", () => { cropDrag = null });
-    $("avatarCropCanvas").addEventListener("pointercancel", () => { cropDrag = null });
-    $("avatarCropCancel").addEventListener("click", () => {
+    $("avatarCropCanvas")?.addEventListener("pointerup", () => { cropDrag = null });
+    $("avatarCropCanvas")?.addEventListener("pointercancel", () => { cropDrag = null });
+    $("avatarCropCancel")?.addEventListener("click", () => {
       $("avatarCropModal").hidden = true;
       if (cropContext === "profile") $("profileModal").hidden = false;
       cropImage = null;
     });
-    $("avatarCropReplace").addEventListener("click", () => {
+    $("avatarCropReplace")?.addEventListener("click", () => {
       $("avatarCropModal").hidden = true;
       $("avatarFile").click();
     });
-    $("avatarCropSave").addEventListener("click", async () => {
+    $("avatarCropSave")?.addEventListener("click", async () => {
       const blob = await cropCanvasToBlob();
       if (!blob) { toast("Could not prepare this photo"); return }
       if (cropContext === "signup") {
@@ -10052,9 +10052,9 @@ input,select,textarea{min-width:0}
         console.error("Profile load failed", error);
       }
     }
-    $("profileCancel").addEventListener("click", () => { $("profileModal").hidden = true });
-    $("profileModal").addEventListener("click", e => { if (e.target === $("profileModal")) $("profileModal").hidden = true });
-    $("profileRemoveAvatar").addEventListener("click", async () => {
+    $("profileCancel")?.addEventListener("click", () => { $("profileModal").hidden = true });
+    $("profileModal")?.addEventListener("click", e => { if (e.target === $("profileModal")) $("profileModal").hidden = true });
+    $("profileRemoveAvatar")?.addEventListener("click", async () => {
       if (!authUser) return;
       try {
         const path = `${authUser.id}/avatar.jpg`;
@@ -10078,7 +10078,7 @@ input,select,textarea{min-width:0}
         toast("Could not remove profile picture");
       }
     });
-    $("profileSave").addEventListener("click", async () => {
+    $("profileSave")?.addEventListener("click", async () => {
       const username = $("profileUsername").value.trim().toLowerCase();
       const displayName = $("profileDisplayName").value.trim();
       if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
@@ -10115,16 +10115,16 @@ input,select,textarea{min-width:0}
         $("profileSave").disabled = false;
       }
     });
-    $("profileAvatar").addEventListener("click", () => {
+    $("profileAvatar")?.addEventListener("click", () => {
       if (authUser) openProfileEditor();
     });
-    $("profileAvatar").addEventListener("keydown", e => {
+    $("profileAvatar")?.addEventListener("keydown", e => {
       if ((e.key === "Enter" || e.key === " ") && authUser) {
         e.preventDefault();
         openProfileEditor();
       }
     });
-    $("avatarFile").addEventListener("change", async e => {
+    $("avatarFile")?.addEventListener("change", async e => {
       const file = e.target.files?.[0];
       if (!file) return;
       if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -10272,7 +10272,7 @@ input,select,textarea{min-width:0}
       if (!next) next = { kind: "SYLLABUS COMPLETE", title: "Your core checklist is complete. Use the revision queue and practice areas to sharpen recall.", module: 0, tab: "topics", detail: TRACK.name || "Learning track", action: "Review your progress" };
       const weekLabel = weekMs ? fmtMinutes(weekMs) : "No sessions yet";
       host.innerHTML = `<div class="focus-card"><div class="focus-main"><div class="focus-eyebrow"><span class="focus-spark">✦</span> YOUR NEXT MOVE</div><div class="focus-kind">${next.kind}</div><h3>${esc(next.title)}</h3><p>${esc(next.detail)} <span>·</span> ${reviewedTopics.length + reviewedQuestions.length ? `${reviewedTopics.length + reviewedQuestions.length} item${reviewedTopics.length + reviewedQuestions.length === 1 ? "" : "s"} in your revision queue` : "Picked from your next unfinished step"}</p><button class="focus-cta" id="focusGo">${next.action}<span>↗</span></button></div><div class="week-panel"><div class="week-head"><div><small>STUDY RHYTHM</small><b>${weekLabel}</b></div><span>LAST 7 DAYS</span></div><div class="week-bars">${days.map((x, i) => `<div class="week-day" title="${x.d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}: ${fmtMinutes(x.ms)}"><div class="week-track"><i style="height:${x.ms ? Math.max(9, Math.round(x.ms / maxMs * 100)) : 3}%"></i></div><small>${["S", "M", "T", "W", "T", "F", "S"][x.d.getDay()]}</small></div>`).join("")}</div><div class="week-foot"><span>${state.sessions.filter(x => Date.now() - x.endedAt < 7 * 86400000).length} sessions logged</span><span>${days.filter(x => x.ms > 0).length}/7 active days</span></div></div></div>`;
-      $("focusGo").addEventListener("click", () => { setView("modules"); phase = "all"; document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x.dataset.phase === "all")); query = ""; $("search").value = ""; activeModule = next.module; render(); requestAnimationFrame(() => { let card = $("mod-" + next.module); card?.scrollIntoView({ behavior: "smooth", block: "center" }); if (card) { let tab = card.querySelector(`[data-tab="${next.tab}"]`); tab?.click() } }) });
+      $("focusGo")?.addEventListener("click", () => { setView("modules"); phase = "all"; document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x.dataset.phase === "all")); query = ""; $("search").value = ""; activeModule = next.module; render(); requestAnimationFrame(() => { let card = $("mod-" + next.module); card?.scrollIntoView({ behavior: "smooth", block: "center" }); if (card) { let tab = card.querySelector(`[data-tab="${next.tab}"]`); tab?.click() } }) });
     }
 
     function fmtMinutes(ms) { let n = Math.max(0, Math.round(ms / 60000)); return n < 60 ? `${n}m` : `${Math.floor(n / 60)}h ${n % 60}m` }
@@ -10629,14 +10629,14 @@ input,select,textarea{min-width:0}
       updateViewHeader();
       render();
     }
-    $("reset").addEventListener("click", () => {
+    $("reset")?.addEventListener("click", () => {
       if (!activeTrackId) { toast("No learning track is selected"); return }
       $("resetModalDescription").textContent = `Reset progress for "${TRACK.name}"? Topic completions, mastery states, practice progress, interview progress and track-specific activity will be reset. Your track content, other tracks and global XP, rank, league and streak history will be preserved.`;
       $("resetModal").hidden = false;
     });
-    $("cancelReset").addEventListener("click", () => { $("resetModal").hidden = true });
-    $("resetModal").addEventListener("click", e => { if (e.target === $("resetModal")) $("resetModal").hidden = true });
-    $("confirmReset").addEventListener("click", async () => {
+    $("cancelReset")?.addEventListener("click", () => { $("resetModal").hidden = true });
+    $("resetModal")?.addEventListener("click", e => { if (e.target === $("resetModal")) $("resetModal").hidden = true });
+    $("confirmReset")?.addEventListener("click", async () => {
       if (!activeTrackId) return;
       const previous = state, fresh = normalizeProgressState(null);
       $("confirmReset").disabled = true;
@@ -10694,8 +10694,8 @@ input,select,textarea{min-width:0}
         menu.querySelector("button:not([hidden])")?.focus();
       });
     }
-    $("hamburger").addEventListener("click", () => $("hamburger").getAttribute("aria-expanded") === "true" ? closeMoreMenu() : openMoreMenu());
-    $("moreMenu").addEventListener("click", e => {
+    $("hamburger")?.addEventListener("click", () => $("hamburger").getAttribute("aria-expanded") === "true" ? closeMoreMenu() : openMoreMenu());
+    $("moreMenu")?.addEventListener("click", e => {
       if (e.target.closest("#mobileMenuClose")) {
         closeMoreMenu(true);
         return;
@@ -10845,9 +10845,9 @@ input,select,textarea{min-width:0}
       $("moreMenu").classList.toggle("no-active-track", !hasTrack);
     }
     syncMoreMenuActions();
-    $("nav").addEventListener("click", e => { let b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view) });
-    $("phases").addEventListener("click", e => { let b = e.target.closest("[data-phase]"); if (!b) return; phase = b.dataset.phase; document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x === b)); render() });
-    $("search").addEventListener("input", e => { query = e.target.value.toLowerCase().trim(); moduleTabSelection.clear(); render() });
+    $("nav")?.addEventListener("click", e => { let b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view) });
+    $("phases")?.addEventListener("click", e => { let b = e.target.closest("[data-phase]"); if (!b) return; phase = b.dataset.phase; document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x === b)); render() });
+    $("search")?.addEventListener("input", e => { query = e.target.value.toLowerCase().trim(); moduleTabSelection.clear(); render() });
     function serializeRewards(list = rewards) { return (Array.isArray(list) ? list : []).map((r, i) => ({ ...r, id: r.id || `reward-${i + 1}`, type: r.type || "milestone", description: r.description || r.message || "A small reward to recognise your progress.", triggerType: r.triggerType || "module", ...(r.triggerType === "track" ? {} : { triggerIndex: Number.isInteger(r.triggerIndex) ? r.triggerIndex : (Number.isInteger(r.module) ? r.module - 1 : 0) }) })); }
     function rewardTriggerType(r) { return r.triggerType || (Number.isInteger(r.module) ? "module" : "module") }
     function rewardTriggerIndex(r) { return Number.isInteger(r.triggerIndex) ? r.triggerIndex : (Number.isInteger(r.module) ? r.module - 1 : -1) }
@@ -11153,7 +11153,7 @@ input,select,textarea{min-width:0}
       const items = state.workspaceItems || [];
       if (!sections.length) {
         root.innerHTML = `<div class="empty"><b>No workspace sections yet</b><p>Create a section for exams, interviews, resources or practical work.</p><button class="btn primary" id="createWorkspaceSection">Create first section</button></div>`;
-        $("createWorkspaceSection").addEventListener("click", createWorkspaceSection);
+        $("createWorkspaceSection")?.addEventListener("click", createWorkspaceSection);
         return;
       }
       root.innerHTML = sections.map(section => {
@@ -11308,7 +11308,7 @@ input,select,textarea{min-width:0}
     }
     let rewardReturnFocus = null; function openReward(i) { let r = rewards[i]; if (!r) return; if (!$("modal").classList.contains("show")) rewardReturnFocus = document.activeElement; $("giftIcon").textContent = r.icon || "🎁"; $("giftTitle").textContent = r.title || "Milestone reward"; $("giftMessage").textContent = rewardDescription(r); $("giftPrice").textContent = r.price || r.costLabel || "A reward you chose"; $("giftReason").textContent = rewardReason(r); $("modal").dataset.reward = i; $("claim").textContent = state.claimed.includes(i) ? "Already claimed ✓" : "Claim my reward"; $("claim").disabled = state.claimed.includes(i); $("modal").classList.add("show"); activeReward = i; requestAnimationFrame(() => $("claim").focus()) }
     function closeReward() { $("modal").classList.remove("show"); if (rewardReturnFocus && rewardReturnFocus.isConnected) rewardReturnFocus.focus(); rewardReturnFocus = null; if (rewardQueue.length && !rewardQueueTimer) rewardQueueTimer = setTimeout(showNextReward, 220) }
-    $("claim").addEventListener("click", async () => {
+    $("claim")?.addEventListener("click", async () => {
       if (activeReward < 0 || state.claimed.includes(activeReward)) return;
       const reward = rewards[activeReward];
       if (!guestMode && authUser && activeTrackId && reward) {
@@ -11332,7 +11332,7 @@ input,select,textarea{min-width:0}
       state.claimed.push(activeReward);
       save(); stats(); closeReward();
       toast("Reward claimed. Enjoy it within your budget.");
-    }); document.addEventListener("keydown", e => { if (!$("modal").classList.contains("show")) return; if (e.key === "Escape") { e.preventDefault(); closeReward(); return } if (e.key === "Tab") { const focusable = [...$("modal").querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length); if (!focusable.length) { e.preventDefault(); return } const first = focusable[0], last = focusable[focusable.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() } } }); $("later").addEventListener("click", closeReward); $("modal").addEventListener("click", e => { if (e.target === $("modal")) closeReward() });
+    }); document.addEventListener("keydown", e => { if (!$("modal").classList.contains("show")) return; if (e.key === "Escape") { e.preventDefault(); closeReward(); return } if (e.key === "Tab") { const focusable = [...$("modal").querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length); if (!focusable.length) { e.preventDefault(); return } const first = focusable[0], last = focusable[focusable.length - 1]; if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() } } }); $("later")?.addEventListener("click", closeReward); $("modal")?.addEventListener("click", e => { if (e.target === $("modal")) closeReward() });
     function downloadJSON(data, filename) {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = filename; a.click();
@@ -11928,17 +11928,17 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         : "Enter a track name before importing.";
       $("importOptionsStatus").classList.toggle("is-error", !hasName);
     }
-    $("importTrackName").addEventListener("input", event => syncImportTrackOption("name", event.target.value));
-    $("importTrackSubtitle").addEventListener("input", event => syncImportTrackOption("subtitle", event.target.value));
-    $("importTrackDescription").addEventListener("input", event => syncImportTrackOption("description", event.target.value));
-    $("importJSON").addEventListener("input", () => {
+    $("importTrackName")?.addEventListener("input", event => syncImportTrackOption("name", event.target.value));
+    $("importTrackSubtitle")?.addEventListener("input", event => syncImportTrackOption("subtitle", event.target.value));
+    $("importTrackDescription")?.addEventListener("input", event => syncImportTrackOption("description", event.target.value));
+    $("importJSON")?.addEventListener("input", () => {
       builderImportData = null; $("applyImport").disabled = true;
       $("importSummary").textContent = "Check the JSON before importing";
       $("importChips").innerHTML = '<span class="vchip neutral">Content changed · validate again</span>';
       $("importErrors").textContent = ""; $("importPreview").hidden = true;
     });
-    $("importJSON").addEventListener("blur", () => { if ($("importJSON").value.trim()) validateImportText() });
-    $("checkImport").addEventListener("click", () => {
+    $("importJSON")?.addEventListener("blur", () => { if ($("importJSON").value.trim()) validateImportText() });
+    $("checkImport")?.addEventListener("click", () => {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Checking your file"; $("loadingCaption").textContent = "Checking the track name, modules and required fields…";
       setTimeout(() => {
         const ok = validateImportText(); $("builderLoading").hidden = true;
@@ -11946,13 +11946,13 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         else $("importErrors").scrollIntoView({ block: "nearest", behavior: "smooth" });
       }, 180);
     });
-    $("chooseImportFile").addEventListener("click", () => $("builderFile").click());
-    $("importDrop").addEventListener("dragover", e => { e.preventDefault(); $("importDrop").style.borderColor = "#9b8cff" });
-    $("importDrop").addEventListener("dragleave", () => $("importDrop").style.borderColor = "");
-    $("importDrop").addEventListener("drop", e => { e.preventDefault(); $("importDrop").style.borderColor = ""; const f = e.dataTransfer.files[0]; if (f) readImportFile(f) });
+    $("chooseImportFile")?.addEventListener("click", () => $("builderFile").click());
+    $("importDrop")?.addEventListener("dragover", e => { e.preventDefault(); $("importDrop").style.borderColor = "#9b8cff" });
+    $("importDrop")?.addEventListener("dragleave", () => $("importDrop").style.borderColor = "");
+    $("importDrop")?.addEventListener("drop", e => { e.preventDefault(); $("importDrop").style.borderColor = ""; const f = e.dataTransfer.files[0]; if (f) readImportFile(f) });
 
-    $("importDrop").addEventListener("click", event => { if (event.target.closest("button")) return; $("builderFile").click(); });
-    $("builderFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) readImportFile(f); e.target.value = "" });
+    $("importDrop")?.addEventListener("click", event => { if (event.target.closest("button")) return; $("builderFile").click(); });
+    $("builderFile")?.addEventListener("change", e => { const f = e.target.files[0]; if (f) readImportFile(f); e.target.value = "" });
     async function readImportFile(file) {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Reading your track file"; $("loadingCaption").textContent = `Loading ${file.name}…`;
       try {
@@ -11972,7 +11972,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       } catch (e) { $("importJSON").value = ""; validateImportText(); $("importSummary").textContent = "Could not read this file"; $("importErrors").textContent = e.message; $("selectedImportFile").hidden = true; $("trackFlowCheckFile").disabled = true }
       finally { setTimeout(() => $("builderLoading").hidden = true, 450) }
     }
-    $("applyImport").addEventListener("click", async () => {
+    $("applyImport")?.addEventListener("click", async () => {
       if (!validateImportText()) return;
       const { data: x, kind } = builderImportData;
       const old = {
@@ -12274,10 +12274,10 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         toast("Could not save changes. Your previous track is still active."); console.error("Track editor save failed", e)
       }
     }
-    $("editTrack").addEventListener("click", openTrackEditor);
-    $("trackEditorClose").addEventListener("click", () => closeTrackEditor());
-    $("cancelTrackEdit").addEventListener("click", () => closeTrackEditor());
-    $("trackEditorOverlay").addEventListener("click", e => { if (e.target === $("trackEditorOverlay")) closeTrackEditor() });
+    $("editTrack")?.addEventListener("click", openTrackEditor);
+    $("trackEditorClose")?.addEventListener("click", () => closeTrackEditor());
+    $("cancelTrackEdit")?.addEventListener("click", () => closeTrackEditor());
+    $("trackEditorOverlay")?.addEventListener("click", e => { if (e.target === $("trackEditorOverlay")) closeTrackEditor() });
     document.addEventListener("keydown", e => {
       const overlay = $("trackEditorOverlay"); if (!overlay.classList.contains("open")) return;
       if (e.key === "Escape") { e.preventDefault(); closeTrackEditor(); return }
@@ -12295,18 +12295,18 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       $("sessionCustomDuration").classList.toggle("visible", button.dataset.duration === "custom");
       if (button.dataset.duration === "custom") requestAnimationFrame(() => $("sessionCustomMinutes").focus());
     }));
-    $("sessionModule").addEventListener("change", e => populateSessionTopics(e.target.value));
-    $("sessionStartConfirmed").addEventListener("click", startConfirmedFocusSession);
-    $("sessionCancelConfig").addEventListener("click", () => { $("sessionModal").hidden = true; });
-    $("sessionModal").addEventListener("click", e => { if (e.target === $("sessionModal")) $("sessionModal").hidden = true; });
-    $("dockPause").addEventListener("click", pauseOrResumeFocusSession);
-    $("dockFullscreen").addEventListener("click", openFocusFullscreen);
-    $("focusExit").addEventListener("click", closeFocusFullscreen);
-    $("focusSettings").addEventListener("click", () => focusRadialOpen ? closeFocusRadial() : openFocusRadial());
+    $("sessionModule")?.addEventListener("change", e => populateSessionTopics(e.target.value));
+    $("sessionStartConfirmed")?.addEventListener("click", startConfirmedFocusSession);
+    $("sessionCancelConfig")?.addEventListener("click", () => { $("sessionModal").hidden = true; });
+    $("sessionModal")?.addEventListener("click", e => { if (e.target === $("sessionModal")) $("sessionModal").hidden = true; });
+    $("dockPause")?.addEventListener("click", pauseOrResumeFocusSession);
+    $("dockFullscreen")?.addEventListener("click", openFocusFullscreen);
+    $("focusExit")?.addEventListener("click", closeFocusFullscreen);
+    $("focusSettings")?.addEventListener("click", () => focusRadialOpen ? closeFocusRadial() : openFocusRadial());
     document.addEventListener("click", e => {
       if (focusRadialOpen && !e.target.closest("#focusSettingsWrap")) closeFocusRadial();
     });
-    $("focusSyllabusOpen").addEventListener("click", openFocusSyllabus);
+    $("focusSyllabusOpen")?.addEventListener("click", openFocusSyllabus);
     document.querySelectorAll("[data-focus-action]").forEach(button => button.addEventListener("click", () => {
       const action = button.dataset.focusAction;
       closeFocusRadial();
@@ -12316,10 +12316,10 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       if (action === "cancel") cancelFocusSession();
       if (action === "finish") finishFocusSession(false);
     }));
-    $("focusSyllabusClose").addEventListener("click", () => { $("focusSyllabusPanel").hidden = true; persistFocusPanel(); });
-    $("focusSyllabusCompact").addEventListener("click", () => { $("focusSyllabusPanel").classList.toggle("compact"); persistFocusPanel(); });
-    $("focusSyllabusSearch").addEventListener("input", e => { focusPanelQuery = e.target.value.toLowerCase().trim(); renderFocusSyllabus(); });
-    $("focusSyllabusList").addEventListener("click", e => {
+    $("focusSyllabusClose")?.addEventListener("click", () => { $("focusSyllabusPanel").hidden = true; persistFocusPanel(); });
+    $("focusSyllabusCompact")?.addEventListener("click", () => { $("focusSyllabusPanel").classList.toggle("compact"); persistFocusPanel(); });
+    $("focusSyllabusSearch")?.addEventListener("input", e => { focusPanelQuery = e.target.value.toLowerCase().trim(); renderFocusSyllabus(); });
+    $("focusSyllabusList")?.addEventListener("click", e => {
       const moduleButton = e.target.closest("[data-focus-module]");
       if (moduleButton) {
         focusPanelModule = Number(moduleButton.dataset.focusModule);
@@ -12335,7 +12335,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         renderFocusSyllabus();
       }
     });
-    $("focusSyllabusList").addEventListener("change", e => {
+    $("focusSyllabusList")?.addEventListener("change", e => {
       const checkbox = e.target.closest("[data-focus-topic]");
       if (!checkbox) return;
       const topicIndex = Number(checkbox.dataset.focusTopic);
@@ -12348,14 +12348,14 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
     });
 
     let focusDrag = null;
-    $("focusSyllabusHead").addEventListener("pointerdown", e => {
+    $("focusSyllabusHead")?.addEventListener("pointerdown", e => {
       if (window.innerWidth <= 768) return;
       const panel = $("focusSyllabusPanel");
       const rect = panel.getBoundingClientRect();
       focusDrag = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
       panel.setPointerCapture(e.pointerId);
     });
-    $("focusSyllabusHead").addEventListener("pointermove", e => {
+    $("focusSyllabusHead")?.addEventListener("pointermove", e => {
       if (!focusDrag) return;
       const panel = $("focusSyllabusPanel");
       const width = panel.offsetWidth, height = panel.offsetHeight;
@@ -12365,8 +12365,8 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       panel.style.top = `${top}px`;
       panel.style.right = "auto";
     });
-    $("focusSyllabusHead").addEventListener("pointerup", () => { if (!focusDrag) return; focusDrag = null; persistFocusPanel(); });
-    $("focusSyllabusPanel").addEventListener("mouseup", persistFocusPanel);
+    $("focusSyllabusHead")?.addEventListener("pointerup", () => { if (!focusDrag) return; focusDrag = null; persistFocusPanel(); });
+    $("focusSyllabusPanel")?.addEventListener("mouseup", persistFocusPanel);
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         if (!$("sessionModal").hidden) $("sessionModal").hidden = true;
@@ -12374,17 +12374,17 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         else if (!$("focusFullscreen").hidden) closeFocusFullscreen();
       }
     });
-    $("saveTrackEdit").addEventListener("click", saveTrackEditor);
-    $("addEditorModule").addEventListener("click", () => handleEditorAction({ dataset: { editorAction: "add", kind: "module", index: "0" } }));
-    $("trackEditorOverlay").addEventListener("click", e => { const b = e.target.closest("[data-editor-action]"); if (b) handleEditorAction(b) });
-    $("trackEditorOverlay").addEventListener("input", e => { if (e.target.matches("[data-editor-field],#editorTrackName,#editorTrackDescription,#editorOwnerName")) { collectEditorFields(); markEditorDirty(); } });
-    $("trackEditorOverlay").addEventListener("dragstart", e => {
+    $("saveTrackEdit")?.addEventListener("click", saveTrackEditor);
+    $("addEditorModule")?.addEventListener("click", () => handleEditorAction({ dataset: { editorAction: "add", kind: "module", index: "0" } }));
+    $("trackEditorOverlay")?.addEventListener("click", e => { const b = e.target.closest("[data-editor-action]"); if (b) handleEditorAction(b) });
+    $("trackEditorOverlay")?.addEventListener("input", e => { if (e.target.matches("[data-editor-field],#editorTrackName,#editorTrackDescription,#editorOwnerName")) { collectEditorFields(); markEditorDirty(); } });
+    $("trackEditorOverlay")?.addEventListener("dragstart", e => {
       const row = e.target.closest('[data-editor-drag="module"],[data-editor-drag="item"]'); if (!row) return;
       editorDrag = { type: row.dataset.editorDrag, scope: row.dataset.scope, mi: Number(row.dataset.mi || 0), kind: row.dataset.kind, index: Number(row.dataset.index || 0) };
       e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "learning-quest-block"); row.classList.add("dragging");
     });
-    $("trackEditorOverlay").addEventListener("dragover", e => { if (!editorDrag) return; const row = e.target.closest('[data-editor-drag="module"],[data-editor-drag="item"]'); if (row) e.preventDefault() });
-    $("trackEditorOverlay").addEventListener("drop", e => {
+    $("trackEditorOverlay")?.addEventListener("dragover", e => { if (!editorDrag) return; const row = e.target.closest('[data-editor-drag="module"],[data-editor-drag="item"]'); if (row) e.preventDefault() });
+    $("trackEditorOverlay")?.addEventListener("drop", e => {
       if (!editorDrag) return; const row = e.target.closest('[data-editor-drag="module"],[data-editor-drag="item"]'); if (!row) return; e.preventDefault();
       const targetIndex = Number(row.dataset.index || row.dataset.mi || 0);
       if (editorDrag.type === "module" && row.dataset.editorDrag === "module") moveEditorTo(editorDraft.modules, editorDrag.index, targetIndex);
@@ -12406,7 +12406,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       }
       editorDrag = null; markEditorDirty(); renderTrackEditor();
     });
-    $("trackEditorOverlay").addEventListener("dragend", () => { editorDrag = null; document.querySelectorAll(".editor-module.dragging").forEach(x => x.classList.remove("dragging")) });
+    $("trackEditorOverlay")?.addEventListener("dragend", () => { editorDrag = null; document.querySelectorAll(".editor-module.dragging").forEach(x => x.classList.remove("dragging")) });
 
     function applyTrackBranding() {
       const owner = (TRACK.ownerName || "Learner").trim() || "Learner";
