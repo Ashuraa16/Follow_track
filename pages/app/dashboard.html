@@ -4849,6 +4849,43 @@
       gap: 10px
     }
 
+    .track-create-hero-button {
+      display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;
+      padding:0 22px;border:1px solid rgba(190,176,255,.55);border-radius:14px;
+      color:#fff;font:750 14px Manrope, sans-serif;letter-spacing:.01em;cursor:pointer;
+      background:linear-gradient(135deg,#8066ef 0%,#6248d9 52%,#4f3ab8 100%);
+      box-shadow:0 10px 28px rgba(99,72,217,.32),inset 0 1px rgba(255,255,255,.24);
+      transition:transform .18s ease,box-shadow .18s ease,filter .18s ease
+    }
+    .track-create-hero-button span{font-size:20px;line-height:1}
+    .track-create-hero-button:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 15px 34px rgba(99,72,217,.42),inset 0 1px rgba(255,255,255,.25)}
+    .track-create-hero-button:focus-visible,.track-create-submit:focus-visible,.track-create-cancel:focus-visible{outline:2px solid #c7baff;outline-offset:3px}
+    .track-create-workspace{padding:clamp(22px,4vw,36px);border:1px solid rgba(161,139,255,.3);border-radius:24px;
+      background:radial-gradient(ellipse at 92% 0%,rgba(128,104,239,.18),transparent 42%),linear-gradient(145deg,#151d30,#0d1422);
+      box-shadow:0 24px 70px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045)}
+    .track-create-workspace[hidden]{display:none!important}
+    .track-create-workspace-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}
+    .track-create-eyebrow{font-size:10px;font-weight:800;letter-spacing:.16em;color:#b9aaff}
+    .track-create-workspace-head h2{margin:8px 0 6px;font:800 clamp(22px,3vw,30px) Manrope,sans-serif;letter-spacing:-.03em;color:#f5f2ff}
+    .track-create-workspace-head p{max-width:620px;margin:0;color:#aeb8ca;font-size:13px;line-height:1.65}
+    .track-create-mark{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid #a18bff55;border-radius:15px;background:#a18bff18;color:#c9bcff;font-size:23px}
+    .track-create-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .track-create-field{display:grid;gap:8px;min-width:0;color:#e8e6f2;font-size:12px;font-weight:700}
+    .track-create-field-wide{grid-column:1/-1}
+    .track-create-field input,.track-create-field select,.track-create-field textarea{width:100%;min-width:0;box-sizing:border-box;border:1px solid #ffffff1c;border-radius:12px;background:#090f1c;color:#f4f2ff;padding:13px 14px;font:500 13px Inter, sans-serif;outline:none}
+    .track-create-field input,.track-create-field select{min-height:48px}
+    .track-create-field textarea{resize:vertical;min-height:86px;line-height:1.55}
+    .track-create-field input:focus,.track-create-field select:focus,.track-create-field textarea:focus{border-color:#a18bff;box-shadow:0 0 0 3px #a18bff20}
+    .track-create-field input::placeholder,.track-create-field textarea::placeholder{color:#778198}
+    .track-create-form-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:8px}
+    .track-create-form-footer>p{max-width:420px;margin:0;color:#98a4b9;font-size:11px;line-height:1.6}
+    .track-create-form-actions{display:flex;align-items:center;gap:10px}
+    .track-create-cancel,.track-create-submit{min-height:44px;padding:0 17px;border-radius:11px;font-size:12px;font-weight:750;cursor:pointer}
+    .track-create-cancel{border:1px solid #ffffff24;background:#ffffff08;color:#cbd2df}
+    .track-create-submit{border:1px solid #b9aaff66;background:linear-gradient(135deg,#8066ef,#5b43c8);color:white;box-shadow:0 8px 22px #6248d933}
+    .track-create-submit:disabled{opacity:.6;cursor:wait}
+    .track-create-feedback{grid-column:1/-1;min-height:18px;margin:0;color:#c4b7ff;font-size:12px}
+    @media(max-width:680px){.track-create-form{grid-template-columns:1fr}.track-create-field-wide{grid-column:auto}.track-create-form-footer{align-items:stretch;flex-direction:column}.track-create-form-actions{justify-content:flex-end}.track-create-hero-button{width:100%}.track-home-hero-actions{width:100%}.track-create-workspace-head{gap:10px}}
     .track-home-panel {
       min-width: 0;
       padding: clamp(16px, 3vw, 26px);
@@ -6620,10 +6657,48 @@ input,select,textarea{min-width:0}
           <p id="questLibraryDescription">Pick up where you left off and manage your learning tracks.</p>
         </div>
         <div class="track-home-hero-actions">
+          <button class="track-create-hero-button" id="openTrackCreate" type="button"><span aria-hidden="true">＋</span> Create a Track</button>
           <button class="builder-secondary" id="trackHomeExport" type="button" hidden>Save track file</button>
           <button class="btn subtle" id="returnToTrack" type="button" hidden>Continue current track</button>
         </div>
       </header>
+      <section class="track-create-workspace" id="trackCreateWorkspace" aria-labelledby="trackCreateWorkspaceTitle" hidden>
+        <div class="track-create-workspace-head">
+          <div>
+            <span class="track-create-eyebrow">START SOMETHING NEW</span>
+            <h2 id="trackCreateWorkspaceTitle">Build your next learning path</h2>
+            <p>Tell us what you want to learn. Follow Path will create an editable starter track for you.</p>
+          </div>
+          <span class="track-create-mark" aria-hidden="true">✦</span>
+        </div>
+        <form id="trackCreateForm" class="track-create-form">
+          <label class="track-create-field track-create-field-wide" for="trackCreateGoal">
+            <span>What do you want to learn?</span>
+            <input id="trackCreateGoal" name="goal" type="text" maxlength="160" placeholder="e.g. Unreal Engine game development with C++" required>
+          </label>
+          <label class="track-create-field" for="trackCreateLevel">
+            <span>Your current level</span>
+            <select id="trackCreateLevel" name="level">
+              <option value="Beginner">Beginner — starting from scratch</option>
+              <option value="Basic knowledge">Basic knowledge</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+          </label>
+          <label class="track-create-field" for="trackCreateOutcome">
+            <span>What do you want to achieve?</span>
+            <textarea id="trackCreateOutcome" name="outcome" rows="2" maxlength="500" placeholder="Describe the skill, project or outcome you want to reach."></textarea>
+          </label>
+          <div class="track-create-form-footer">
+            <p>Your track is created instantly as an editable five-module starter. You can expand it as you progress.</p>
+            <div class="track-create-form-actions">
+              <button class="track-create-cancel" id="cancelTrackCreate" type="button">Cancel</button>
+              <button class="track-create-submit" id="submitTrackCreate" type="submit"><span aria-hidden="true">✦</span> Create my track</button>
+            </div>
+          </div>
+          <p class="track-create-feedback" id="trackCreateFeedback" role="status" aria-live="polite"></p>
+        </form>
+      </section>
       <section class="track-home-panel" aria-labelledby="trackHomeListTitle">
         <div class="track-home-panel-head">
           <div>
@@ -8520,6 +8595,43 @@ input,select,textarea{min-width:0}
       closeShareControls();
     });
     window.addEventListener("resize", positionSharePanel, { passive: true });
+    $("openTrackCreate")?.addEventListener("click", () => {
+      const workspace = $("trackCreateWorkspace");
+      workspace.hidden = false;
+      $("trackCreateFeedback").textContent = "";
+      requestAnimationFrame(() => { workspace.scrollIntoView({ behavior: "smooth", block: "start" }); $("trackCreateGoal").focus({ preventScroll: true }); });
+    });
+    $("cancelTrackCreate")?.addEventListener("click", () => {
+      $("trackCreateWorkspace").hidden = true;
+      $("trackCreateForm").reset();
+      $("trackCreateFeedback").textContent = "";
+      $("openTrackCreate").focus({ preventScroll: true });
+    });
+    $("trackCreateForm")?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const submit = $("submitTrackCreate");
+      const goal = $("trackCreateGoal").value.trim();
+      if (!goal) { $("trackCreateGoal").focus(); return; }
+      submit.disabled = true;
+      submit.textContent = "Creating your track…";
+      $("trackCreateFeedback").textContent = "Preparing your learning path…";
+      try {
+        await createCustomDraftFromBrief({
+          goal,
+          level: $("trackCreateLevel").value,
+          mainGoal: $("trackCreateOutcome").value.trim() || goal
+        });
+        form.reset();
+        $("trackCreateWorkspace").hidden = true;
+      } catch (error) {
+        console.error("Could not create the learning track:", error);
+        $("trackCreateFeedback").textContent = error.message || "Could not create the track. Please try again.";
+      } finally {
+        submit.disabled = false;
+        submit.innerHTML = '<span aria-hidden="true">✦</span> Create my track';
+      }
+    });
     $("trackHomeSearch")?.addEventListener("input", () => renderTrackHome());
     window.addEventListener("focus", () => {
       if (authUser && !localOnlyMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
