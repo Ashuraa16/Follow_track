@@ -8126,7 +8126,7 @@ input,select,textarea{min-width:0}
         : `${tracks.length} ${tracks.length === 1 ? "track" : "tracks"} in your library`;
       $("returnToTrack").hidden = !activeTrackId;
       list.innerHTML = !tracks.length
-        ? '<div class="quest-library-empty"><b>No tracks yet</b><p>Create a blank track to plan your next goal, or import a track you already have.</p></div>'
+        ? '<div class="quest-library-empty"><b>No tracks yet</b><p>Use Create a Track above to plan your next learning goal.</p></div>'
         : !matchingTracks.length
           ? '<div class="quest-library-empty"><b>No matching tracks</b><p>Try another search term to find a track in your library.</p></div>'
           : matchingTracks.map(row => {
@@ -8399,7 +8399,6 @@ input,select,textarea{min-width:0}
         setOfflineTrackIdentity("offline-local-track");
         state = normalizeProgressState(null, DATA);
         saveLocalOnlySnapshot(pack);
-        closeBuilder();
         render(); renderSession(); syncTrackActions();
         if (!$("trackHomePage").hidden) closeTrackHome();
         toast("Your track is ready. Progress is saved on this device.");
@@ -8411,7 +8410,6 @@ input,select,textarea{min-width:0}
         setOfflineTrackIdentity("offline-local-track");
         state = normalizeProgressState(null, DATA);
         saveLocalOnlySnapshot(pack);
-        closeBuilder();
         render(); renderSession(); syncTrackActions();
         if (!$("trackHomePage").hidden) closeTrackHome();
         toast("Your track is ready. Progress is saved on this device.");
@@ -8419,7 +8417,6 @@ input,select,textarea{min-width:0}
       }
       const { data: trackId, error } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: pack });
       if (error) throw error;
-      closeBuilder();
       await refreshAvailableTracks();
       toast(isSpecialUser
         ? "Your track has been approved automatically and is ready in My Tracks."
@@ -8441,7 +8438,6 @@ input,select,textarea{min-width:0}
         setView("modules");
         renderSession();
         closeTrackHome();
-        closeBuilder();
         toast("Catalogue track added and opened");
         return enrolledTrackId;
       },
@@ -12099,7 +12095,6 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           importedTrackId = trackId;
         }
         $("builderLoading").hidden = true;
-        closeBuilder();
         if (kind === "content" || kind === "curriculum-v3") {
           openTrackHome();
           toast(localOnlyMode
