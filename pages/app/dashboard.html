@@ -4942,7 +4942,6 @@
     @media(max-width:600px){.goal-textarea-shell textarea{min-height:132px;padding-right:58px}.learning-goal-voice-button{right:9px;bottom:9px;width:40px;height:40px}.goal-optional-fields{margin-top:14px}.import-drop{min-height:200px;padding:22px 14px}.builder-tabs{padding:10px 14px}.builder-body{padding:16px 14px 20px}}
     @media(prefers-reduced-motion:reduce){.learning-goal-voice-button.is-listening{animation:none}}
 </style>
-  <link rel="stylesheet" href="../../assets/css/pages/learning-track-builder.css?v=20261224-1">
 
   <style id="simple-builder-overrides">
     .simple-create {
@@ -8899,165 +8898,7 @@ input,select,textarea{min-width:0}
     </section>
   </div>
 
-  <div class="builder-overlay" id="builderOverlay" aria-hidden="true">
-    <section class="builder-modal" role="dialog" aria-modal="true" aria-labelledby="builderTitle">
-      <header class="builder-head">
-        <div>
-          <div class="builder-eyebrow">FOLLOW TRACK</div>
-          <h2 id="builderTitle">Create a learning track</h2>
-          <p>Start with a goal or bring in a track file. We’ll guide you through the next step.</p>
-        </div>
-        <button class="builder-close" id="builderClose" type="button" aria-label="Close">×</button>
-      <nav class="track-flow-progress" aria-label="Track creation progress"><ol><li class="is-current" data-builder-step="1" aria-current="step"><span>1</span><b>Describe Goal</b></li><li data-builder-step="2"><span>2</span><b>Prompt Ready</b></li><li data-builder-step="3"><span>3</span><b>Use ChatGPT</b></li><li data-builder-step="4"><span>4</span><b>Upload Track</b></li><li data-builder-step="5"><span>5</span><b>Validate &amp; Import</b></li></ol></nav>
-      </header>
-      <nav class="builder-tabs" aria-label="Choose an action" hidden>
-        <button class="builder-tab active" data-builder-tab="build">Start with a goal</button>
-        <button class="builder-tab" data-builder-tab="import">Upload a track file</button>
-      </nav>
-      <div class="builder-body">
-        <div class="builder-pane active" id="builderBuild">
-<section class="track-create-panel">
-  <div class="track-create-heading">
-    <span class="track-create-kicker">CREATE A LEARNING TRACK</span>
-    <h3 id="trackCreateStepTitle">What do you want to learn?</h3>
-    <p id="trackCreateStepDescription">Start with one clear goal. You can add context if it helps.</p>
-  </div>
-  <ol class="track-flow-steps" aria-label="Creation progress" hidden>
-    <li class="is-current" data-flow-step="1" aria-current="step"><span>1</span><div><b>Your goal</b><small>Describe what you want to achieve</small></div></li>
-    <li data-flow-step="2"><span>2</span><div><b>Generate your track</b><small>Use an AI assistant to create the file</small></div></li>
-  </ol>
-  <form id="trackCreateForm" class="track-create-form">
-    <section class="track-flow-card is-active" id="trackFlowStep1">
-      <div class="track-field goal-input-wrap">
-        <label for="trackCreateGoal"><span>What do you want to learn?</span></label>
-        <div class="goal-textarea-shell">
-          <textarea id="trackCreateGoal" rows="5" maxlength="1500" required placeholder="Describe what you want to learn, build or achieve…"></textarea>
-          <button class="learning-goal-voice-button" id="trackGoalVoiceButton" type="button" aria-label="Start live voice input" aria-pressed="false" title="Speak your goal">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
-          </button>
-        </div>
-        <div class="track-goal-meta"><span class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Click the microphone to speak. Your speech will be written in this box.</span><span id="trackGoalCount">0 / 1,500</span></div>
-
-      </div>
-      <div class="track-create-required-grid">
-        <label class="track-field" for="trackCreateLevelSelect"><span>Current skill level <i class="required-mark">*</i></span><select id="trackCreateLevelSelect" required><option value="" selected disabled>Select your current level</option><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — practical experience</option><option value="Not sure — recommend for me">Not sure — recommend for me</option></select></label>
-        <label class="track-field" for="trackCreateOutcomeSelect"><span>Primary goal / intended outcome <i class="required-mark">*</i></span><select id="trackCreateOutcomeSelect" required><option value="" selected disabled>What do you want to achieve?</option><option value="Build real projects">Build real projects</option><option value="Learn a skill deeply">Learn a skill deeply</option><option value="Job / career preparation">Job / career preparation</option><option value="Interview preparation">Interview preparation</option><option value="Certification preparation">Certification preparation</option><option value="Academic study">Academic study</option><option value="Build a specific project">Build a specific project</option><option value="Explore the subject and recommend a path">Explore and recommend a path</option></select></label>
-      </div>
-      <details class="track-optional-details"><summary><b>Additional preferences (optional)</b><small>Add context, display name and reward preferences</small><span aria-hidden="true">⌄</span></summary><div class="track-optional-content">
-        <label class="track-field" for="trackCreateContext"><span>Additional context <i>Optional</i></span><textarea id="trackCreateContext" rows="3" maxlength="600" placeholder="Specific tools, projects, constraints or preferences…"></textarea></label>
-        <label class="track-field" for="trackCreateName"><span>Display name <i>Optional</i></span><input id="trackCreateName" type="text" maxlength="80" placeholder="Your preferred display name"></label>
-        <label class="track-field" for="trackCreateRewards"><span>Reward preferences <i>Optional</i></span><input id="trackCreateRewards" type="text" maxlength="240" placeholder="e.g. free experiences, books, gaming breaks"></label>
-      </div></details>
-      <input type="hidden" id="trackCreateLevel" value="">
-      <input type="hidden" id="trackCreateOutcome" value="">
-      <div class="track-create-footer">
-        <button class="builder-secondary" id="trackFlowCancel" type="button">Cancel</button>
-        <button class="builder-primary track-create-submit" id="trackCreateSubmit" type="submit">Next <span aria-hidden="true">→</span></button>
-      </div>
-    </section>
-  </form>
-  <section class="track-flow-card" id="trackFlowStep2" hidden>
-    <div class="track-flow-card-head"><span>STEP 2 OF 2</span><b>Your prompt is ready</b></div>
-    <p class="track-flow-help">Review the generated prompt, make any edits if needed, then copy it into a new ChatGPT conversation.</p>
-    <label class="track-field" for="trackFlowPromptPreview"><span>Generated prompt</span><textarea id="trackFlowPromptPreview" spellcheck="false" aria-label="Generated prompt"></textarea></label>
-    <div class="track-flow-actions"><button class="builder-secondary" id="trackFlowEditPrompt" type="button">Edit prompt</button><button class="builder-secondary" id="trackFlowRegeneratePrompt" type="button">Regenerate</button></div>
-    <div class="track-flow-actions">
-      <button class="builder-primary" id="trackFlowCopyPrompt" type="button">Copy prompt</button><button class="builder-primary" id="trackFlowContinueChat" type="button" disabled>Continue to ChatGPT →</button>
-      <button class="builder-secondary" id="trackFlowBack" type="button">Back</button>
-    </div>
-    <p class="track-flow-status" id="trackFlowCopyStatus" role="status" aria-live="polite">Copy the prompt to continue. Your goal will stay here.</p>
-    <div class="track-ai-actions">
-      <a class="builder-secondary track-open-chatgpt" id="trackFlowOpenChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" hidden>Open ChatGPT ↗</a>
-      <p>You can also paste the copied prompt into Claude, Gemini or any other LLM.</p>
-    </div>
-    <div class="track-create-footer track-next-footer">
-      <span>Once your AI assistant has generated the file, come back here.</span>
-      <button class="builder-primary" id="trackFlowNextImport" type="button" hidden>Next: upload file <span aria-hidden="true">→</span></button>
-    </div>
-    <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Having trouble generating the file?</button>
-  </section>
-  <section class="track-flow-card" id="trackFlowStep3" hidden>
-    <div class="track-flow-card-head"><span>STEP 3 OF 5</span><b>Continue in ChatGPT</b></div>
-    <p class="track-flow-help">Open a new ChatGPT conversation, paste your copied prompt, answer any clarification questions, and ask it to create the complete Follow Path track file.</p>
-    <ol class="track-chat-instructions"><li><span>1</span><div><b>Open a new conversation</b><small>Use the button below to open ChatGPT in a new tab.</small></div></li><li><span>2</span><div><b>Paste your copied prompt</b><small>Continue the conversation and provide any missing details when asked.</small></div></li><li><span>3</span><div><b>Download the track file</b><small>Ask ChatGPT to attach the completed .followtrack file and download it.</small></div></li></ol>
-    <div class="track-flow-actions"><a class="builder-primary" id="trackFlowOpenChatGPTStep3" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Open ChatGPT (new conversation) ↗</a></div>
-    <div class="track-create-footer"><button class="builder-secondary" id="trackFlowBackFromChat" type="button">← Back</button><button class="builder-primary" id="trackFlowNextImportStep3" type="button">I have downloaded my track — Next →</button></div>
-  </section>
-  <p class="track-create-status" id="trackCreateStatus" role="status" aria-live="polite"></p>
-</section>
-</section>
-<details class="simple-utilities"><summary>More options <span>Track export and progress backup</span></summary>
-<div class="simple-save-row"><div><b>Download this learning track</b><p>Save the syllabus and learning content as a reusable file.</p></div><button class="builder-secondary" id="simpleDownloadTrack" type="button">↓ Save track file</button></div>
-<div class="simple-save-row"><div><b>Back up my progress</b><p>Save completed topics and study history separately.</p></div><button class="builder-secondary" id="downloadProgress" type="button">↓ Back up progress</button></div></details>
-<div class="legacy-builder-controls" aria-hidden="true">
-<input type="hidden" id="simpleTrackIdea"><input type="hidden" id="simpleLevel"><input type="hidden" id="simpleGoal"><input type="hidden" id="simpleLearnerName"><input type="hidden" id="simpleRewardPreference">
-<input id="builderName"><input id="builderSubtitle"><input id="builderDescription"><textarea id="builderJSON"></textarea>
-<button id="checkContent" type="button"></button><button id="downloadContent" type="button"></button><button id="blankContent" type="button"></button><button id="loadCurrentContent" type="button"></button>
-<div id="validationSummary"></div><div id="validationChips"></div><div id="validationErrors"></div>
-<button id="copySimplePrompt" type="button"></button><span id="copyButtonIcon"></span><span id="copyButtonText"></span><span id="copyStatus"></span><span id="promptLivePill"></span><textarea id="learningGuidePromptPreviewText"></textarea>
-</div></div>
-<div class="builder-pane" id="builderImport">
-          <div class="builder-import-content" id="builderImportContent">
-          <p class="import-safety-note" role="note"><span aria-hidden="true">✓</span> Your existing tracks and progress stay untouched. This adds a new track to your library.</p>
-          <div class="import-intro" id="trackFlowImportIntro">
-            <div><b>Upload the file ChatGPT created</b>
-              <p>Choose the file you downloaded. We'll check it, then add your track to Follow Track.</p>
-            </div>
-          </div>
-          <div class="import-drop" id="importDrop" role="group" aria-label="Upload a Follow Path track file">
-            <div class="drop-icon" aria-hidden="true">⇧</div><b id="importDropTitle">Upload your track file here</b>
-            <span id="importDropHint">Drag and drop a .followtrack or .json file, or choose it from your device. Maximum 5 MB.</span>
-            <button class="builder-secondary" id="chooseImportFile" type="button">Browse files</button>
-            <input type="file" id="builderFile" accept=".followtrack,.followpath,.learningquest,.learningtrack,.json,application/json" hidden>
-            <small class="import-upload-location">Choose the downloaded file from your device. It is added to Follow Path after validation.</small>
-          </div>
-          <div class="selected-file" id="selectedImportFile" hidden></div>
-          <button class="builder-primary track-flow-check-file" id="trackFlowCheckFile" type="button" disabled>Check track →</button>
-          <details class="import-paste-details" hidden aria-hidden="true">
-            <summary>Advanced: paste file contents manually</summary>
-            <textarea id="importJSON" spellcheck="false"
-              placeholder="Paste the contents of a Follow Track export here…"></textarea>
-            <button class="builder-secondary" id="checkImport">Check pasted content</button>
-          </details>
-          <div class="builder-validation" id="importValidation" aria-live="polite" hidden>
-            <div class="validation-top"><b>File check</b><span id="importSummary">No file selected</span></div>
-            <div class="validation-chips" id="importChips"><span class="vchip neutral">Choose a file to begin</span>
-            </div>
-            <div class="validation-errors" id="importErrors"></div>
-          </div>
-          <div class="import-preview" id="importPreview" hidden></div>
-          <section class="import-track-options" id="importTrackOptions" hidden aria-labelledby="importTrackOptionsTitle">
-            <div class="import-options-heading">
-              <div><span class="simple-section-kicker">REVIEW BEFORE IMPORT</span><h3 id="importTrackOptionsTitle">Track details</h3><p>Check the information below. You can adjust these details now or use Edit Track after importing to change the full curriculum.</p></div>
-              <span class="import-owner" id="importTrackOwner"></span>
-            </div>
-            <div class="import-options-grid">
-              <label class="track-field" for="importTrackName"><span>Track name <i>Required</i></span><input id="importTrackName" type="text" maxlength="100" autocomplete="off"></label>
-              <label class="track-field" for="importTrackSubtitle"><span>Subtitle</span><input id="importTrackSubtitle" type="text" maxlength="160" autocomplete="off"></label>
-              <label class="track-field import-description-field" for="importTrackDescription"><span>Description</span><textarea id="importTrackDescription" rows="2" maxlength="500"></textarea></label>
-            </div>
-            <p class="import-options-status" id="importOptionsStatus" role="status" aria-live="polite">These details will be saved with your imported track.</p>
-            <details class="import-content-details">
-              <summary>Advanced: inspect modules, topics and activities</summary>
-              <div id="importTrackContents"></div>
-            </details>
-          </section>
-          <div class="builder-bottom" id="trackFlowImportFooter">
-            <button class="builder-secondary" id="builderBackToUpload" type="button">← Back to upload</button>
-            <div class="builder-note">Your file is checked first. It is added only after you choose Add track to my library.</div>
-            <div class="builder-actions"><button class="builder-primary" id="applyImport" disabled>Add track to my library
-                <span>→</span></button></div>
-          </div>
-          </div>
-        </div>
-      </div>
-      <div class="builder-loading" id="builderLoading" hidden>
-        <div class="loading-orbit"><i></i></div><b id="loadingTitle">Checking your content</b><span
-          id="loadingCaption">Inspecting fields and structure…</span>
-        <div class="loading-track"><i></i></div>
-      </div>
-    </section>
-  </div>
+  
 
   <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="giftTitle"
     aria-describedby="giftMessage">
@@ -13681,83 +13522,10 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       return out;
     }
 
-    let builderImportData = null, builderValidatedPack = null, builderReturnFocus = null;
-    const builderOverlay = $("builderOverlay");
-    function openBuilder(tab = "build") {
-      if (window.FollowPathCreateTrack) { window.FollowPathCreateTrack.open(tab); return; }
-      builderReturnFocus = document.activeElement;
-      builderOverlay.classList.add("open"); builderOverlay.setAttribute("aria-hidden", "false");
-      if (tab === "import") {
-        builderImportData = null;
-        $("builderFile").value = "";
-        $("trackFlowCheckFile").disabled = true;
-        $("importJSON").value = "";
-        $("selectedImportFile").hidden = true;
-        $("selectedImportFile").textContent = "";
-        $("importPreview").hidden = true;
-        $("importTrackOptions").hidden = true;
-        $("importValidation").hidden = true;
-        $("importSummary").textContent = "No file selected";
-        $("importChips").innerHTML = '<span class="vchip neutral">Choose a file to begin</span>';
-        $("importErrors").textContent = "";
-        $("applyImport").disabled = true;
-        $("applyImport").textContent = "Add to My Tracks →";
-      }
-      document.body.style.overflow = "hidden"; switchBuilderTab(tab);
-      requestAnimationFrame(() => { const body = builderOverlay.querySelector(".builder-body"); if (body) body.scrollTop = 0; if (tab === "import") setTrackFlowStep(4); else $("trackCreateGoal")?.focus({ preventScroll: true }); });
-      if (tab === "build") {
-        window.FollowTrackLearningGuide?.reset?.();
-        setTrackFlowStep(1);
-        $("trackCreateGoal").value=""; $("trackCreateContext").value=""; $("trackCreateLevelSelect").value=""; $("trackCreateOutcomeSelect").value=""; $("trackCreateName").value=""; $("trackCreateRewards").value="";
-        $("trackCreateStatus").textContent = "";
-         $("builderName").value = TRACK.name || "";
-        $("builderSubtitle").value = TRACK.subtitle || "";
-        $("builderDescription").value = TRACK.description || "";
-        $("builderJSON").value = JSON.stringify({ modules: editableModules(), coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards() }, null, 2);
-        builderValidatedPack = null; $("downloadContent").disabled = true;
-        $("validationSummary").textContent = "Check your content when you're ready";
-        $("validationChips").innerHTML = '<span class="vchip neutral">Ready when you are</span>';
-        $("validationErrors").textContent = "";
-      }
-    }
-    function closeBuilder() {
-      window.FollowPathCreateTrack?.closeFromApp?.();
-      builderOverlay.classList.remove("open");
-      builderOverlay.setAttribute("aria-hidden", "true");
-      document.body.style.overflow = "";
-      if (builderReturnFocus && typeof builderReturnFocus.focus === "function") builderReturnFocus.focus();
-      builderReturnFocus = null;
-    }
-    function switchBuilderTab(tab) {
-      const selectedTab = tab === "import" ? "import" : "build";
-      const buildPane = $("builderBuild");
-      const importPane = $("builderImport");
-      builderOverlay.querySelectorAll(".builder-tabs .builder-tab").forEach(button => {
-        const selected = button.dataset.builderTab === selectedTab;
-        button.classList.toggle("active", selected);
-        button.setAttribute("aria-selected", String(selected));
-        button.setAttribute("aria-pressed", String(selected));
-        button.setAttribute("tabindex", selected ? "0" : "-1");
-      });
-      buildPane.classList.toggle("active", selectedTab === "build");
-      importPane.classList.toggle("active", selectedTab === "import");
-      buildPane.hidden = selectedTab !== "build";
-      importPane.hidden = selectedTab !== "import";
-      // Keep visibility state in the DOM attributes/classes. CSS owns layout;
-      // inline display overrides previously caused conflicting builder-pane states.
-      [buildPane, importPane].forEach(pane => {
-        pane.style.removeProperty("display");
-        pane.style.removeProperty("visibility");
-        pane.style.removeProperty("opacity");
-      });
-      buildPane.setAttribute("aria-hidden", String(selectedTab !== "build"));
-      importPane.setAttribute("aria-hidden", String(selectedTab !== "import"));
-      $("builderTitle").textContent = "Create a learning track";
-      const description = builderOverlay.querySelector(".builder-head p");
-      if (description) description.textContent = "Turn your goal into a structured, import-ready Follow Path track.";
-      const body = builderOverlay.querySelector(".builder-body");
-      if (body) body.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    // The legacy Create a Track popup has been removed. Its replacement will own this flow.
+    function openBuilder() {}
+    function closeBuilder() {}
+    function switchBuilderTab() {}
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
     }
@@ -14013,26 +13781,6 @@ QUALITY STANDARD
 Act like a careful senior curriculum architect, not a prompt-to-outline generator. Ask when a decision changes the result; infer when the choice is low-risk; state assumptions; build a coherent learning experience; validate the import file; and deliver a useful artifact. The learner's short input is a starting point, not a limitation on the quality of the result.`;
     }
     window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
-    $("export").addEventListener("click", () => openBuilder("build"));
-    $("import").addEventListener("click", () => openBuilder("import"));
-    $("builderClose").addEventListener("click", closeBuilder);
-    builderOverlay.addEventListener("click", e => { if (e.target === builderOverlay) closeBuilder() });
-    document.addEventListener("keydown", e => {
-      if (!builderOverlay.classList.contains("open")) return;
-      if (e.key === "Escape") { e.preventDefault(); closeBuilder(); return; }
-      if (e.key !== "Tab") return;
-      const dialog = builderOverlay.querySelector(".builder-modal");
-      const focusable = [...dialog.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')]
-        .filter(el => !el.hidden && el.getClientRects().length);
-      if (!focusable.length) { e.preventDefault(); dialog.focus(); return; }
-      const first = focusable[0], last = focusable[focusable.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault(); first.focus();
-      }
-    });
-    document.querySelectorAll(".builder-tab").forEach(b => b.addEventListener("click", () => switchBuilderTab(b.dataset.builderTab)));
     ["builderName", "builderSubtitle", "builderDescription", "builderJSON"].forEach(id => $(id).addEventListener("input", () => {
       builderValidatedPack = null; $("downloadContent").disabled = true;
       $("validationSummary").textContent = "Check your content when you're ready";
