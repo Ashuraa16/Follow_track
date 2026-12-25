@@ -8931,27 +8931,20 @@ input,select,textarea{min-width:0}
       <div class="track-field goal-input-wrap">
         <label for="trackCreateGoal"><span>What do you want to learn?</span></label>
         <div class="goal-textarea-shell">
-          <textarea id="trackCreateGoal" rows="5" maxlength="500" required placeholder="Describe what you want to learn, build or achieve…"></textarea>
+          <textarea id="trackCreateGoal" rows="5" maxlength="1500" required placeholder="Describe what you want to learn, build or achieve…"></textarea>
           <button class="learning-goal-voice-button" id="trackGoalVoiceButton" type="button" aria-label="Start live voice input" aria-pressed="false" title="Speak your goal">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>
           </button>
         </div>
-        <p class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Speak naturally. Your words will appear here and remain editable.</p>
-        <div class="goal-optional-fields">
-          <span class="goal-optional-label">Optional — add detail only if it matters to your goal.</span>
-          <label for="trackCreateContext">Anything specific you want included? <span class="optional-tag">Optional</span></label>
-          <div class="goal-textarea-shell context-textarea-shell">
-            <textarea id="trackCreateContext" rows="2" maxlength="600" placeholder="Add a tool, project, deadline or preference…"></textarea>
-            <button class="learning-goal-voice-button context-voice-button" id="trackContextVoiceButton" type="button" aria-label="Start voice input for optional context" aria-pressed="false" title="Speak optional context"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg></button>
-          </div>
-          <p class="learning-goal-voice-status context-voice-status" id="trackContextVoiceStatus" role="status" aria-live="polite"></p>
-        </div>
+        <div class="track-goal-meta"><span class="learning-goal-voice-status" id="trackGoalVoiceStatus" role="status" aria-live="polite">Click the microphone to speak. Your speech will be written in this box.</span><span id="trackGoalCount">0 / 1,500</span></div>
+
       </div>
       <div class="track-create-required-grid">
         <label class="track-field" for="trackCreateLevelSelect"><span>Current skill level <i class="required-mark">*</i></span><select id="trackCreateLevelSelect" required><option value="" selected disabled>Select your current level</option><option value="Beginner">Beginner — new to this</option><option value="Intermediate">Intermediate — know the basics</option><option value="Advanced">Advanced — practical experience</option><option value="Not sure — recommend for me">Not sure — recommend for me</option></select></label>
         <label class="track-field" for="trackCreateOutcomeSelect"><span>Primary goal / intended outcome <i class="required-mark">*</i></span><select id="trackCreateOutcomeSelect" required><option value="" selected disabled>What do you want to achieve?</option><option value="Build real projects">Build real projects</option><option value="Learn a skill deeply">Learn a skill deeply</option><option value="Job / career preparation">Job / career preparation</option><option value="Interview preparation">Interview preparation</option><option value="Certification preparation">Certification preparation</option><option value="Academic study">Academic study</option><option value="Build a specific project">Build a specific project</option><option value="Explore the subject and recommend a path">Explore and recommend a path</option></select></label>
       </div>
       <details class="track-optional-details"><summary><b>Additional preferences (optional)</b><small>Add context, display name and reward preferences</small><span aria-hidden="true">⌄</span></summary><div class="track-optional-content">
+        <label class="track-field" for="trackCreateContext"><span>Additional context <i>Optional</i></span><textarea id="trackCreateContext" rows="3" maxlength="600" placeholder="Specific tools, projects, constraints or preferences…"></textarea></label>
         <label class="track-field" for="trackCreateName"><span>Display name <i>Optional</i></span><input id="trackCreateName" type="text" maxlength="80" placeholder="Your preferred display name"></label>
         <label class="track-field" for="trackCreateRewards"><span>Reward preferences <i>Optional</i></span><input id="trackCreateRewards" type="text" maxlength="240" placeholder="e.g. free experiences, books, gaming breaks"></label>
       </div></details>
@@ -13757,11 +13750,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       });
       buildPane.setAttribute("aria-hidden", String(selectedTab !== "build"));
       importPane.setAttribute("aria-hidden", String(selectedTab !== "import"));
-      $("builderTitle").textContent = selectedTab === "import" ? "Upload a track" : "Create a track";
+      $("builderTitle").textContent = "Create a learning track";
       const description = builderOverlay.querySelector(".builder-head p");
-      if (description) description.textContent = selectedTab === "import"
-        ? "Choose your downloaded track file. We’ll check it before adding it to your library."
-        : "Describe your goal, generate a track file, then upload it here.";
+      if (description) description.textContent = "Turn your goal into a structured, import-ready Follow Path track.";
       const body = builderOverlay.querySelector(".builder-body");
       if (body) body.scrollTo({ top: 0, behavior: "smooth" });
     }
