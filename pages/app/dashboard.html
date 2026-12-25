@@ -11661,7 +11661,7 @@ QUALITY STANDARD
 Act like a careful senior curriculum architect, not a prompt-to-outline generator. Ask when a decision changes the result; infer when the choice is low-risk; state assumptions; build a coherent learning experience; validate the import file; and deliver a useful artifact. The learner's short input is a starting point, not a limitation on the quality of the result.`;
     }
     window.FollowTrackPromptBuilder = Object.freeze({ build: aiPromptText, reset: () => resetPromptCopyState("Ready to copy") });
-    ["builderName", "builderSubtitle", "builderDescription", "builderJSON"].forEach(id => $(id).addEventListener("input", () => {
+    ["builderName", "builderSubtitle", "builderDescription", "builderJSON"].forEach(id => $(id)?.addEventListener("input", () => {
       builderValidatedPack = null; $("downloadContent").disabled = true;
       $("validationSummary").textContent = "Check your content when you're ready";
       $("validationChips").innerHTML = '<span class="vchip neutral">Content changed · check again before download</span>';
