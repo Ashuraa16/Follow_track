@@ -11667,7 +11667,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       $("validationChips").innerHTML = '<span class="vchip neutral">Content changed · check again before download</span>';
       $("validationErrors").textContent = "";
     }));
-    $("checkContent").addEventListener("click", () => {
+    $("checkContent")?.addEventListener("click", () => {
       $("builderLoading").hidden = false; $("loadingTitle").textContent = "Checking your track"; $("loadingCaption").textContent = "Checking required fields and curriculum structure…";
       setTimeout(() => {
         const ok = validateBuilderContent(); $("builderLoading").hidden = true;
@@ -11701,12 +11701,12 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       if (pill) { pill.textContent = changed ? "Unsaved changes" : "Up to date"; pill.classList.toggle("is-dirty", changed) }
       const fallback = document.querySelector(".prompt-fallback"); if (fallback) fallback.remove();
     }
-    ["input", "change", "keyup", "paste"].forEach(eventName => $("builderBuild").addEventListener(eventName, e => {
+    ["input", "change", "keyup", "paste"].forEach(eventName => $("builderBuild")?.addEventListener(eventName, e => {
       if (e.target.matches("#trackCreateGoal,#trackCreateExperience,#trackCreateOutcome,#trackCreateTimeline,#trackCreateTime,#trackCreatePreferences,#trackCreateLocale")) {
         if (eventName === "paste") setTimeout(syncPromptState, 0); else syncPromptState();
       }
     }, true));
-    $("copySimplePrompt").addEventListener("click", async () => {
+    $("copySimplePrompt")?.addEventListener("click", async () => {
       const idea = $("simpleTrackIdea").value.trim();
       if (!idea) { $("simpleTrackIdea").focus(); $("copyStatus").textContent = "Add your learning goal first."; return }
       const prompt = aiPromptText();
@@ -11728,7 +11728,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         if (pill) { pill.textContent = "Manual copy"; pill.classList.add("is-dirty") }
       }
     });
-    $("simpleDownloadTrack").addEventListener("click", () => {
+    $("simpleDownloadTrack")?.addEventListener("click", () => {
       $("builderName").value = TRACK.name || "Learning Track";
       $("builderSubtitle").value = TRACK.subtitle || "";
       $("builderDescription").value = TRACK.description || "";
@@ -11738,21 +11738,21 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       downloadJSON(builderValidatedPack, `${filename}.followtrack`);
       toast("Learning track downloaded");
     });
-    $("blankContent").addEventListener("click", () => {
+    $("blankContent")?.addEventListener("click", () => {
       $("builderName").value = ""; $("builderSubtitle").value = ""; $("builderDescription").value = "";
       $("builderJSON").value = JSON.stringify({ modules: [{ number: 1, title: "", topics: [{ title: "", subtopics: [] }], questions: [], tasks: [] }], coding: [], machine: [] }, null, 2);
       builderValidatedPack = null; $("downloadContent").disabled = true; $("validationSummary").textContent = "Check your content when you're ready"; $("validationChips").innerHTML = '<span class="vchip neutral">Blank template ready</span>'; $("validationErrors").textContent = ""; $("builderName").focus();
     });
-    $("downloadProgress").addEventListener("click", () => {
+    $("downloadProgress")?.addEventListener("click", () => {
       downloadJSON({ format: "learning-quest-progress", schemaVersion: 1, trackName: TRACK.name, state }, `${(TRACK.name || "learning-track").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-progress.questbackup`);
       toast("Progress backup exported");
     });
-    $("loadCurrentContent").addEventListener("click", () => {
+    $("loadCurrentContent")?.addEventListener("click", () => {
       $("builderName").value = TRACK.name; $("builderSubtitle").value = TRACK.subtitle || ""; $("builderDescription").value = TRACK.description || "";
       $("builderJSON").value = JSON.stringify({ modules: editableModules(), coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards() }, null, 2);
       builderValidatedPack = null; $("downloadContent").disabled = true; $("validationSummary").textContent = "Check your content when you're ready"; $("validationChips").innerHTML = '<span class="vchip neutral">Current track loaded</span>'; $("validationErrors").textContent = ""; toast("Current track loaded into the editor");
     });
-    $("downloadContent").addEventListener("click", () => {
+    $("downloadContent")?.addEventListener("click", () => {
       if (!validateBuilderContent()) return;
       downloadJSON(builderValidatedPack, `${builderValidatedPack.track.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-content.json`);
       toast("Validated track JSON downloaded");
