@@ -1120,3 +1120,14 @@
 #builderOverlay #trackFlowImportFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:12px 0 0;border-top:1px solid #8997b82b;background:transparent}
 #builderOverlay :focus-visible{outline:2px solid #c1afff;outline-offset:3px}
 @media(max-width:650px){#builderOverlay{padding:8px!important}#builderOverlay .builder-modal{width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;border-radius:16px!important}#builderOverlay .builder-head{padding:14px 14px 10px!important;grid-template-columns:34px minmax(0,1fr) 30px;gap:9px}#builderOverlay .builder-head:before{width:34px;height:34px;font-size:18px}#builderOverlay .builder-head h2{font-size:17px}#builderOverlay .builder-head p{font-size:9px}#builderOverlay .builder-close{width:30px;height:30px}#builderOverlay .track-flow-progress{margin-top:13px}#builderOverlay .track-flow-progress li>b{max-width:60px;white-space:normal;font-size:7px}#builderOverlay .track-flow-progress li>span{width:22px;height:22px;font-size:9px}#builderOverlay .track-flow-progress li:not(:last-child):after{top:10px;left:calc(50% + 12px);width:calc(100% - 24px)}#builderOverlay .builder-body{max-height:calc(100dvh - 130px);padding:3px 15px calc(16px + env(safe-area-inset-bottom))!important}#builderOverlay .track-flow-card h3{font-size:20px}#builderOverlay .track-create-required-grid{grid-template-columns:1fr}#builderOverlay #trackFlowPromptPreview{min-height:220px}#builderOverlay #trackFlowImportFooter{align-items:stretch;flex-direction:column}}
+
+/* Final sizing and field rhythm refinements for the Create Track modal. */
+#builderOverlay .builder-modal{width:min(640px,calc(100vw - 36px))!important;max-width:640px!important;max-height:min(780px,calc(100dvh - 48px))!important}
+#builderOverlay .builder-body{max-height:calc(min(780px,100dvh - 48px) - 115px)!important}
+#builderOverlay .track-goal-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#8f9bb4;font-size:9px;line-height:1.45}
+#builderOverlay .track-goal-meta #trackGoalCount{flex:0 0 auto;color:#a7b1c7;font-variant-numeric:tabular-nums}
+#builderOverlay .track-goal-meta .learning-goal-voice-status{margin:0;color:#929eb5;font-size:9px}
+#builderOverlay .track-optional-details>summary{min-height:44px}
+#builderOverlay .track-optional-details>summary b{font-size:11px}
+#builderOverlay .track-optional-details>summary small{font-size:9px}
+@media(max-width:650px){#builderOverlay .builder-modal{max-height:calc(100dvh - 16px)!important}#builderOverlay .builder-body{max-height:calc(100dvh - 130px)!important}}
