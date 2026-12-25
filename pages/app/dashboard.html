@@ -8979,7 +8979,7 @@ input,select,textarea{min-width:0}
     </div>
     <div class="track-create-footer track-next-footer">
       <span>Once your AI assistant has generated the file, come back here.</span>
-      <button class="builder-primary" id="trackFlowNextImport" type="button">Next: upload file <span aria-hidden="true">→</span></button>
+      <button class="builder-primary" id="trackFlowNextImport" type="button" hidden>Next: upload file <span aria-hidden="true">→</span></button>
     </div>
     <button class="builder-text-action" id="trackFlowNeedHelp" type="button">Having trouble generating the file?</button>
   </section>
@@ -10649,7 +10649,7 @@ input,select,textarea{min-width:0}
       const build=active<=3;$("builderBuild").hidden=!build;$("builderImport").hidden=build;$("builderBuild").classList.toggle("active",build);$("builderImport").classList.toggle("active",!build);
       [1,2,3].forEach(n=>{const el=$("trackFlowStep"+n);if(el)el.hidden=active!==n;});
       $("trackFlowImportIntro").hidden=active!==4;$("importDrop").hidden=active!==4;$("trackFlowCheckFile").hidden=active!==4;
-      $("importValidation").hidden=active!==5;$("importPreview").hidden=active!==5||!$("importPreview").innerHTML.trim();$("importTrackOptions").hidden=active!==5||!$("importTrackOptions").innerHTML.trim();$("trackFlowImportFooter").hidden=active!==5;
+      $("importValidation").hidden=active!==5;$("importPreview").hidden=active!==5||!builderImportData;$("importTrackOptions").hidden=active!==5||!builderImportData;$("trackFlowImportFooter").hidden=active!==5;
       const body=builderOverlay.querySelector(".builder-body");if(body)body.scrollTo({top:0,behavior:"smooth"});
       const focus=active===1?$("trackCreateGoal"):active===2?$("trackFlowPromptPreview"):active===3?$("trackFlowOpenChatGPTStep3"):active===4?$("chooseImportFile"):$("builderBackToUpload");requestAnimationFrame(()=>focus?.focus({preventScroll:true}));
     }
