@@ -14399,12 +14399,21 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
           if (!(await save())) throw new Error("Progress could not be saved.");
           render(); renderSession();
         } else if (kind === "curriculum-v3") {
-          if (localOnlyMode) throw new Error("Sign in to import a V6 curriculum. This track needs the V3 cloud importer.");
+          if (localOnlyMode) throw new Error("Sign in to import a V3 curriculum. This track must be saved to your account.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const { data: trackId, error: importError } = await supabaseClient.rpc("create_ai_track_v3", { p_curriculum: x });
+          $("loadingCaption").textContent = "Saving the track and assigning it to your account…";
+          // This owner-scoped RPC creates the track, writes all curriculum items,
+          // approves it, and inserts the user_tracks + track_progress rows atomically.
+          const saveRequest = supabaseClient.rpc("create_my_ai_track_v3", { p_curriculum: x });
+          const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase did not respond within 45 seconds. No success was reported. Check My Tracks before retrying.")), 45000));
+          const { data: trackId, error: importError } = await Promise.race([saveRequest, timeout]);
           if (importError) throw importError;
-          if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this curriculum. Please try again.");
+          if (!trackId || typeof trackId !== "string") throw new Error("The backend did not return a track ID. The track was not confirmed as saved.");
           importedTrackId = trackId;
+          await refreshAvailableTracks();
+          if (!availableTracks.some(row => row.track_id === trackId)) {
+            throw new Error("Supabase returned a track ID, but the track is not assigned to your account. Refresh My Tracks or contact support.");
+          }
         } else if (localOnlyMode) {
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
@@ -14429,8 +14438,10 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         if (kind === "content" || kind === "curriculum-v3") {
           openTrackHome();
           toast(localOnlyMode
-            ? "Track saved locally. Re-import it after your account is approved to submit it for admin review."
-            : "Track submitted. It will appear after a Super Admin approves it.");
+            ? "Track saved locally."
+            : kind === "curriculum-v3"
+              ? "Track installed and assigned to your account. It is ready in My Tracks."
+              : "Track submitted. It will appear after a Super Admin approves it.");
         } else {
           toast("Progress restored successfully");
         }
