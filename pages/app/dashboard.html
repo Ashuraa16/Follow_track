@@ -8410,7 +8410,7 @@ input,select,textarea{min-width:0}
       [1,2,3].forEach(n=>{const el=$("trackFlowStep"+n);if(el)el.hidden=active!==n;});
       $("trackFlowImportIntro").hidden=active!==4;$("importDrop").hidden=active!==4;$("trackFlowCheckFile").hidden=active!==4;
       $("importValidation").hidden=active!==5;$("importPreview").hidden=active!==5||!builderImportData;$("importTrackOptions").hidden=active!==5||!builderImportData;$("trackFlowImportFooter").hidden=active!==5;
-      const body=builderOverlay.querySelector(");
+      const body = null;
       const focus=active===1?$("trackCreateGoal"):active===2?$("trackFlowPromptPreview"):active===3?$("trackFlowOpenChatGPTStep3"):active===4?$("chooseImportFile"):$("builderBackToUpload");requestAnimationFrame(()=>focus?.focus({preventScroll:true}));
     }
     // Independent live dictation controls for both goal and optional context.
@@ -8493,57 +8493,6 @@ input,select,textarea{min-width:0}
       bindVoice("trackContextVoiceButton", "trackCreateContext", "trackContextVoiceStatus");
     })();
 
-    $("trackGoalCount")&&($("trackGoalCount").textContent="0 / 1,500");
-    $("trackCreateGoal").addEventListener("input",()=>{if($("trackGoalCount"))$("trackGoalCount").textContent=$("trackCreateGoal").value.length+" / 1,500";});
-    $("trackCreateForm").addEventListener("submit",event=>{
-      event.preventDefault();const goal=$("trackCreateGoal").value.trim(),level=$("trackCreateLevelSelect").value,outcome=$("trackCreateOutcomeSelect").value;
-      if(!goal){$("trackCreateGoal").focus();return;}if(!level){$("trackCreateLevelSelect").focus();$("trackCreateStatus").textContent="Select your current skill level.";return;}if(!outcome){$("trackCreateOutcomeSelect").focus();$("trackCreateStatus").textContent="Select your primary goal.";return;}
-      $("trackCreateStatus").textContent="";$("simpleTrackIdea").value=goal;$("simpleLevel").value=level;$("simpleGoal").value=outcome;$("simpleLearnerName").value=$("trackCreateName").value.trim();$("simpleRewardPreference").value=$("trackCreateRewards").value.trim();
-      $("trackFlowPromptPreview").value=aiPromptText();$("trackFlowCopyStatus").textContent="Copy the prompt to continue.";$("trackFlowCopyStatus").classList.remove("is-copied");$("trackFlowContinueChat").disabled=true;setTrackFlowStep(2);
-    });
-    $("trackFlowEditPrompt").addEventListener("click",()=>$("trackFlowPromptPreview").focus());
-    $("trackFlowRegeneratePrompt").addEventListener("click",()=>{$("trackFlowPromptPreview").value=aiPromptText();$("trackFlowCopyStatus").textContent="Prompt regenerated. Copy it to continue.";$("trackFlowContinueChat").disabled=true;});
-    $("trackFlowPromptPreview").addEventListener("input",()=>{$("trackFlowContinueChat").disabled=true;$("trackFlowCopyStatus").textContent="Prompt changed. Copy the updated prompt before continuing.";});
-    $("trackFlowCopyPrompt").addEventListener("click",async()=>{const p=$("trackFlowPromptPreview").value.trim();if(!p)return;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(p);else{const t=document.createElement("textarea");t.value=p;t.style.cssText="position:fixed;left:-9999px";document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw new Error("Clipboard blocked");}$("trackFlowCopyStatus").textContent="✓ Prompt copied. Continue to ChatGPT and paste it into a new conversation.";$("trackFlowCopyStatus").classList.add("is-copied");$("trackFlowContinueChat").disabled=false;}catch(error){$("trackFlowCopyStatus").textContent="Copy failed. Check clipboard permission and try again."; }});
-    $("trackFlowContinueChat").addEventListener("click",()=>setTrackFlowStep(3));$("trackFlowBack").addEventListener("click",()=>setTrackFlowStep(1));$("trackFlowBackFromChat").addEventListener("click",()=>setTrackFlowStep(2));
-    $("trackFlowNextImport").addEventListener("click",()=>setTrackFlowStep(4));$("trackFlowNextImportStep3").addEventListener("click",()=>setTrackFlowStep(4));
-    $("trackFlowCheckFile").addEventListener("click",()=>{if(!$("selectedImportFile").textContent.trim())return;validateImportText();setTrackFlowStep(5);});$("builderBackToUpload").addEventListener("click",()=>setTrackFlowStep(4));$("trackFlowCancel").addEventListener("click",closeBuilder);
-    $("trackFlowNeedHelp").addEventListener("click", async () => {
-      const button = $("trackFlowNeedHelp");
-      const recoveryPrompt = aiPromptText() + `
-
-RECOVERY / FILE-GENERATION ISSUE
-The learner attempted to generate the Follow Track file but could not complete the download or the result was not importable.
-Continue in this same AI conversation and use the original learner goal and all prior context. First inspect the previous response and any error or validation message already present in the conversation. If the exact failure is not visible, ask the learner to paste the error message or describe what happened; do not guess.
-Then correct the issue and regenerate a complete downloadable file named with a safe filename and the extension .followtrack. The file must contain valid JSON matching the exact Follow Track import contract specified in this prompt: format "learning-quest-content", schemaVersion 1, and only the supported track, modules, coding, machine and rewards fields. Do not add unsupported keys. Validate the JSON before creating the file.
-IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not return a code block as the deliverable. Create and attach the actual downloadable .followtrack file. If file attachment is unavailable, explain the limitation and provide the complete JSON only as a fallback.`;
-      button.disabled = true;
-      button.textContent = "Preparing recovery prompt…";
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(recoveryPrompt);
-        } else {
-          const helper = document.createElement("textarea");
-          helper.value = recoveryPrompt;
-          helper.setAttribute("readonly", "");
-          helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-          document.body.appendChild(helper);
-          helper.select();
-          helper.setSelectionRange(0, helper.value.length);
-          const copied = document.execCommand("copy");
-          helper.remove();
-          if (!copied) throw new Error("Clipboard access was blocked by the browser.");
-        }
-        $("trackFlowCopyStatus").textContent = "Recovery prompt copied. Paste it into the same AI conversation. It will inspect the previous result, help resolve the issue and regenerate a valid downloadable .followtrack file. Return here and choose Yes when the file is ready.";
-        $("trackFlowCopyStatus").classList.add("is-copied");
-      } catch (error) {
-        $("trackFlowCopyStatus").textContent = "The browser blocked copying. Allow clipboard access and try again.";
-        $("trackFlowCopyStatus").classList.remove("is-copied");
-      } finally {
-        button.disabled = false;
-        button.textContent = "No, I faced an issue";
-      }
-    });
     $("questLibraryList").addEventListener("click", event => {
       const shareButton = event.target.closest("[data-share-track]");
       if (shareButton) {
@@ -11449,9 +11398,9 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     }
 
     // The legacy Create a Track popup has been removed. Its replacement will own this flow.
-    function openBuilder() {}
-    function closeBuilder() {}
-    function switchBuilderTab() {}
+    function openBuilder(tab) { window.FollowPathCreateTrack?.open(tab); }
+    function closeBuilder() { window.FollowPathCreateTrack?.closeFromApp(); }
+    function switchBuilderTab(tab) { openBuilder(tab); }
     function editableModules() {
       return DATA.modules.map((m, i) => ({ number: i + 1, title: m.title, topics: m.topics.map(t => ({ title: t, subtopics: [] })), questions: m.questions || [], tasks: m.tasks || [] }));
     }
