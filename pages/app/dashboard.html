@@ -8172,8 +8172,6 @@ input,select,textarea{min-width:0}
         ["editTrack","export","trackHomeExport"].forEach(id => { if ($(id)) $(id).hidden = !hasTrack; });
         ["import"].forEach(id => { if ($(id)) $(id).hidden = hasTrack; });
         ["duplicateTrack","removeTrack","trackSwitcher","shareActiveTrack"].forEach(id => { if ($(id)) $(id).hidden = true; });
-        if ($("createQuest")) $("createQuest").hidden = hasTrack;
-        if ($("importQuest")) $("importQuest").hidden = hasTrack;
         syncMoreMenuActions(); syncShareHeader(); return;
       }
       if (guestMode) {
@@ -8553,7 +8551,7 @@ input,select,textarea{min-width:0}
         clearActiveTrack();
         await refreshGlobalStats();
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
-        setSyncStatus("saved", "Choose or create a track");
+        setSyncStatus("saved", "No active track selected");
         setAuthLifecycleState("authenticated-empty");
         return true;
       } else {
@@ -9103,7 +9101,7 @@ input,select,textarea{min-width:0}
           showAuthMessage("");
           syncMoreMenuActions();
           if (pendingProgressSnapshots.size) setSyncStatus(navigator.onLine ? "queued" : "offline", "Your latest changes are waiting to sync.");
-          else setSyncStatus("saved", activeTrackId ? "Progress saved" : "Choose or create a track");
+          else setSyncStatus("saved", activeTrackId ? "Progress saved" : "No active track selected");
           setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
           // The track library is the learner's home screen on every login.
           openTrackHome();
