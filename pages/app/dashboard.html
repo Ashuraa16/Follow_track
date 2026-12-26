@@ -9554,7 +9554,7 @@ input,select,textarea{min-width:0}
         const key = pendingProgressStorageKey(snapshot);
         const current = JSON.parse(localStorage.getItem(key) || "null");
         if (!current) return;
-        const fields = ["topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed"];
+        const fields = ["schemaVersion", "topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed"];
         const sameSnapshot = fields.every(field => JSON.stringify(current[field]) === JSON.stringify(snapshot[field]))
           && current.finishSessionId === snapshot.finishSessionId;
         if (sameSnapshot) localStorage.removeItem(key);
@@ -9571,6 +9571,7 @@ input,select,textarea{min-width:0}
         setSyncStatus("review", "Pending changes need review because this track has changed.");
         return false;
       }
+      snapshot.schemaVersion = Number(snapshot.schemaVersion || activeTrackSchemaVersion || 1);
       snapshot.authGeneration = generation;
       pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
       applyProgressSnapshot(snapshot);
@@ -9586,6 +9587,7 @@ input,select,textarea{min-width:0}
         userId: authUser.id,
         authGeneration: authLifecycle.generation,
         trackId: activeTrackId,
+        schemaVersion: activeTrackSchemaVersion,
         topicIds: activeTrackTopicIds.slice(),
         topicCompleted: activeTrackTopicIds.map((_, index) => completedTopics.has(index)),
         topicMastery: activeTrackTopicIds.map((_, index) => state.topicMastery[index] || "learning"),
@@ -9658,7 +9660,7 @@ input,select,textarea{min-width:0}
     async function writeProgressSnapshot(snapshot) {
       if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
       const key = progressSnapshotKey(snapshot);
-      if (activeTrackSchemaVersion === 3) {
+      if (Number(snapshot.schemaVersion || activeTrackSchemaVersion) === 3) {
         const previousV3 = persistedProgressByTrack.get(key) || {
           topicCompleted: snapshot.topicCompleted.map(() => false),
           topicMastery: snapshot.topicMastery.map(() => "learning")
