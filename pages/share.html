@@ -1749,21 +1749,20 @@ async function boot(){
   ready=false;
   showSkeleton();
   const startedAt=performance.now();
-  const dataRequest=ShareData.load(shareCode());
+  const dataRequest=ShareData.load(shareCode()).then(vm=>({vm}),error=>({error}));
   await wait(INTRO_LOADING_MS);
   if(request!==shareRequestSequence)return;
   app.classList.add('skeleton-ready');
   const loader=document.getElementById('progress-loader');if(loader)loader.hidden=true;
-  let vm;
-  try{vm=await dataRequest}catch(e){
-    if(request!==shareRequestSequence)return;
-    await wait(Math.max(0,INTRO_LOADING_MS+MIN_SKELETON_MS-(performance.now()-startedAt)));
-    if(request!==shareRequestSequence)return;
-    console.error(e);return e&&e.code==='not_found'?showGone():showError();
-  }
+  const result=await dataRequest;
   if(request!==shareRequestSequence)return;
   await wait(Math.max(0,INTRO_LOADING_MS+MIN_SKELETON_MS-(performance.now()-startedAt)));
   if(request!==shareRequestSequence)return;
+  if(result.error){
+    const error=result.error;console.error(error);
+    return error&&error.code==='not_found'?showGone():showError();
+  }
+  const vm=result.vm;
   document.querySelectorAll('.sk').forEach(e=>e.classList.remove('sk'));
   applyViewModel(vm);renderStats();renderFoot();countStats();
   app.classList.remove('is-loading');app.removeAttribute('aria-busy');app.classList.add('reveal');
