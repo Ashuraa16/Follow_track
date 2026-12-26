@@ -9122,6 +9122,7 @@ input,select,textarea{min-width:0}
   <script src="../../assets/js/core/module-status.js?v=20261213"></script>
   <script>
     let activeTrackId = null;
+    let activeTrackSchemaVersion = 1;
     let availableTracks = [];
     let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
@@ -9373,6 +9374,7 @@ input,select,textarea{min-width:0}
     }
     function clearActiveTrack() {
       activeTrackId = null;
+      activeTrackSchemaVersion = 1;
       activeTrackTopicIds = [];
       activeTrackQuestionIds = [];
       activeTrackTaskIds = [];
@@ -9656,6 +9658,32 @@ input,select,textarea{min-width:0}
     async function writeProgressSnapshot(snapshot) {
       if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
       const key = progressSnapshotKey(snapshot);
+      if (activeTrackSchemaVersion === 3) {
+        const previousV3 = persistedProgressByTrack.get(key) || {
+          topicCompleted: snapshot.topicCompleted.map(() => false),
+          topicMastery: snapshot.topicMastery.map(() => "learning")
+        };
+        let v3Changed = false;
+        for (let index = 0; index < snapshot.topicIds.length; index += 1) {
+          const completed = snapshot.topicCompleted[index];
+          const mastery = snapshot.topicMastery[index] || "learning";
+          if (previousV3.topicCompleted[index] === completed && previousV3.topicMastery[index] === mastery) continue;
+          if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
+          const { error } = await supabaseClient.from("track_item_progress").upsert({
+            user_id: snapshot.userId,
+            item_id: snapshot.topicIds[index],
+            status: completed ? "completed" : mastery === "learning" ? "not_started" : "in_progress",
+            progress_percent: completed ? 100 : 0,
+            completed_at: completed ? new Date().toISOString() : null,
+            evidence: { mastery },
+            updated_at: new Date().toISOString()
+          }, { onConflict: "user_id,item_id" });
+          if (error) throw error;
+          v3Changed = true;
+        }
+        rememberPersistedProgress(snapshot);
+        return v3Changed;
+      }
       const previous = persistedProgressByTrack.get(key) || {
         topicCompleted: snapshot.topicCompleted.map(() => false),
         topicMastery: snapshot.topicMastery.map(() => "learning"),
@@ -10882,6 +10910,75 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       else openBuilder("import");
     });
     $("returnToTrack").addEventListener("click", closeTrackHome);
+    async function loadV3TrackData(trackRow, expectedUserId, expectedGeneration) {
+      const trackId = trackRow.track_id;
+      const [{ data: items, error: itemsError }, { data: progressRows, error: progressError }] = await Promise.all([
+        supabaseClient.from("track_items").select("*").eq("track_id", trackId).order("position"),
+        supabaseClient.from("track_item_progress").select("*").eq("user_id", expectedUserId)
+      ]);
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      if (itemsError) throw itemsError;
+      if (progressError) throw progressError;
+      const allItems = items || [];
+      const moduleRows = allItems.filter(item => item.item_type === "module").sort((a, b) => a.position - b.position);
+      if (!moduleRows.length) throw new Error("This V3 learning track has no curriculum modules.");
+      const sectionsByModule = new Map(moduleRows.map(module => [module.id,
+        allItems.filter(item => item.item_type === "section" && item.parent_item_id === module.id).sort((a, b) => a.position - b.position)
+      ]));
+      const topicRows = [];
+      DATA = {
+        modules: moduleRows.map((module, index) => {
+          const sections = sectionsByModule.get(module.id) || [];
+          const topics = sections.flatMap(section => allItems
+            .filter(item => item.parent_item_id === section.id && item.item_type !== "section" && item.item_type !== "module")
+            .sort((a, b) => a.position - b.position)
+            .map(item => {
+              topicRows.push(item);
+              return section.title ? section.title + " › " + item.title : item.title;
+            }));
+          return { number: index + 1, title: module.title, topics, questions: [], tasks: [] };
+        }),
+        coding: [],
+        machine: []
+      };
+      activeTrackSchemaVersion = 3;
+      activeTrackModuleIds = moduleRows.map(item => item.id);
+      activeTrackTopicIds = topicRows.map(item => item.id);
+      activeTrackQuestionIds = [];
+      activeTrackTaskIds = [];
+      const track = trackRow.track || {};
+      TRACK = {
+        ownerName: track.owner_display_name || profileDisplayName || "Learner",
+        name: track.name || "Learning track",
+        subtitle: track.subtitle || "",
+        description: track.description || ""
+      };
+      rewards = [];
+      state = normalizeProgressState(null, DATA);
+      const progressByItem = new Map((progressRows || [])
+        .filter(row => activeTrackTopicIds.includes(row.item_id))
+        .map(row => [row.item_id, row]));
+      state.topics = activeTrackTopicIds.flatMap((id, index) =>
+        progressByItem.get(id)?.status === "completed" ? [index] : []);
+      state.topicMastery = Object.fromEntries(activeTrackTopicIds.flatMap((id, index) => {
+        const mastery = progressByItem.get(id)?.evidence?.mastery;
+        return ["learning", "review", "confident"].includes(mastery) && mastery !== "learning" ? [[index, mastery]] : [];
+      }));
+      state.workspaceSections = [];
+      state.workspaceItems = [];
+      rebuildIndexes();
+      restoreLearningPosition(expectedUserId, trackId);
+      renderPhases();
+      updateViewHeader();
+      applyTrackBranding();
+      render();
+      renderSession();
+      void refreshGlobalStats().catch(error => console.error("Could not refresh dashboard statistics:", error));
+      setSyncStatus("saved", "Progress saved");
+      setAuthLifecycleState("ready");
+      return true;
+    }
+
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (localOnlyMode) return true;
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
@@ -10917,6 +11014,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             ? authProfile.active_track_id
             : activeRows[0].track_id;
         moduleTabSelection.clear();
+      }
+
+      const activeTrackRow = activeRows.find(row => row.track_id === activeTrackId);
+      activeTrackSchemaVersion = Number(activeTrackRow?.track?.schema_version || 1);
+      if (activeTrackSchemaVersion === 3) {
+        return loadV3TrackData(activeTrackRow, expectedUserId, expectedGeneration);
       }
 
       const { data: pack, error: exportError } = await supabaseClient.rpc("export_track", { p_track: activeTrackId });
@@ -12761,8 +12864,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           p_track: activeTrackId,
           p_duration_seconds: minutes * 60,
           p_title: title,
-          p_module: activeTrackModuleIds[moduleIndex] || null,
-          p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
+          p_module: activeTrackSchemaVersion === 3 ? null : activeTrackModuleIds[moduleIndex] || null,
+          p_topic: activeTrackSchemaVersion === 3 ? null : topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
         });
         if (error) throw error;
         const row = data || {};
@@ -13492,7 +13595,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (state.activeSession) {
         state.activeSession.moduleIndex = activeModule;
         state.activeSession.topicIndex = recentTopic;
-        if (activeSessionId && mi >= 0) {
+        if (activeSessionId && mi >= 0 && activeTrackSchemaVersion !== 3) {
           supabaseClient.rpc("set_focus_session_context", {
             p_session: activeSessionId,
             p_module: activeTrackModuleIds[mi] || null,
