@@ -10428,10 +10428,12 @@ input,select,textarea{min-width:0}
     }
     async function selectTrackById(trackId) {
       if (!authUser || !trackId || !availableTracks.some(row => row.track_id === trackId)) return;
-      if (trackId === activeTrackId) {
+      if (trackId === activeTrackId && DATA.modules.length) {
         closeTrackHome();
         return;
       }
+      // If the previous open attempt selected this track but failed before
+      // restoring its curriculum, allow the same library card to retry it.
       try {
         const { error: profileError } = await supabaseClient.rpc("update_profile", {
           p_changes: { active_track_id: trackId }
