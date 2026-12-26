@@ -14953,7 +14953,13 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       } else if (authEvent === "SIGNED_IN" && session) {
         void initializeAuthenticatedSession(session);
       } else if (authEvent === "TOKEN_REFRESHED" && session) {
-        if (authUser?.id === session.user.id && authLifecycle.status !== "recoverable-error") {
+        // A token refresh can arrive while the first profile/library load is
+        // still running. Do not start a second forced initialization for the
+        // same user: that would advance the generation and invalidate the
+        // in-flight track load.
+        if (authLifecycle.userId === session.user.id && authLifecycle.initPromise) {
+          if (authUser?.id === session.user.id) authUser = session.user;
+        } else if (authUser?.id === session.user.id && authLifecycle.status !== "recoverable-error") {
           authUser = session.user;
         } else {
           void initializeAuthenticatedSession(session, { force: true });
