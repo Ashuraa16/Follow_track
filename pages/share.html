@@ -1093,6 +1093,16 @@ html{scrollbar-gutter:stable}
 
 /* hidden-by-privacy helpers */
 [hidden]{display:none!important}
+
+/* Shared-progress loading: never flash a placeholder percentage. */
+.op{position:relative;min-height:62px}
+.op-content{visibility:hidden}
+.app.skeleton-ready .op-content{visibility:visible}
+.op-loader{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:flex-start;gap:10px;color:#b9afd9;font-size:12px;font-weight:650;letter-spacing:.02em}
+.op-loader[hidden]{display:none!important}
+.op-spinner{width:17px;height:17px;flex:none;border:2px solid rgba(192,132,252,.2);border-top-color:#c084fc;border-right-color:#7c3aed;border-radius:50%;animation:op-spin .72s linear infinite}
+@keyframes op-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.op-spinner{animation:none;border-color:#c084fc}}
 </style>
 </head>
 <body>
@@ -1120,7 +1130,7 @@ html{scrollbar-gutter:stable}
     <div class="vd"></div>
     <div class="day"><div class="dpill"><span id="i-cal0"></span>Day 42</div><small>of the journey</small></div>
     <div class="vd"></div>
-    <div class="op"><small>Overall Progress</small><strong>68%</strong><div class="bar" style="--p:68%"><i style="width:68%"></i></div></div>
+    <div class="op" aria-live="polite"><div class="op-loader" id="progress-loader" role="status"><span class="op-spinner" aria-hidden="true"></span><span>Preparing your progress</span></div><div class="op-content"><small>Overall Progress</small><strong class="sk">—</strong><div class="bar sk" style="--p:0%" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Overall progress"><i style="width:0%"></i></div></div></div>
     <div class="vd"></div>
     <div class="stats" id="stats"></div>
   </section>
@@ -1716,7 +1726,11 @@ let ready=false;
 let shareRequestSequence=0;
 const app=document.querySelector('.app');
 const SK='.nm,.hd,.role,.dpill,.op strong,.op .bar';
-function showSkeleton(){app.classList.remove('gone');
+const INTRO_LOADING_MS=650;
+const MIN_SKELETON_MS=700;
+const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
+function showSkeleton(){app.classList.remove('gone');app.classList.remove('skeleton-ready');
+  const loader=document.getElementById('progress-loader');if(loader)loader.hidden=false;
   app.classList.add('is-loading');app.setAttribute('aria-busy','true');
   document.querySelectorAll(SK).forEach(e=>e.classList.add('sk'));
   document.getElementById('stats').innerHTML='<div class="st sk"><div><b>00 / 00</b><span>Loading</span></div></div>'.repeat(5);
@@ -1734,7 +1748,21 @@ async function boot(){
   const request=++shareRequestSequence;
   ready=false;
   showSkeleton();
-  let vm;try{vm=await ShareData.load(shareCode())}catch(e){if(request!==shareRequestSequence)return;console.error(e);return e&&e.code==='not_found'?showGone():showError()}
+  const startedAt=performance.now();
+  const dataRequest=ShareData.load(shareCode());
+  await wait(INTRO_LOADING_MS);
+  if(request!==shareRequestSequence)return;
+  app.classList.add('skeleton-ready');
+  const loader=document.getElementById('progress-loader');if(loader)loader.hidden=true;
+  let vm;
+  try{vm=await dataRequest}catch(e){
+    if(request!==shareRequestSequence)return;
+    await wait(Math.max(0,INTRO_LOADING_MS+MIN_SKELETON_MS-(performance.now()-startedAt)));
+    if(request!==shareRequestSequence)return;
+    console.error(e);return e&&e.code==='not_found'?showGone():showError();
+  }
+  if(request!==shareRequestSequence)return;
+  await wait(Math.max(0,INTRO_LOADING_MS+MIN_SKELETON_MS-(performance.now()-startedAt)));
   if(request!==shareRequestSequence)return;
   document.querySelectorAll('.sk').forEach(e=>e.classList.remove('sk'));
   applyViewModel(vm);renderStats();renderFoot();countStats();
@@ -1804,7 +1832,7 @@ function enhanceProfile(){
   if(!av||!prof||!tabs)return;
   if(STREAK>0&&FLAGS.showGlobalStats&&!av.querySelector('.avs'))av.insertAdjacentHTML('beforeend',`<span class="avs" role="img" aria-label="${STREAK}-day streak">${I('flame')}${STREAK}</span>`);
   if(!tabs.querySelector('.mini')){
-    const P=document.querySelector('.op .bar').style.getPropertyValue('--p')||'68%',m=document.createElement('div'),w=document.createElement('div'),r=document.createElement('div'),
+    const P=document.querySelector('.op .bar').style.getPropertyValue('--p')||'0%',m=document.createElement('div'),w=document.createElement('div'),r=document.createElement('div'),
       img=new Image(),nm=document.createElement('b'),bar=document.createElement('span'),pc=document.createElement('em');
     img.alt='';{const ai=av.querySelector('img');ai&&ai.getAttribute('src')?img.src=ai.src:img.style.display='none'}nm.textContent=document.querySelector('.nm').firstChild.textContent.trim();
     bar.className='mp2';bar.innerHTML='<i></i>';bar.firstChild.style.width=P;pc.textContent=P;
