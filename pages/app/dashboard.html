@@ -10997,7 +10997,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (questionProgressData) {
         state.questionStates = Object.fromEntries(questionProgressData.flatMap(row => {
           const index = activeTrackQuestionIds.indexOf(row.question_id);
-          return index >= 0 && row.state ? [[index, row.state] : [];
+          return index >= 0 && row.state ? [[index, row.state]] : [];
         }));
       }
       if (taskProgressData) {
