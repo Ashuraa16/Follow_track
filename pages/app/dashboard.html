@@ -1042,10 +1042,11 @@
       color: var(--muted)
     }
 
+    /* A learning path is a single ordered sequence, never a two-column zig-zag. */
     .topic-list {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px 12px
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px
     }
 
     .topic-row {
