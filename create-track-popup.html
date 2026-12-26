@@ -1300,40 +1300,127 @@ Confidence:
 
 ## PART 9: Learning arrangement and collections
 
-### Primary navigation: recommended learning sequence
+This part is a mandatory design contract. A curriculum is one ordered learning journey, not a collection of disconnected sections.
 
-The canonical curriculum is the AI-designed recommended learning sequence. The learner's primary path is read in order through track, module, section and topic positions, subject to prerequisite relationships. This is the default navigation and the clearest answer to "What should I do next?"
+### Required two-pass curriculum design
 
-Sections are meaningful groupings of related activities within a module. They are not fixed category buckets. Do not force every module to contain a Theory section, Coding section, Practical section or Project section. Create section names and counts from the subject, learner goal and instructional sequence. A section may contain a purposeful mix of lessons, coding tasks, practical tasks, reviews and projects.
+Complete these passes privately, in this order. Do not write the final JSON until both passes and the audit are complete.
+
+**Pass A — Design the complete curriculum blueprint first**
+
+1. Define the destination capabilities and evidence of mastery.
+2. Map prerequisite knowledge and skills. Identify what must be learned before what.
+3. Design the full module sequence from foundations to independent performance.
+4. Within every module, design its sections in the exact order the learner should experience them.
+5. Give every section a learning purpose and an outcome. Sections must represent coherent stages in the subject, not generic content categories.
+6. Check the whole track from the first activity to the final evidence. Confirm that each stage prepares the learner for the next.
+7. Only after the complete module-and-section blueprint is coherent, proceed to Pass B.
+
+**Pass B — Populate each section with its ordered activities**
+
+For each section, decide the smallest useful sequence of activities that teaches and tests its outcome. Activities may include concepts, lessons, readings, videos, demonstrations, guided exercises, coding problems, research, practical tasks, reviews, projects, simulations, quizzes and checkpoints.
+
+Place each activity exactly where it belongs in the learning journey. For example, a programming sequence may introduce a concept, show a worked example, assign a small coding problem, introduce the next related concept, assign another problem, then give a midway build challenge and a final assessment. Do not move all theory to the beginning or all coding to the end unless the subject genuinely requires it.
+
+After populating all sections, review the complete sequence again. Reorder modules, sections and activities wherever the learning logic requires it. Do not treat the first outline as final merely because it is already written.
+
+### Primary navigation: one canonical recommended sequence
+
+The canonical curriculum is the AI-designed recommended learning sequence. The learner's default path is read in this order:
+
+1. Module position.
+2. Section position within that module.
+3. Activity/topic position within that section.
+4. Explicit prerequisites, which must always point to an earlier item in the recommended sequence.
+
+The sequence must answer, at every point: "What should I do next, and why is this the right next step?"
+
+Positions are not decorative sorting values. They are the authoritative order of instruction and must be saved exactly. Use zero-based contiguous positions in every array. The order of objects in each array must agree with its position values.
+
+### Sections are dynamic learning stages, never fixed buckets
+
+Sections are not predefined categories and must never be generated from a static template.
+
+Do not force modules to contain sections named Theory, Coding, Practice, Projects, Revision or Assessment. Do not force every module to have the same number of sections or the same activity mix.
+
+AI determines each module's section count, titles, boundaries and order from:
+- The subject's natural conceptual structure.
+- The learner's starting level and desired outcome.
+- Prerequisite relationships.
+- The best progression from explanation to supported practice to independent application.
+- The time available and the evidence required to demonstrate mastery.
+
+A section may contain a purposeful mixture of concepts, lessons, examples, coding tasks, exercises, projects, reviews and checkpoints. A section may also focus on one coherent kind of work when that is pedagogically justified. Never split a continuous learning sequence into artificial sections merely to separate activity types.
+
+Create a new section only when there is a meaningful change in learning objective, conceptual stage, practical context or milestone. Keep closely related activities together when the learner benefits from experiencing them as one continuous sequence.
+
+### Sequential learning rules
+
+- Teach prerequisites before dependent concepts, tasks or assessments.
+- Introduce a concept before asking the learner to use it independently.
+- Use worked examples before open-ended problems for beginners.
+- Follow explanations with timely retrieval, exercises or coding tasks; do not postpone all practice.
+- Increase difficulty gradually: recognition, guided use, independent use, transfer to a new situation.
+- Interleave related practice after each idea is introduced, but do not mix brand-new confusing ideas too early.
+- Use small problems to verify a concept before moving to the next concept.
+- Use midway challenges to combine skills already taught; never assess untaught material.
+- Place projects after the learner has acquired the skills needed for a realistic first version. Break large projects into ordered milestones.
+- Place checkpoints before major dependent stages when they provide useful evidence.
+- Revisit important ideas after a meaningful gap using review or retrieval activities.
+- Alternate demanding and lighter activities when useful, without breaking prerequisite order.
+- End each module with evidence that demonstrates its stated capability.
+- End the track with evidence aligned to the learner's original desired outcome.
+- Optional activities must use required=false and must not be silently treated as prerequisites for required work.
+- Dependencies must point backwards to earlier canonical items. Never create forward dependencies, self-dependencies or cycles.
+
+### Section boundary and sequence audit
+
+Before producing JSON, perform a full top-to-bottom walkthrough as if you were the learner.
+
+For every activity, ask:
+- Has the learner already been taught everything needed for this activity?
+- Is this activity in the correct place relative to related concepts and practice?
+- Does it prepare for the next activity?
+- Is the difficulty appropriate at this point?
+- Is it redundant with an earlier activity?
+- Does it assess only material already introduced?
+- Would a learner know exactly what to do next?
+
+For every section, ask:
+- Does its position make sense in the module?
+- Does it have one coherent learning purpose?
+- Does its first activity prepare the learner for the rest?
+- Does its final activity prepare the learner for the next section?
+- Is the section boundary meaningful rather than an arbitrary category split?
+
+For every module, ask:
+- Does it build on earlier modules?
+- Are its sections in a logical internal order?
+- Does its final evidence justify moving forward?
+
+If any answer reveals a gap, reorder or redesign the curriculum before output. A curriculum with valid positions but poor instructional logic is still invalid.
 
 ### Secondary navigation: independent activity collections
 
 The application may provide collection views such as Learning, Coding, Practical, Projects, Assessments, Revision and Interviews. These are filters over the same canonical activities, usually based on activity type and application-defined mappings. They are not additional curriculum hierarchy levels.
 
-The collection view filters the same topics by type.
-
 Each activity exists exactly once. Never duplicate it for a collection.
 
-The same activity must retain the same ID, key, content, dependencies and progress regardless of whether the learner opens it from the recommended sequence or a collection. Opening an activity from a collection must open the canonical activity, not a copied version. Collection navigation must not change its recommended position or silently reorder the curriculum.
+The same activity must retain the same ID, key, content, dependencies, canonical position and progress regardless of whether the learner opens it from the recommended sequence or a collection. Opening an activity from a collection must open the canonical activity, not a copied version. Collection navigation must not change its recommended position or silently reorder the curriculum.
 
-Do not generate a separate collection curriculum, duplicate topic objects, collection-specific progress records or fixed collection sections. The application derives collections from the canonical curriculum. The model returns the curriculum defined by the output schema; it does not add collection arrays or collection records unless the injected schema explicitly requires them.
+Do not generate separate collection curricula, duplicate topic objects, collection-specific progress records or fixed collection sections. The application derives collections from canonical activity records. The model returns only the curriculum defined by the output schema.
 
 Only create collections that contain relevant activities. Do not force empty categories or add irrelevant coding/practical work to subjects where they do not serve the goal.
 
-### Arrangement rules
+### Final arrangement invariants
 
-- Introduce, show, guide, release, apply, then revisit.
-- Do not stack all theory before all practice.
-- Never require an idea before it is introduced.
-- Give novices worked examples before open problems.
-- Reduce scaffolding as competence grows.
-- Recall earlier material at spaced intervals.
-- Mix similar problem types once each is understood, so the learner practises choosing a method.
-- Do not interleave two brand-new, easily confused ideas for a beginner.
-- Alternate heavy and light activities.
-- End sessions on something complete.
-- Place checkpoints where later work depends on the result.
-- Mark optional activities with required=false.
+- One canonical curriculum; one copy of each activity.
+- AI-generated module count, section count, section titles and boundaries; no fixed section template.
+- Explicit ordered module, section and activity positions.
+- Every prerequisite appears earlier than the item that depends on it.
+- Activities progress from introduction to guided practice to independent application and transfer, as appropriate to the subject.
+- Category views are filters, never alternative sequences.
+- The saved database order and the learner-facing recommended path must be identical.
 
 <!-- PACK:psychology -->
 
