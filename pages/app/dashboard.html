@@ -12138,11 +12138,13 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       }
     });
 
-    // Bridge the popup's final Add action to the validated cloud importer and return its result.
-    let pendingCreateTrackImport = null;
-    window.addEventListener("followpath:import", event => {
+    // Save V3 imports directly from the popup handoff. Do not route through a synthetic
+    // button click: that can leave the popup waiting without ever issuing the RPC.
+    let pendingCreateTrackImport = false;
+    window.addEventListener("followpath:import", async event => {
       const detail = event.detail || {};
       const payload = detail.payload;
+      const resolve = typeof detail.resolve === "function" ? detail.resolve : () => {};
       const reject = typeof detail.reject === "function" ? detail.reject : () => {};
       if (!payload || typeof payload !== "object") {
         reject(new Error("The generated track could not be read."));
@@ -12152,29 +12154,31 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         reject(new Error("A track import is already in progress. Please wait."));
         return;
       }
-      pendingCreateTrackImport = {
-        resolve: typeof detail.resolve === "function" ? detail.resolve : () => {},
-        reject
-      };
+      pendingCreateTrackImport = true;
       try {
-        const importField = $("importJSON");
-        const applyButton = $("applyImport");
-        if (!importField || !applyButton) {
-          throw new Error("The dashboard import controls are unavailable. Reload Follow Path and try again.");
+        const errors = validateCurriculumV3(payload);
+        if (errors.length) throw new Error(errors[0]);
+        if (localOnlyMode) throw new Error("Sign in with an approved account to import this curriculum.");
+        if (!supabaseClient || !authUser) throw new Error("Your authenticated Supabase session is unavailable. Sign in again and retry.");
+        const { data: trackId, error } = await supabaseClient.rpc("create_my_ai_track_v3", {
+          p_curriculum: payload
+        });
+        if (error) throw error;
+        if (!trackId || typeof trackId !== "string") {
+          throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
         }
-        importField.value = JSON.stringify(payload);
-        const valid = validateImportText();
-        if (!valid || !builderImportData) {
-          throw new Error($("importErrors")?.textContent?.trim() || "The track failed the application's import validation.");
-        }
-        if (applyButton.disabled) {
-          throw new Error("The dashboard rejected the track before saving. Check the import validation details.");
-        }
-        applyButton.click();
+        // The RPC transaction creates the track, its curriculum items, ownership and progress.
+        // Refresh the library after the confirmed save; do not hold the popup open for this read.
+        void refreshAvailableTracks().catch(refreshError => {
+          console.warn("Track saved, but My Tracks refresh failed:", refreshError);
+        });
+        toast("Track added to My Tracks.");
+        resolve(trackId);
       } catch (error) {
-        const pending = pendingCreateTrackImport;
-        pendingCreateTrackImport = null;
-        pending.reject(error instanceof Error ? error : new Error(String(error)));
+        console.error("Direct V3 track save failed:", error);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      } finally {
+        pendingCreateTrackImport = false;
       }
     });
 
