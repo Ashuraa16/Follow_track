@@ -10944,10 +10944,13 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       activeTrackQuestionIds = [];
       activeTrackTaskIds = [];
       if (!activeTrackTopicIds.length) throw new Error("This V3 learning track has no learning activities.");
-      const { data: progressRows, error: progressError } = await supabaseClient
-        .from("track_item_progress").select("*").eq("user_id", expectedUserId).in("item_id", activeTrackTopicIds);
+      const [{ data: progressRows, error: progressError }, { data: sessionsData, error: sessionsError }] = await Promise.all([
+        supabaseClient.from("track_item_progress").select("*").eq("user_id", expectedUserId).in("item_id", activeTrackTopicIds),
+        supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", trackId).order("started_at")
+      ]);
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       if (progressError) throw progressError;
+      if (sessionsError) console.warn("V3 curriculum loaded, but focus-session history is unavailable:", sessionsError);
       const track = trackRow.track || {};
       TRACK = {
         ownerName: track.owner_display_name || profileDisplayName || "Learner",
@@ -10969,6 +10972,28 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       rememberPersistedProgress(captureProgressSnapshot());
       state.workspaceSections = [];
       state.workspaceItems = [];
+      activeSessionId = null;
+      if (!sessionsError) {
+        const finishedSessions = (sessionsData || []).filter(row => row.status === "finished" && row.ended_at).map(row => ({
+          startedAt: new Date(row.started_at).getTime(),
+          endedAt: new Date(row.ended_at).getTime(),
+          durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
+          topicsCompleted: Number(row.topics_completed || 0)
+        })).slice(-100);
+        const activeSession = (sessionsData || []).find(row => row.status === "active");
+        activeSessionId = activeSession?.id || null;
+        state.sessions = finishedSessions;
+        state.activeSession = activeSession ? {
+          startedAt: new Date(activeSession.started_at).getTime(),
+          topicsAtStart: Number(activeSession.topics_completed || 0),
+          pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
+          pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
+          configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
+          title: activeSession.title || "Focus session",
+          moduleIndex: -1,
+          topicIndex: -1
+        } : null;
+      }
       rebuildIndexes();
       restoreLearningPosition(expectedUserId, trackId);
       renderPhases();
