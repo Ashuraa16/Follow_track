@@ -12156,16 +12156,26 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         resolve: typeof detail.resolve === "function" ? detail.resolve : () => {},
         reject
       };
-      $("importJSON").value = JSON.stringify(payload);
-      const valid = validateImportText();
-      if (!valid || !builderImportData) {
-        const message = $("importErrors")?.textContent?.trim() || "The track failed the application's import validation.";
+      try {
+        const importField = $("importJSON");
+        const applyButton = $("applyImport");
+        if (!importField || !applyButton) {
+          throw new Error("The dashboard import controls are unavailable. Reload Follow Path and try again.");
+        }
+        importField.value = JSON.stringify(payload);
+        const valid = validateImportText();
+        if (!valid || !builderImportData) {
+          throw new Error($("importErrors")?.textContent?.trim() || "The track failed the application's import validation.");
+        }
+        if (applyButton.disabled) {
+          throw new Error("The dashboard rejected the track before saving. Check the import validation details.");
+        }
+        applyButton.click();
+      } catch (error) {
         const pending = pendingCreateTrackImport;
         pendingCreateTrackImport = null;
-        pending.reject(new Error(message));
-        return;
+        pending.reject(error instanceof Error ? error : new Error(String(error)));
       }
-      $("applyImport").click();
     });
 
     // Visual syllabus editor: edits a draft, then commits the complete track atomically.
