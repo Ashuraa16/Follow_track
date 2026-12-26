@@ -9122,6 +9122,7 @@ input,select,textarea{min-width:0}
   <script src="../../assets/js/core/module-status.js?v=20261213"></script>
   <script>
     let activeTrackId = null;
+    let activeTrackSchemaVersion = 1;
     let availableTracks = [];
     let userTracksRealtimeChannel = null;
     let shareLinksByTrack = new Map();
@@ -9373,6 +9374,7 @@ input,select,textarea{min-width:0}
     }
     function clearActiveTrack() {
       activeTrackId = null;
+      activeTrackSchemaVersion = 1;
       activeTrackTopicIds = [];
       activeTrackQuestionIds = [];
       activeTrackTaskIds = [];
@@ -9552,7 +9554,7 @@ input,select,textarea{min-width:0}
         const key = pendingProgressStorageKey(snapshot);
         const current = JSON.parse(localStorage.getItem(key) || "null");
         if (!current) return;
-        const fields = ["topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed"];
+        const fields = ["schemaVersion", "topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed"];
         const sameSnapshot = fields.every(field => JSON.stringify(current[field]) === JSON.stringify(snapshot[field]))
           && current.finishSessionId === snapshot.finishSessionId;
         if (sameSnapshot) localStorage.removeItem(key);
@@ -9569,6 +9571,7 @@ input,select,textarea{min-width:0}
         setSyncStatus("review", "Pending changes need review because this track has changed.");
         return false;
       }
+      snapshot.schemaVersion = Number(snapshot.schemaVersion || activeTrackSchemaVersion || 1);
       snapshot.authGeneration = generation;
       pendingProgressSnapshots.set(progressSnapshotKey(snapshot), snapshot);
       applyProgressSnapshot(snapshot);
@@ -9584,6 +9587,7 @@ input,select,textarea{min-width:0}
         userId: authUser.id,
         authGeneration: authLifecycle.generation,
         trackId: activeTrackId,
+        schemaVersion: activeTrackSchemaVersion,
         topicIds: activeTrackTopicIds.slice(),
         topicCompleted: activeTrackTopicIds.map((_, index) => completedTopics.has(index)),
         topicMastery: activeTrackTopicIds.map((_, index) => state.topicMastery[index] || "learning"),
@@ -9656,6 +9660,32 @@ input,select,textarea{min-width:0}
     async function writeProgressSnapshot(snapshot) {
       if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
       const key = progressSnapshotKey(snapshot);
+      if (Number(snapshot.schemaVersion || activeTrackSchemaVersion) === 3) {
+        const previousV3 = persistedProgressByTrack.get(key) || {
+          topicCompleted: snapshot.topicCompleted.map(() => false),
+          topicMastery: snapshot.topicMastery.map(() => "learning")
+        };
+        let v3Changed = false;
+        for (let index = 0; index < snapshot.topicIds.length; index += 1) {
+          const completed = snapshot.topicCompleted[index];
+          const mastery = snapshot.topicMastery[index] || "learning";
+          if (previousV3.topicCompleted[index] === completed && previousV3.topicMastery[index] === mastery) continue;
+          if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
+          const { error } = await supabaseClient.from("track_item_progress").upsert({
+            user_id: snapshot.userId,
+            item_id: snapshot.topicIds[index],
+            status: completed ? "completed" : mastery === "learning" ? "not_started" : "in_progress",
+            progress_percent: completed ? 100 : 0,
+            completed_at: completed ? new Date().toISOString() : null,
+            evidence: { mastery },
+            updated_at: new Date().toISOString()
+          }, { onConflict: "user_id,item_id" });
+          if (error) throw error;
+          v3Changed = true;
+        }
+        rememberPersistedProgress(snapshot);
+        return v3Changed;
+      }
       const previous = persistedProgressByTrack.get(key) || {
         topicCompleted: snapshot.topicCompleted.map(() => false),
         topicMastery: snapshot.topicMastery.map(() => "learning"),
@@ -10428,10 +10458,12 @@ input,select,textarea{min-width:0}
     }
     async function selectTrackById(trackId) {
       if (!authUser || !trackId || !availableTracks.some(row => row.track_id === trackId)) return;
-      if (trackId === activeTrackId) {
+      if (trackId === activeTrackId && DATA.modules.length) {
         closeTrackHome();
         return;
       }
+      // If the previous open attempt selected this track but failed before
+      // restoring its curriculum, allow the same library card to retry it.
       try {
         const { error: profileError } = await supabaseClient.rpc("update_profile", {
           p_changes: { active_track_id: trackId }
@@ -10880,6 +10912,103 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       else openBuilder("import");
     });
     $("returnToTrack").addEventListener("click", closeTrackHome);
+    async function loadV3TrackData(trackRow, expectedUserId, expectedGeneration) {
+      const trackId = trackRow.track_id;
+      const { data: items, error: itemsError } = await supabaseClient
+        .from("track_items").select("*").eq("track_id", trackId).order("position");
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      if (itemsError) throw itemsError;
+      const allItems = items || [];
+      const moduleRows = allItems.filter(item => item.item_type === "module").sort((a, b) => a.position - b.position);
+      if (!moduleRows.length) throw new Error("This V3 learning track has no curriculum modules.");
+      const sectionsByModule = new Map(moduleRows.map(module => [module.id,
+        allItems.filter(item => item.item_type === "section" && item.parent_item_id === module.id).sort((a, b) => a.position - b.position)
+      ]));
+      const topicRows = [];
+      DATA = {
+        modules: moduleRows.map((module, index) => {
+          const sections = sectionsByModule.get(module.id) || [];
+          const topics = sections.flatMap(section => allItems
+            .filter(item => item.parent_item_id === section.id && item.item_type !== "section" && item.item_type !== "module")
+            .sort((a, b) => a.position - b.position)
+            .map(item => {
+              topicRows.push(item);
+              return section.title ? section.title + " › " + item.title : item.title;
+            }));
+          return { number: index + 1, title: module.title, topics, questions: [], tasks: [] };
+        }),
+        coding: [],
+        machine: []
+      };
+      activeTrackSchemaVersion = 3;
+      activeTrackModuleIds = moduleRows.map(item => item.id);
+      activeTrackTopicIds = topicRows.map(item => item.id);
+      activeTrackQuestionIds = [];
+      activeTrackTaskIds = [];
+      if (!activeTrackTopicIds.length) throw new Error("This V3 learning track has no learning activities.");
+      const [{ data: progressRows, error: progressError }, { data: sessionsData, error: sessionsError }] = await Promise.all([
+        supabaseClient.from("track_item_progress").select("*").eq("user_id", expectedUserId).in("item_id", activeTrackTopicIds),
+        supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", trackId).order("started_at")
+      ]);
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      if (progressError) throw progressError;
+      if (sessionsError) console.warn("V3 curriculum loaded, but focus-session history is unavailable:", sessionsError);
+      const track = trackRow.track || {};
+      TRACK = {
+        ownerName: track.owner_display_name || profileDisplayName || "Learner",
+        name: track.name || "Learning track",
+        subtitle: track.subtitle || "",
+        description: track.description || ""
+      };
+      rewards = [];
+      state = normalizeProgressState(null, DATA);
+      const progressByItem = new Map((progressRows || [])
+        .filter(row => activeTrackTopicIds.includes(row.item_id))
+        .map(row => [row.item_id, row]));
+      state.topics = activeTrackTopicIds.flatMap((id, index) =>
+        progressByItem.get(id)?.status === "completed" ? [index] : []);
+      state.topicMastery = Object.fromEntries(activeTrackTopicIds.flatMap((id, index) => {
+        const mastery = progressByItem.get(id)?.evidence?.mastery;
+        return ["learning", "review", "confident"].includes(mastery) && mastery !== "learning" ? [[index, mastery]] : [];
+      }));
+      rememberPersistedProgress(captureProgressSnapshot());
+      state.workspaceSections = [];
+      state.workspaceItems = [];
+      activeSessionId = null;
+      if (!sessionsError) {
+        const finishedSessions = (sessionsData || []).filter(row => row.status === "finished" && row.ended_at).map(row => ({
+          startedAt: new Date(row.started_at).getTime(),
+          endedAt: new Date(row.ended_at).getTime(),
+          durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
+          topicsCompleted: Number(row.topics_completed || 0)
+        })).slice(-100);
+        const activeSession = (sessionsData || []).find(row => row.status === "active");
+        activeSessionId = activeSession?.id || null;
+        state.sessions = finishedSessions;
+        state.activeSession = activeSession ? {
+          startedAt: new Date(activeSession.started_at).getTime(),
+          topicsAtStart: Number(activeSession.topics_completed || 0),
+          pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
+          pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
+          configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
+          title: activeSession.title || "Focus session",
+          moduleIndex: -1,
+          topicIndex: -1
+        } : null;
+      }
+      rebuildIndexes();
+      restoreLearningPosition(expectedUserId, trackId);
+      renderPhases();
+      updateViewHeader();
+      applyTrackBranding();
+      render();
+      renderSession();
+      void refreshGlobalStats().catch(error => console.error("Could not refresh dashboard statistics:", error));
+      setSyncStatus("saved", "Progress saved");
+      setAuthLifecycleState("ready");
+      return true;
+    }
+
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (localOnlyMode) return true;
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
@@ -10893,12 +11022,16 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       let activeRows = (trackRows || []).filter(row => !row.archived_at);
       availableTracks = activeRows;
+      // Render the library as soon as membership data is available. Track detail
+      // and analytics requests must never hide a successfully loaded library.
+      renderTrackHome(activeRows);
       const shareLinksLoaded = await loadShareLinks(expectedUserId, expectedGeneration);
       if (!shareLinksLoaded || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
 
       if (!activeRows.length) {
         clearActiveTrack();
-        await refreshGlobalStats();
+        // Global analytics are supplementary; do not block the track library.
+        void refreshGlobalStats().catch(error => console.error("Could not refresh dashboard statistics:", error));
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
         setSyncStatus("saved", "Choose or create a track");
         setAuthLifecycleState("authenticated-empty");
@@ -10911,6 +11044,12 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
             ? authProfile.active_track_id
             : activeRows[0].track_id;
         moduleTabSelection.clear();
+      }
+
+      const activeTrackRow = activeRows.find(row => row.track_id === activeTrackId);
+      activeTrackSchemaVersion = Number(activeTrackRow?.track?.schema_version || 1);
+      if (activeTrackSchemaVersion === 3) {
+        return loadV3TrackData(activeTrackRow, expectedUserId, expectedGeneration);
       }
 
       const { data: pack, error: exportError } = await supabaseClient.rpc("export_track", { p_track: activeTrackId });
@@ -10930,24 +11069,43 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         }
       }
 
-      const [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult] = await Promise.all([
+      // Curriculum content is required to open a track. Progress, sessions,
+      // workspace and reward history are loaded independently so a failure in
+      // one supplementary table cannot make the learner's entire library vanish.
+      const [modulesResult, topicsResult, questionsResult, tasksResult] = await Promise.all([
         supabaseClient.from("track_modules").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).is("parent_topic_id", null).order("position"),
         supabaseClient.from("interview_questions").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("interview_question_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("practice_task_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId).order("started_at"),
-        supabaseClient.from("workspace_sections").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("workspace_items").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("workspace_item_progress").select("item_id,status,completed_at,updated_at").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("reward_claims").select("reward_id,reward:rewards!reward_claims_reward_id_fkey(title,track_id)").eq("user_id", expectedUserId).eq("track_id", activeTrackId)
+        supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position")
       ]);
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
-      for (const result of [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult]) {
-        if (result.error) throw result.error;
+      for (const [label, result] of [["modules", modulesResult], ["topics", topicsResult], ["interview questions", questionsResult], ["practical tasks", tasksResult]]) {
+        if (result.error) throw new Error(`Could not load track ${label}: ${result.error.message || result.error.code || "request failed"}`);
       }
+      const readSupplementary = async (label, request) => {
+        try {
+          const { data, error } = await request;
+          if (error) throw error;
+          return data || [];
+        } catch (error) {
+          console.warn(`Track loaded with ${label} temporarily unavailable:`, error);
+          return null;
+        }
+      };
+      const [
+        topicProgressData, questionProgressData, taskProgressData, sessionsData,
+        workspaceSectionsData, workspaceItemsData, workspaceItemProgressData, rewardClaimsData
+      ] = await Promise.all([
+        readSupplementary("topic progress", supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("interview progress", supabaseClient.from("interview_question_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("practical-task progress", supabaseClient.from("practice_task_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("focus-session history", supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId).order("started_at")),
+        readSupplementary("workspace sections", supabaseClient.from("workspace_sections").select("*").eq("track_id", activeTrackId).order("position")),
+        readSupplementary("workspace items", supabaseClient.from("workspace_items").select("*").eq("track_id", activeTrackId).order("position")),
+        readSupplementary("workspace progress", supabaseClient.from("workspace_item_progress").select("item_id,status,completed_at,updated_at").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("reward claims", supabaseClient.from("reward_claims").select("reward_id,reward:rewards!reward_claims_reward_id_fkey(title,track_id)").eq("user_id", expectedUserId).eq("track_id", activeTrackId))
+      ]);
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
 
       activeTrackModuleIds = (modulesResult.data || []).map(row => row.id);
       const orderRowsByModule = (rows) => {
@@ -10963,64 +11121,70 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       activeTrackQuestionIds = orderRowsByModule(questionsResult.data).map(row => row.id);
       activeTrackTaskIds = orderRowsByModule(tasksResult.data).map(row => row.id);
 
-      const completedTopicIds = new Set((topicProgressResult.data || []).filter(row => row.completed_at).map(row => row.topic_id));
-      state.topics = activeTrackTopicIds.flatMap((id, index) => completedTopicIds.has(id) ? [index] : []);
-      state.topicMastery = Object.fromEntries((topicProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTopicIds.indexOf(row.topic_id);
-        return index >= 0 && row.mastery ? [[index, row.mastery]] : [];
-      }));
-      state.questionStates = Object.fromEntries((questionProgressResult.data || []).flatMap(row => {
-        const index = activeTrackQuestionIds.indexOf(row.question_id);
-        return index >= 0 && row.state ? [[index, row.state]] : [];
-      }));
-      state.completedTasks = (taskProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTaskIds.indexOf(row.task_id);
-        return row.completed_at && index >= 0 ? [index] : [];
-      });
-      state.taskReviews = Object.fromEntries((taskProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTaskIds.indexOf(row.task_id);
-        return index >= 0 && row.reviewed_at ? [[index, true]] : [];
-      }));
+      if (topicProgressData) {
+        const completedTopicIds = new Set(topicProgressData.filter(row => row.completed_at).map(row => row.topic_id));
+        state.topics = activeTrackTopicIds.flatMap((id, index) => completedTopicIds.has(id) ? [index] : []);
+        state.topicMastery = Object.fromEntries(topicProgressData.flatMap(row => {
+          const index = activeTrackTopicIds.indexOf(row.topic_id);
+          return index >= 0 && row.mastery ? [[index, row.mastery]] : [];
+        }));
+      }
+      if (questionProgressData) {
+        state.questionStates = Object.fromEntries(questionProgressData.flatMap(row => {
+          const index = activeTrackQuestionIds.indexOf(row.question_id);
+          return index >= 0 && row.state ? [[index, row.state]] : [];
+        }));
+      }
+      if (taskProgressData) {
+        state.completedTasks = taskProgressData.flatMap(row => {
+          const index = activeTrackTaskIds.indexOf(row.task_id);
+          return row.completed_at && index >= 0 ? [index] : [];
+        });
+        state.taskReviews = Object.fromEntries(taskProgressData.flatMap(row => {
+          const index = activeTrackTaskIds.indexOf(row.task_id);
+          return index >= 0 && row.reviewed_at ? [[index, true]] : [];
+        }));
+      }
 
-      const claimedTitles = new Set(
-        (rewardClaimsResult.data || []).flatMap(row => row.reward?.title ? [row.reward.title] : [])
-      );
-      state.claimed = (rewards || []).flatMap((reward, index) =>
-        claimedTitles.has(reward.title) ? [index] : []
-      );
+      if (rewardClaimsData) {
+        const claimedTitles = new Set(rewardClaimsData.flatMap(row => row.reward?.title ? [row.reward.title] : []));
+        state.claimed = (rewards || []).flatMap((reward, index) => claimedTitles.has(reward.title) ? [index] : []);
+      }
 
-      const finishedSessions = (sessionsResult.data || []).filter(row => row.status === "finished" && row.ended_at).map(row => ({
-        startedAt: new Date(row.started_at).getTime(),
-        endedAt: new Date(row.ended_at).getTime(),
-        durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
-        topicsCompleted: Number(row.topics_completed || 0)
-      })).slice(-100);
-      const activeSession = (sessionsResult.data || []).find(row => row.status === "active");
-      activeSessionId = activeSession?.id || null;
-      state.sessions = finishedSessions;
-      state.activeSession = activeSession ? {
-        startedAt: new Date(activeSession.started_at).getTime(),
-        topicsAtStart: Number(activeSession.topics_completed || 0),
-        pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
-        pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
-        configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
-        title: activeSession.title || "Focus session",
-        moduleIndex: activeSession.module_id ? activeTrackModuleIds.indexOf(activeSession.module_id) : activeModule,
-        topicIndex: activeSession.topic_id ? activeTrackTopicIds.indexOf(activeSession.topic_id) : recentTopic
-      } : null;
-      state.workspaceSections = workspaceSectionsResult.data || [];
-      const workspaceProgressByItem = new Map(
-        (workspaceItemProgressResult.data || []).map(row => [row.item_id, row])
-      );
-      state.workspaceItems = (workspaceItemsResult.data || []).map(item => {
-        const progress = workspaceProgressByItem.get(item.id);
-        return {
-          ...item,
-          status: progress?.status || "todo",
-          completed_at: progress?.completed_at || null,
-          updated_at: progress?.updated_at || item.updated_at
-        };
-      });
+      if (sessionsData) {
+        const finishedSessions = sessionsData.filter(row => row.status === "finished" && row.ended_at).map(row => ({
+          startedAt: new Date(row.started_at).getTime(),
+          endedAt: new Date(row.ended_at).getTime(),
+          durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
+          topicsCompleted: Number(row.topics_completed || 0)
+        })).slice(-100);
+        const activeSession = sessionsData.find(row => row.status === "active");
+        activeSessionId = activeSession?.id || null;
+        state.sessions = finishedSessions;
+        state.activeSession = activeSession ? {
+          startedAt: new Date(activeSession.started_at).getTime(),
+          topicsAtStart: Number(activeSession.topics_completed || 0),
+          pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
+          pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
+          configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
+          title: activeSession.title || "Focus session",
+          moduleIndex: activeSession.module_id ? activeTrackModuleIds.indexOf(activeSession.module_id) : activeModule,
+          topicIndex: activeSession.topic_id ? activeTrackTopicIds.indexOf(activeSession.topic_id) : recentTopic
+        } : null;
+      }
+      if (workspaceSectionsData) state.workspaceSections = workspaceSectionsData;
+      if (workspaceItemsData) {
+        const workspaceProgressByItem = new Map((workspaceItemProgressData || []).map(row => [row.item_id, row]));
+        state.workspaceItems = workspaceItemsData.map(item => {
+          const progress = workspaceProgressByItem.get(item.id);
+          return {
+            ...item,
+            status: progress?.status || "todo",
+            completed_at: progress?.completed_at || null,
+            updated_at: progress?.updated_at || item.updated_at
+          };
+        });
+      }
       updateViewHeader();
       rememberPersistedProgress(captureProgressSnapshot());
       restorePendingProgressSnapshot(expectedUserId, expectedGeneration);
@@ -11037,8 +11201,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (removeButton) removeButton.hidden = true;
       renderTrackHome(activeRows);
       syncTrackActions();
-      await refreshGlobalStats();
-      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      // Statistics are not a prerequisite for opening the selected learning track.
+      void refreshGlobalStats().catch(error => console.error("Could not refresh dashboard statistics:", error));
       setAuthLifecycleState("ready");
       return true;
     }
@@ -11475,6 +11639,23 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
               retryLabel: "Retry profile recovery",
               allowSignOut: true
             });
+            return;
+          }
+          // If memberships were fetched, keep the library usable even when a
+          // later track-detail request fails. The user can retry by opening a track.
+          if (authUser?.id === sessionUserId && availableTracks.length) {
+            renderTrackHome(availableTracks);
+            if (activeTrackId && DATA.modules.length) {
+              render();
+              renderSession();
+            }
+            $("authOverlay").hidden = true;
+            $("authStatusActions").hidden = true;
+            showAuthMessage("");
+            setSyncStatus("error", "Track details need to be retried");
+            setAuthLifecycleState("ready");
+            openTrackHome();
+            toast("Your account is available. Some track details could not load; select a track to retry. Your saved data has not been changed.", 9000);
             return;
           }
           setSyncStatus("error", "Account initialization failed");
@@ -12713,8 +12894,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
           p_track: activeTrackId,
           p_duration_seconds: minutes * 60,
           p_title: title,
-          p_module: activeTrackModuleIds[moduleIndex] || null,
-          p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
+          p_module: activeTrackSchemaVersion === 3 ? null : activeTrackModuleIds[moduleIndex] || null,
+          p_topic: activeTrackSchemaVersion === 3 ? null : topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
         });
         if (error) throw error;
         const row = data || {};
@@ -13444,7 +13625,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (state.activeSession) {
         state.activeSession.moduleIndex = activeModule;
         state.activeSession.topicIndex = recentTopic;
-        if (activeSessionId && mi >= 0) {
+        if (activeSessionId && mi >= 0 && activeTrackSchemaVersion !== 3) {
           supabaseClient.rpc("set_focus_session_context", {
             p_session: activeSessionId,
             p_module: activeTrackModuleIds[mi] || null,
@@ -14504,6 +14685,10 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       return `<div class="editor-block-heading"><b>${label}</b><span>${items.length} ${items.length === 1 ? "item" : "items"}</span></div><div class="editor-block-list">${rows || '<div class="editor-empty">No items yet. Add your first block below.</div>'}</div><button class="editor-add-block" data-editor-action="add" data-scope="${scope}" data-mi="${mi}" data-kind="${kind}">＋ Add ${label.toLowerCase().replace(/s$/, "")}</button>`;
     }
     function openTrackEditor() {
+      if (activeTrackSchemaVersion === 3) {
+        toast("This V3 curriculum is loaded safely. V3 track editing is not available in this dashboard build yet.");
+        return;
+      }
       editorReturnFocus = document.activeElement;
       editorDraft = {
         ownerName: TRACK.ownerName || "Learner", name: TRACK.name, subtitle: TRACK.subtitle || "", description: TRACK.description || "",
@@ -14907,7 +15092,13 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       } else if (authEvent === "SIGNED_IN" && session) {
         void initializeAuthenticatedSession(session);
       } else if (authEvent === "TOKEN_REFRESHED" && session) {
-        if (authUser?.id === session.user.id && authLifecycle.status !== "recoverable-error") {
+        // A token refresh can arrive while the first profile/library load is
+        // still running. Do not start a second forced initialization for the
+        // same user: that would advance the generation and invalidate the
+        // in-flight track load.
+        if (authLifecycle.userId === session.user.id && authLifecycle.initPromise) {
+          if (authUser?.id === session.user.id) authUser = session.user;
+        } else if (authUser?.id === session.user.id && authLifecycle.status !== "recoverable-error") {
           authUser = session.user;
         } else {
           void initializeAuthenticatedSession(session, { force: true });
