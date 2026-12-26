@@ -6970,6 +6970,7 @@ input,select,textarea{min-width:0}
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../../assets/js/core/config.js"></script>
   <script src="../../assets/js/core/supabase-client.js"></script>
+  <script src="../../assets/js/core/learning-api.js?v=20261226-naming"></script>
   <script src="../../assets/js/core/auth-manager.js"></script>
   <script src="../../assets/js/core/access-manager.js"></script>
   <script src="../../assets/js/core/route-guard.js?v=20261222-session-matrix"></script>
@@ -8646,7 +8647,7 @@ input,select,textarea{min-width:0}
         moduleTabSelection.clear();
       }
 
-      const { data: pack, error: exportError } = await supabaseClient.rpc("export_track", { p_track: activeTrackId });
+      const { data: pack, error: exportError } = await FollowPathApi.tracks.getContent({ p_track: activeTrackId });
       if (exportError) throw exportError;
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       if (!pack) throw new Error("The active learning track could not be loaded.");
@@ -8938,7 +8939,7 @@ input,select,textarea{min-width:0}
       if (pendingApprovalCheckInFlight || document.hidden || !authUser?.id || !localOnlyMode || guestMode) return;
       pendingApprovalCheckInFlight = true;
       try {
-        const { data: accessState, error } = await supabaseClient.rpc("get_my_access");
+        const { data: accessState, error } = await FollowPathApi.access.getCurrentUserPermissions();
         if (error) throw error;
         if (accessState?.account_status === "pending_approval") return;
         if (accessState?.is_active === true) {
@@ -9048,7 +9049,7 @@ input,select,textarea{min-width:0}
           failedProfileAvatarUrl = "";
           renderProfileAvatar(profileDisplayName);
 
-          const { data: accessState, error: accessError } = await supabaseClient.rpc("get_my_access");
+          const { data: accessState, error: accessError } = await FollowPathApi.access.getCurrentUserPermissions();
           if (accessError) throw accessError;
           isSpecialUser = accessState?.is_special_user === true;
           isSuperAdmin = accessState?.role === "super_admin";
@@ -12049,7 +12050,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         } else if (kind === "curriculum-v3") {
           if (localOnlyMode) throw new Error("Sign in to import a V6 curriculum. This track needs the V3 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const saveRequest = supabaseClient.rpc("create_my_ai_track_v3", { p_curriculum: x });
+          const saveRequest = FollowPathApi.tracks.createFromCurriculum({ p_curriculum: x });
           const { data: trackId, error: importError } = await Promise.race([
             saveRequest,
             new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase did not respond within 45 seconds. Check My Tracks before retrying.")), 45000))
@@ -12160,7 +12161,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         if (errors.length) throw new Error(errors[0]);
         if (localOnlyMode) throw new Error("Sign in with an approved account to import this curriculum.");
         if (!supabaseClient || !authUser) throw new Error("Your authenticated Supabase session is unavailable. Sign in again and retry.");
-        const { data: trackId, error } = await supabaseClient.rpc("create_my_ai_track_v3", {
+        const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum({
           p_curriculum: payload
         });
         if (error) throw error;
@@ -12397,7 +12398,7 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
                 subtitle: newTrack.subtitle || "", description: newTrack.description || "" }
             });
             if (error) throw error;
-            const { error: contentError } = await supabaseClient.rpc("save_track_content", {
+            const { error: contentError } = await FollowPathApi.tracks.saveContent({
               p_track: activeTrackId, p_pack: packToSave
             });
             if (contentError) throw contentError;
