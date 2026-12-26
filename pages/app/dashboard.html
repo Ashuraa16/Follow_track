@@ -10893,12 +10893,16 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       let activeRows = (trackRows || []).filter(row => !row.archived_at);
       availableTracks = activeRows;
+      // Render the library as soon as membership data is available. Track detail
+      // and analytics requests must never hide a successfully loaded library.
+      renderTrackHome(activeRows);
       const shareLinksLoaded = await loadShareLinks(expectedUserId, expectedGeneration);
       if (!shareLinksLoaded || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
 
       if (!activeRows.length) {
         clearActiveTrack();
-        await refreshGlobalStats();
+        // Global analytics are supplementary; do not block the track library.
+        void refreshGlobalStats().catch(error => console.error("Could not refresh dashboard statistics:", error));
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
         setSyncStatus("saved", "Choose or create a track");
         setAuthLifecycleState("authenticated-empty");
@@ -10930,24 +10934,43 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         }
       }
 
-      const [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult] = await Promise.all([
+      // Curriculum content is required to open a track. Progress, sessions,
+      // workspace and reward history are loaded independently so a failure in
+      // one supplementary table cannot make the learner's entire library vanish.
+      const [modulesResult, topicsResult, questionsResult, tasksResult] = await Promise.all([
         supabaseClient.from("track_modules").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).is("parent_topic_id", null).order("position"),
         supabaseClient.from("interview_questions").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("interview_question_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("practice_task_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId).order("started_at"),
-        supabaseClient.from("workspace_sections").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("workspace_items").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("workspace_item_progress").select("item_id,status,completed_at,updated_at").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("reward_claims").select("reward_id,reward:rewards!reward_claims_reward_id_fkey(title,track_id)").eq("user_id", expectedUserId).eq("track_id", activeTrackId)
+        supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position")
       ]);
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
-      for (const result of [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult]) {
-        if (result.error) throw result.error;
+      for (const [label, result] of [["modules", modulesResult], ["topics", topicsResult], ["interview questions", questionsResult], ["practical tasks", tasksResult]]) {
+        if (result.error) throw new Error(`Could not load track ${label}: ${result.error.message || result.error.code || "request failed"}`);
       }
+      const readSupplementary = async (label, request) => {
+        try {
+          const { data, error } = await request;
+          if (error) throw error;
+          return data || [];
+        } catch (error) {
+          console.warn(`Track loaded with ${label} temporarily unavailable:`, error);
+          return null;
+        }
+      };
+      const [
+        topicProgressData, questionProgressData, taskProgressData, sessionsData,
+        workspaceSectionsData, workspaceItemsData, workspaceItemProgressData, rewardClaimsData
+      ] = await Promise.all([
+        readSupplementary("topic progress", supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("interview progress", supabaseClient.from("interview_question_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("practical-task progress", supabaseClient.from("practice_task_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("focus-session history", supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId).order("started_at")),
+        readSupplementary("workspace sections", supabaseClient.from("workspace_sections").select("*").eq("track_id", activeTrackId).order("position")),
+        readSupplementary("workspace items", supabaseClient.from("workspace_items").select("*").eq("track_id", activeTrackId).order("position")),
+        readSupplementary("workspace progress", supabaseClient.from("workspace_item_progress").select("item_id,status,completed_at,updated_at").eq("user_id", expectedUserId).eq("track_id", activeTrackId)),
+        readSupplementary("reward claims", supabaseClient.from("reward_claims").select("reward_id,reward:rewards!reward_claims_reward_id_fkey(title,track_id)").eq("user_id", expectedUserId).eq("track_id", activeTrackId))
+      ]);
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
 
       activeTrackModuleIds = (modulesResult.data || []).map(row => row.id);
       const orderRowsByModule = (rows) => {
@@ -10963,64 +10986,70 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       activeTrackQuestionIds = orderRowsByModule(questionsResult.data).map(row => row.id);
       activeTrackTaskIds = orderRowsByModule(tasksResult.data).map(row => row.id);
 
-      const completedTopicIds = new Set((topicProgressResult.data || []).filter(row => row.completed_at).map(row => row.topic_id));
-      state.topics = activeTrackTopicIds.flatMap((id, index) => completedTopicIds.has(id) ? [index] : []);
-      state.topicMastery = Object.fromEntries((topicProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTopicIds.indexOf(row.topic_id);
-        return index >= 0 && row.mastery ? [[index, row.mastery]] : [];
-      }));
-      state.questionStates = Object.fromEntries((questionProgressResult.data || []).flatMap(row => {
-        const index = activeTrackQuestionIds.indexOf(row.question_id);
-        return index >= 0 && row.state ? [[index, row.state]] : [];
-      }));
-      state.completedTasks = (taskProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTaskIds.indexOf(row.task_id);
-        return row.completed_at && index >= 0 ? [index] : [];
-      });
-      state.taskReviews = Object.fromEntries((taskProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTaskIds.indexOf(row.task_id);
-        return index >= 0 && row.reviewed_at ? [[index, true]] : [];
-      }));
+      if (topicProgressData) {
+        const completedTopicIds = new Set(topicProgressData.filter(row => row.completed_at).map(row => row.topic_id));
+        state.topics = activeTrackTopicIds.flatMap((id, index) => completedTopicIds.has(id) ? [index] : []);
+        state.topicMastery = Object.fromEntries(topicProgressData.flatMap(row => {
+          const index = activeTrackTopicIds.indexOf(row.topic_id);
+          return index >= 0 && row.mastery ? [[index, row.mastery]] : [];
+        }));
+      }
+      if (questionProgressData) {
+        state.questionStates = Object.fromEntries(questionProgressData.flatMap(row => {
+          const index = activeTrackQuestionIds.indexOf(row.question_id);
+          return index >= 0 && row.state ? [[index, row.state] : [];
+        }));
+      }
+      if (taskProgressData) {
+        state.completedTasks = taskProgressData.flatMap(row => {
+          const index = activeTrackTaskIds.indexOf(row.task_id);
+          return row.completed_at && index >= 0 ? [index] : [];
+        });
+        state.taskReviews = Object.fromEntries(taskProgressData.flatMap(row => {
+          const index = activeTrackTaskIds.indexOf(row.task_id);
+          return index >= 0 && row.reviewed_at ? [[index, true]] : [];
+        }));
+      }
 
-      const claimedTitles = new Set(
-        (rewardClaimsResult.data || []).flatMap(row => row.reward?.title ? [row.reward.title] : [])
-      );
-      state.claimed = (rewards || []).flatMap((reward, index) =>
-        claimedTitles.has(reward.title) ? [index] : []
-      );
+      if (rewardClaimsData) {
+        const claimedTitles = new Set(rewardClaimsData.flatMap(row => row.reward?.title ? [row.reward.title] : []));
+        state.claimed = (rewards || []).flatMap((reward, index) => claimedTitles.has(reward.title) ? [index] : []);
+      }
 
-      const finishedSessions = (sessionsResult.data || []).filter(row => row.status === "finished" && row.ended_at).map(row => ({
-        startedAt: new Date(row.started_at).getTime(),
-        endedAt: new Date(row.ended_at).getTime(),
-        durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
-        topicsCompleted: Number(row.topics_completed || 0)
-      })).slice(-100);
-      const activeSession = (sessionsResult.data || []).find(row => row.status === "active");
-      activeSessionId = activeSession?.id || null;
-      state.sessions = finishedSessions;
-      state.activeSession = activeSession ? {
-        startedAt: new Date(activeSession.started_at).getTime(),
-        topicsAtStart: Number(activeSession.topics_completed || 0),
-        pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
-        pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
-        configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
-        title: activeSession.title || "Focus session",
-        moduleIndex: activeSession.module_id ? activeTrackModuleIds.indexOf(activeSession.module_id) : activeModule,
-        topicIndex: activeSession.topic_id ? activeTrackTopicIds.indexOf(activeSession.topic_id) : recentTopic
-      } : null;
-      state.workspaceSections = workspaceSectionsResult.data || [];
-      const workspaceProgressByItem = new Map(
-        (workspaceItemProgressResult.data || []).map(row => [row.item_id, row])
-      );
-      state.workspaceItems = (workspaceItemsResult.data || []).map(item => {
-        const progress = workspaceProgressByItem.get(item.id);
-        return {
-          ...item,
-          status: progress?.status || "todo",
-          completed_at: progress?.completed_at || null,
-          updated_at: progress?.updated_at || item.updated_at
-        };
-      });
+      if (sessionsData) {
+        const finishedSessions = sessionsData.filter(row => row.status === "finished" && row.ended_at).map(row => ({
+          startedAt: new Date(row.started_at).getTime(),
+          endedAt: new Date(row.ended_at).getTime(),
+          durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
+          topicsCompleted: Number(row.topics_completed || 0)
+        })).slice(-100);
+        const activeSession = sessionsData.find(row => row.status === "active");
+        activeSessionId = activeSession?.id || null;
+        state.sessions = finishedSessions;
+        state.activeSession = activeSession ? {
+          startedAt: new Date(activeSession.started_at).getTime(),
+          topicsAtStart: Number(activeSession.topics_completed || 0),
+          pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
+          pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
+          configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
+          title: activeSession.title || "Focus session",
+          moduleIndex: activeSession.module_id ? activeTrackModuleIds.indexOf(activeSession.module_id) : activeModule,
+          topicIndex: activeSession.topic_id ? activeTrackTopicIds.indexOf(activeSession.topic_id) : recentTopic
+        } : null;
+      }
+      if (workspaceSectionsData) state.workspaceSections = workspaceSectionsData;
+      if (workspaceItemsData) {
+        const workspaceProgressByItem = new Map((workspaceItemProgressData || []).map(row => [row.item_id, row]));
+        state.workspaceItems = workspaceItemsData.map(item => {
+          const progress = workspaceProgressByItem.get(item.id);
+          return {
+            ...item,
+            status: progress?.status || "todo",
+            completed_at: progress?.completed_at || null,
+            updated_at: progress?.updated_at || item.updated_at
+          };
+        });
+      }
       updateViewHeader();
       rememberPersistedProgress(captureProgressSnapshot());
       restorePendingProgressSnapshot(expectedUserId, expectedGeneration);
@@ -11037,8 +11066,8 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       if (removeButton) removeButton.hidden = true;
       renderTrackHome(activeRows);
       syncTrackActions();
-      await refreshGlobalStats();
-      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      // Statistics are not a prerequisite for opening the selected learning track.
+      void refreshGlobalStats().catch(error => console.error("Could not refresh dashboard statistics:", error));
       setAuthLifecycleState("ready");
       return true;
     }
@@ -11475,6 +11504,23 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
               retryLabel: "Retry profile recovery",
               allowSignOut: true
             });
+            return;
+          }
+          // If memberships were fetched, keep the library usable even when a
+          // later track-detail request fails. The user can retry by opening a track.
+          if (authUser?.id === sessionUserId && availableTracks.length) {
+            renderTrackHome(availableTracks);
+            if (activeTrackId && DATA.modules.length) {
+              render();
+              renderSession();
+            }
+            $("authOverlay").hidden = true;
+            $("authStatusActions").hidden = true;
+            showAuthMessage("");
+            setSyncStatus("error", "Track details need to be retried");
+            setAuthLifecycleState("ready");
+            openTrackHome();
+            toast("Your account is available. Some track details could not load; select a track to retry. Your saved data has not been changed.", 9000);
             return;
           }
           setSyncStatus("error", "Account initialization failed");
