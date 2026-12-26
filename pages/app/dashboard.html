@@ -10912,13 +10912,10 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
     $("returnToTrack").addEventListener("click", closeTrackHome);
     async function loadV3TrackData(trackRow, expectedUserId, expectedGeneration) {
       const trackId = trackRow.track_id;
-      const [{ data: items, error: itemsError }, { data: progressRows, error: progressError }] = await Promise.all([
-        supabaseClient.from("track_items").select("*").eq("track_id", trackId).order("position"),
-        supabaseClient.from("track_item_progress").select("*").eq("user_id", expectedUserId)
-      ]);
+      const { data: items, error: itemsError } = await supabaseClient
+        .from("track_items").select("*").eq("track_id", trackId).order("position");
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       if (itemsError) throw itemsError;
-      if (progressError) throw progressError;
       const allItems = items || [];
       const moduleRows = allItems.filter(item => item.item_type === "module").sort((a, b) => a.position - b.position);
       if (!moduleRows.length) throw new Error("This V3 learning track has no curriculum modules.");
@@ -10946,6 +10943,11 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
       activeTrackTopicIds = topicRows.map(item => item.id);
       activeTrackQuestionIds = [];
       activeTrackTaskIds = [];
+      if (!activeTrackTopicIds.length) throw new Error("This V3 learning track has no learning activities.");
+      const { data: progressRows, error: progressError } = await supabaseClient
+        .from("track_item_progress").select("*").eq("user_id", expectedUserId).in("item_id", activeTrackTopicIds);
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      if (progressError) throw progressError;
       const track = trackRow.track || {};
       TRACK = {
         ownerName: track.owner_display_name || profileDisplayName || "Learner",
@@ -10964,6 +10966,7 @@ IMPORTANT: Do not ask the learner to paste raw JSON into Follow Track. Do not re
         const mastery = progressByItem.get(id)?.evidence?.mastery;
         return ["learning", "review", "confident"].includes(mastery) && mastery !== "learning" ? [[index, mastery]] : [];
       }));
+      rememberPersistedProgress(captureProgressSnapshot());
       state.workspaceSections = [];
       state.workspaceItems = [];
       rebuildIndexes();
@@ -14655,6 +14658,10 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       return `<div class="editor-block-heading"><b>${label}</b><span>${items.length} ${items.length === 1 ? "item" : "items"}</span></div><div class="editor-block-list">${rows || '<div class="editor-empty">No items yet. Add your first block below.</div>'}</div><button class="editor-add-block" data-editor-action="add" data-scope="${scope}" data-mi="${mi}" data-kind="${kind}">＋ Add ${label.toLowerCase().replace(/s$/, "")}</button>`;
     }
     function openTrackEditor() {
+      if (activeTrackSchemaVersion === 3) {
+        toast("This V3 curriculum is loaded safely. V3 track editing is not available in this dashboard build yet.");
+        return;
+      }
       editorReturnFocus = document.activeElement;
       editorDraft = {
         ownerName: TRACK.ownerName || "Learner", name: TRACK.name, subtitle: TRACK.subtitle || "", description: TRACK.description || "",
