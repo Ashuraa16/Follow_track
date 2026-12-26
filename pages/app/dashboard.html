@@ -14388,14 +14388,18 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
       finally { setTimeout(() => $("builderLoading").hidden = true, 450) }
     }
     $("applyImport").addEventListener("click", async () => {
-      if (!validateImportText()) return;
-      const { data: x, kind } = builderImportData;
+      let x = null, kind = "content";
       const old = {
         track: TRACK, data: DATA, state, starts: starts.slice(), qStarts: qStarts.slice(), total, rewards,
         activeTrackId, availableTracks: availableTracks.slice(), authProfile
       };
       let importedTrackId = null;
       try {
+        // Keep every failure inside this guarded flow so the upload popup always receives a result.
+        if (!validateImportText() || !builderImportData) {
+          throw new Error($("importErrors")?.textContent?.trim() || "This file could not be prepared. Please check it and try again.");
+        }
+        ({ data: x, kind } = builderImportData);
         $("builderLoading").hidden = false;
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
         $("loadingCaption").textContent = localOnlyMode
@@ -14475,7 +14479,15 @@ Act like a careful senior curriculum architect, not a prompt-to-outline generato
         $("builderLoading").hidden = true;
         console.error("Track import/restore failed:", e);
         $("importSummary").textContent = "Import could not be completed";
-        $("importErrors").textContent = e?.message || "The database request failed. Check the connection and try again.";
+        const rawMessage = e?.message || "";
+        const friendlyMessage = /authentication|required|not active/i.test(rawMessage)
+          ? "Your session may have expired or your account is not active. Sign in again, then retry."
+          : /invalid v3 curriculum|curriculum root|curriculum ids|semantic keys|prerequisite|completion criteria|unsupported/i.test(rawMessage)
+            ? "This track file passed the first check but one of its details could not be saved. Re-export the track and try again."
+            : /timeout|timed out|did not respond/i.test(rawMessage)
+              ? "Saving took too long. The track was not confirmed. Check My Tracks before trying again."
+              : rawMessage || "We couldn't save this track. Please try again.";
+        $("importErrors").textContent = friendlyMessage;
         if (importedTrackId) toast("The track was submitted, but the page could not finish updating. Check My Tracks later or contact an administrator.");
         toast("Import failed: " + (e?.message || "check the import details"));
       }
