@@ -19,7 +19,6 @@
       item.completed === true
       || item.completedAt != null && item.completedAt !== ""
       || ["completed", "practised"].includes(String(item.state || "").toLowerCase())
-      || isReviewed(item)
     );
   }
 
