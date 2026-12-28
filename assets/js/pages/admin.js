@@ -316,7 +316,7 @@
     document.querySelectorAll("[data-section]").forEach(button => {
       button.classList.toggle("is-active", button.dataset.section === name);
     });
-    pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Access management", activity: "Admin activity" })[name];
+    pageTitle.textContent = ({ overview: "Overview", users: "Users", tracks: "Tracks", access: "Permissions & restrictions", activity: "Admin activity" })[name];
     if (name === "users") void Promise.all([loadUsers(), loadTracks()]);
     if (name === "tracks") void Promise.all([loadTracks(), loadUsers(), loadPendingTracks()]);
     if (name === "activity") void loadActivity();
@@ -393,9 +393,21 @@
     const summaryNode = document.querySelector("[data-admin-plain-summary]");
     try {
       const summary = await rpc("admin_get_plain_summary");
-      if (summaryNode) summaryNode.textContent = summary?.summary || "No urgent admin work is waiting.";
+      if (summaryNode) summaryNode.textContent = summary?.summary || "Live database data loaded. No urgent admin work is waiting.";
+      const actionsNode=document.querySelector("[data-admin-summary-actions]");
+      if(actionsNode){
+        actionsNode.replaceChildren();
+        (Array.isArray(summary?.next_actions)?summary.next_actions:[]).forEach(item=>{
+          const li=document.createElement("li");
+          const dot=document.createElement("span");dot.className="admin-summary-dot";dot.dataset.priority=item.priority||"info";
+          const copy=document.createElement("span");copy.textContent=item.label||"Review admin data";
+          li.append(dot,copy);
+          if(item.section){const link=document.createElement("button");link.type="button";link.className="admin-text-button";link.textContent="Open";link.dataset.openSection=item.section;li.append(link);}
+          actionsNode.append(li);
+        });
+      }
     } catch (summaryError) {
-      if (summaryNode) summaryNode.textContent = "Your account and track lists are available. Approval summary will retry automatically.";
+      if (summaryNode) summaryNode.textContent = "Account and track totals loaded, but the action summary could not be generated. It will retry automatically.";
       console.warn("Could not load the plain-language admin summary:", summaryError);
     }
   }
