@@ -11739,7 +11739,11 @@ input,select,textarea{min-width:0}
         if (!Number.isInteger(module.estimatedMinutes) || module.estimatedMinutes < 0) errors.push(mp + ".estimatedMinutes must be a non-negative whole number.");
         if (!Array.isArray(module.prerequisiteModuleKeys)) errors.push(mp + ".prerequisiteModuleKeys must be a list.");
         else dependencies.push(...module.prerequisiteModuleKeys.map(key => [mp, key]));
-        if (!Array.isArray(module.sections) || !module.sections.length) { errors.push(mp + " needs at least one section."); return; }
+        if (!Array.isArray(module.sections) || !module.sections.length) { errors.push(mp + " needs one Main Section."); return; }
+        if (module.sections.length !== 1 || String(module.sections[0]?.title || "").trim().toLowerCase() !== "main section") {
+          errors.push(mp + " must contain exactly one section titled Main Section.");
+        }
+        if (!Array.isArray(module.taskSections)) errors.push(mp + ".taskSections must be a list (empty is allowed).");
         module.sections.forEach((section, si) => {
           const sp = mp + ".sections[" + si + "]";
           if (!section || typeof section !== "object" || Array.isArray(section)) { errors.push(sp + " must be an object."); return; }
@@ -11765,6 +11769,26 @@ input,select,textarea{min-width:0}
             if (!Array.isArray(topic.dependsOnKeys)) errors.push(tp + ".dependsOnKeys must be a list.");
             else dependencies.push(...topic.dependsOnKeys.map(key => [tp, key]));
           });
+        });
+        const mainActivityKeys = new Set((module.sections[0]?.topics || []).map(topic => topic?.key).filter(key => typeof key === "string"));
+        const seenTaskRefs = new Set();
+        (Array.isArray(module.taskSections) ? module.taskSections : []).forEach((taskSection, ti) => {
+          const tp = mp + ".taskSections[" + ti + "]";
+          if (!taskSection || typeof taskSection !== "object" || Array.isArray(taskSection)) { errors.push(tp + " must be an object."); return; }
+          addIdentity(taskSection, tp);
+          if (typeof taskSection.title !== "string" || !taskSection.title.trim() || typeof taskSection.summary !== "string") errors.push(tp + " needs a title and summary.");
+          if (taskSection.position !== ti) errors.push(tp + ".position must be " + ti + ".");
+          if (!Number.isInteger(taskSection.estimatedMinutes) || taskSection.estimatedMinutes < 0) errors.push(tp + ".estimatedMinutes must be a non-negative whole number.");
+          if (!Array.isArray(taskSection.activityKeys) || !taskSection.activityKeys.length) errors.push(tp + ".activityKeys must contain at least one Main Section activity key.");
+          else {
+            const localRefs = new Set();
+            taskSection.activityKeys.forEach((key, ki) => {
+              if (typeof key !== "string" || !mainActivityKeys.has(key)) errors.push(tp + ".activityKeys[" + ki + "] references an activity outside this module Main Section.");
+              if (localRefs.has(key)) errors.push(tp + " repeats activity key " + key + ".");
+              localRefs.add(key);
+            });
+          }
+          if ("activities" in taskSection || "topics" in taskSection || "progress" in taskSection) errors.push(tp + " must contain references only, not copied activities or progress.");
         });
       });
       ["globalResources"].forEach(k => { if (!Array.isArray(curriculum[k])) errors.push(k + " must be a list."); });
