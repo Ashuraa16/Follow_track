@@ -7053,17 +7053,63 @@ input,select,textarea{min-width:0}
       if (guestMode && activeTrackId) return `followTrack_guest_v1:${activeTrackId}`;
       return userId ? `followTrack_localOnly_v1:${userId}` : null;
     }
+    function buildCanonicalLocalPack() {
+      const modules = DATA.modules.map((module, moduleIndex) => {
+        const sourceActivities = Array.isArray(module.activities) ? module.activities : [];
+        let activityPosition = 0;
+        const activities = sourceActivities.length
+          ? sourceActivities.map(activity => ({
+              id: String(activity.id || "local-activity-" + moduleIndex + "-" + activityPosition),
+              key: activity.key || "activity-" + moduleIndex + "-" + activityPosition,
+              parentId: activity.parentId || null,
+              type: activity.type || "topic",
+              title: activity.title || "Untitled activity",
+              description: activity.description || "",
+              position: Number.isInteger(activity.position) ? activity.position : activityPosition,
+              estimatedMinutes: Number(activity.estimatedMinutes || 0),
+              required: activity.required !== false,
+              completionCriteria: activity.completionCriteria || [],
+              content: activity.content || {},
+              resources: activity.resources || [],
+              dependencies: activity.dependencies || [],
+              sectionId: activity.sectionId || null,
+              sectionTitle: activity.sectionTitle || null
+            , activityPosition: activityPosition++}))
+          : [
+              ...(module.topics || []).map(title => ({ type: "topic", title })),
+              ...(module.questions || []).map(title => ({ type: "challenge", title })),
+              ...(module.tasks || []).map(title => ({ type: "practical_task", title }))
+            ].map(activity => ({
+              id: "local-activity-" + moduleIndex + "-" + activityPosition,
+              key: "local-activity-" + moduleIndex + "-" + activityPosition,
+              parentId: null, type: activity.type, title: String(activity.title || "Untitled activity"),
+              description: "", position: activityPosition++, estimatedMinutes: 0,
+              required: true, completionCriteria: [], content: {}, resources: [], dependencies: [],
+              sectionId: null, sectionTitle: null
+            }));
+        return {
+          id: String(module.id || "local-module-" + moduleIndex),
+          number: module.number || moduleIndex + 1,
+          title: module.title || ("Module " + (moduleIndex + 1)),
+          summary: module.summary || "",
+          activities
+        };
+      });
+      return {
+        format: "learning-quest-content", schemaVersion: 4,
+        track: { ownerName: TRACK.ownerName || "Learner", name: TRACK.name || "Learning track", subtitle: TRACK.subtitle || "", description: TRACK.description || "" },
+        modules, coding: [], machine: [],
+        rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : (rewards || [])
+      };
+    }
     function saveLocalOnlySnapshot(pack = null) {
       if (!localOnlyMode || (!authUser && !guestMode)) return;
-      const content = pack || {
-        format: "learning-quest-content", schemaVersion: 1,
-        track: { ownerName: TRACK.ownerName || "Learner", name: TRACK.name, subtitle: TRACK.subtitle || "", description: TRACK.description || "" },
-        modules: DATA.modules.map(module => ({ title: module.title, topics: module.topics, questions: module.questions || [], tasks: module.tasks || [] })),
-        coding: DATA.coding || [], machine: DATA.machine || [],
-        rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : rewards
-      };
+      const content = pack && Number(pack.schemaVersion) >= 4 ? pack : buildCanonicalLocalPack();
       try {
-        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({ trackId: activeTrackId, pack: content, progress: state, guest: guestMode, shareCode: guestTrackCode, globalStats: guestMode ? globalStats : undefined, savedAt: Date.now() }));
+        localStorage.setItem(localOnlyStorageKey(), JSON.stringify({
+          trackId: activeTrackId, pack: content, progress: state, guest: guestMode,
+          shareCode: guestTrackCode, globalStats: guestMode ? globalStats : undefined, savedAt: Date.now()
+        }));
         setSyncStatus("saved", "Saved in this browser only");
       } catch (error) {
         console.error("Local-only save failed:", error);
@@ -8869,7 +8915,7 @@ input,select,textarea{min-width:0}
       if (!isCurrentAuthGeneration(userId, generation)) return null;
       let trackId = snapshot.cloudTrackId || null;
       if (!trackId) {
-        const { data, error: submitError } = await supabaseClient.rpc("submit_learningquest_v1", {
+        const { data, error: submitError } = await supabaseClient.rpc("import_track_pack_v4", {
           p_pack: snapshot.pack
         });
         if (submitError) throw submitError;
