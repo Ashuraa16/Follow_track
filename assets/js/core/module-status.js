@@ -19,7 +19,6 @@
       item.completed === true
       || item.completedAt != null && item.completedAt !== ""
       || ["completed", "practised"].includes(String(item.state || "").toLowerCase())
-      || isReviewed(item)
     );
   }
 
@@ -36,14 +35,17 @@
       const topics = categoryItems(module, ["topics"]);
       const interviewQuestions = categoryItems(module, ["interviewQuestions", "questions", "challenges"]);
       const practicalTasks = categoryItems(module, ["practicalTasks", "tasks"]);
-      const completedTopics = topics.filter(isComplete).length;
-      const completedInterviewQuestions = interviewQuestions.filter(isComplete).length;
-      const completedPracticalTasks = practicalTasks.filter(isComplete).length;
-      const topicReviews = topics.filter(isReviewed).length;
-      const interviewReviews = interviewQuestions.filter(isReviewed).length;
-      const practicalReviews = practicalTasks.filter(isReviewed).length;
-      const totalTopics = topics.length;
-      const totalItems = totalTopics + interviewQuestions.length + practicalTasks.length;
+      const requiredTopics = topics.filter(item => item.required !== false);
+      const requiredInterviewQuestions = interviewQuestions.filter(item => item.required !== false);
+      const requiredPracticalTasks = practicalTasks.filter(item => item.required !== false);
+      const completedTopics = requiredTopics.filter(isComplete).length;
+      const completedInterviewQuestions = requiredInterviewQuestions.filter(isComplete).length;
+      const completedPracticalTasks = requiredPracticalTasks.filter(isComplete).length;
+      const topicReviews = requiredTopics.filter(isReviewed).length;
+      const interviewReviews = requiredInterviewQuestions.filter(isReviewed).length;
+      const practicalReviews = requiredPracticalTasks.filter(isReviewed).length;
+      const totalTopics = requiredTopics.length;
+      const totalItems = totalTopics + requiredInterviewQuestions.length + requiredPracticalTasks.length;
       const completedItems = completedTopics + completedInterviewQuestions + completedPracticalTasks;
       const reviewInfo = {
         total: topicReviews + interviewReviews + practicalReviews,
@@ -57,9 +59,9 @@
         module_position: module && Number.isFinite(Number(module.position)) ? Number(module.position) : index + 1,
         total_topics: totalTopics,
         completed_topics: completedTopics,
-        total_interview_questions: interviewQuestions.length,
+        total_interview_questions: requiredInterviewQuestions.length,
         completed_interview_questions: completedInterviewQuestions,
-        total_practical_tasks: practicalTasks.length,
+        total_practical_tasks: requiredPracticalTasks.length,
         completed_practical_tasks: completedPracticalTasks,
         total_required_items: totalItems,
         completed_required_items: completedItems,

@@ -2,7 +2,7 @@
   "use strict";
 
   // Readable frontend API. Database RPC names are isolated in this adapter.
-  // Keep database contracts unchanged until a separately tested migration.
+  // All track content and activity progress use canonical Supabase storage V4.
   const client = () => {
     const value = window.FollowTrackSupabase?.client;
     if (!value) throw new Error("The Follow Path data service is not ready.");
@@ -25,11 +25,11 @@
     }),
     tracks: Object.freeze({
       createFromCurriculum: (curriculum) =>
-        call("Create learning track from curriculum", "create_my_ai_track_v3", curriculum),
+        call("Create learning track from curriculum", "create_my_ai_track_v4", { p_curriculum: curriculum }),
       getContent: (track) =>
-        call("Load learning track content", "export_track", track),
-      saveContent: (content) =>
-        call("Save learning track content", "save_track_content", content)
+        call("Load canonical V4 learning track content", "export_track_v4", track),
+      saveContent: (trackId, curriculum) =>
+        call("Save canonical V4 learning track content", "save_ai_track_v4", { p_track_id: trackId, p_curriculum: curriculum })
     })
   });
 })();

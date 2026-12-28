@@ -35,7 +35,7 @@
       throw new Error("The Follow Path Supabase client is unavailable.");
     }
 
-    const { data, error } = await client.rpc("import_track_from_share", { p_code: code });
+    const { data, error } = await client.rpc("import_track_from_share_v4", { p_code: code });
     if (error) throw error;
     if (typeof data !== "string" || !TRACK_ID_RE.test(data)) {
       throw new Error("The shared track could not be imported.");
