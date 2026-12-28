@@ -407,7 +407,7 @@
 
   function fillAccessSelects() {
     const accountUsers = allActiveUsers.length ? allActiveUsers : users;
-    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"], [data-admin-import-track-form] select[name="user_id"], [data-admin-popup-assign-user]').forEach(select => {
+    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"] select[name="user_id"], [data-admin-popup-assign-user]').forEach(select => {
       const selected = select.value;
       select.replaceChildren(new Option("Choose a user", ""));
       accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
@@ -1092,23 +1092,6 @@
   document.querySelectorAll("[data-open-section]").forEach(button => {
     button.addEventListener("click", () => openSection(button.dataset.openSection));
   });
-  document.querySelector("[data-refresh]").addEventListener("click", async event => {
-    setButtonBusy(event.currentTarget, true, "Refreshing…");
-    clearMessage();
-    try {
-      await Promise.all([loadOverview(), loadAdminNotifications()]);
-      const activeSection = document.querySelector("[data-panel].is-active")?.dataset.panel;
-      if (activeSection === "users") await loadUsers();
-      if (activeSection === "tracks") await Promise.all([loadTracks(), loadPendingTracks()]);
-      if (activeSection === "activity") await loadActivity();
-      showMessage("Data synced.", "success");
-    } catch (error) {
-      showRpcError("Could not refresh overview", error);
-    } finally {
-      setButtonBusy(event.currentTarget, false);
-    }
-  });
-
   document.querySelector("[data-user-filters]").addEventListener("submit", event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -1223,140 +1206,6 @@
   document.querySelector("[data-focus-create-user]").addEventListener("click", () => {
     const panel = document.querySelector("[data-create-user-panel]"); panel.open = true; panel.scrollIntoView({ behavior: "smooth", block: "center" }); panel.querySelector('input[name="display_name"]').focus();
   });
-  document.querySelector("[data-admin-import-track-form]").addEventListener("submit", async event => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = new FormData(form);
-    const file = values.get("track_file");
-    const button = form.querySelector('[type="submit"]');
-    if (!(file instanceof File) || !file.size) {
-      showMessage("Choose a non-empty Follow Path file first.", "error");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showMessage("The track file is larger than 5 MB.", "error");
-      return;
-    }
-    setButtonBusy(button, true, "Validating file…");
-    clearMessage();
-    let trackId = null;
-    try {
-      const pack = JSON.parse(await file.text());
-      const errors = [];
-      if (!pack || pack.format !== "follow-track-curriculum") errors.push("Unsupported curriculum format.");
-      if (Number(pack?.schemaVersion) !== 3) errors.push("The file must use curriculum schema version 3.");
-      if (String(pack?.promptVersion || "") !== "7.0") errors.push("The file must use Follow Path prompt version 7.0.");
-      if (!pack?.track || typeof pack.track.name !== "string" || !pack.track.name.trim()) errors.push("A track name is required.");
-      if (!Array.isArray(pack?.modules) || !pack.modules.length) errors.push("At least one module is required.");
-      if (Array.isArray(pack?.modules)) {
-        pack.modules.forEach((module, index) => {
-          if (!module || typeof module.title !== "string" || !module.title.trim()) errors.push("Module " + (index + 1) + " needs a title.");
-          if (!Array.isArray(module?.sections) || !module.sections.length) errors.push("Module " + (index + 1) + " needs at least one section.");
-          (module?.sections || []).forEach((section, sectionIndex) => {
-            if (!Array.isArray(section?.topics) || !section.topics.length) errors.push("Module " + (index + 1) + ", section " + (sectionIndex + 1) + " needs at least one activity.");
-          });
-        });
-      }
-      if (errors.length) throw new Error(errors.join(" "));
-      const { data, error } = await client.rpc("admin_import_ai_track_v4", { p_curriculum: pack });
-      if (error) throw error;
-      if (!data || typeof data !== "string") throw new Error("Supabase did not return a valid track ID.");
-      trackId = data;
-      const targetUser = String(values.get("user_id") || "");
-      if (targetUser) {
-        try {
-          await rpc("admin_link_user_track", { p_user: targetUser, p_track: trackId });
-        } catch (assignmentError) {
-          showMessage('Track "' + pack.track.name + '" was imported into the admin library, but assignment failed: ' + (assignmentError.message || "database error") + ". You can assign it from Access management.", "error");
-          await Promise.all([loadTracks(), loadOverview()]);
-          return;
-        }
-      }
-      form.reset();
-      showMessage(targetUser
-        ? 'Imported "' + pack.track.name + '" and assigned it. The learner will see a notice at their next login.'
-        : 'Imported "' + pack.track.name + '" into the admin library.', "success");
-      await Promise.all([loadTracks(), loadPendingTracks(), loadOverview()]);
-    } catch (error) {
-      console.error("Admin track import failed:", error);
-      showRpcError(trackId ? "Track imported but follow-up failed" : "Track import failed", error);
-    } finally {
-      setButtonBusy(button, false);
-    }
-  });
-
-  function buildAdminTrackPrompt() {
-    return [
-      "ROLE: Follow Path senior curriculum architect and evidence-based learning designer.",
-      "Create a complete, realistic learning track from the supplied goal, learner level, time budget and constraints. Research current resources when needed. Do not invent citations, URLs, certification requirements or job guarantees.",
-      "",
-      "INPUT: [Insert learning goal, audience, starting level, target outcome, available time and constraints.]",
-      "",
-      "DESIGN RULES:",
-      "- Design an ordered journey from prerequisites through foundations, practice, advanced work and a capstone.",
-      "- Use modules -> sections -> one ordered activities stream. The schema calls the activity array topics[], but it contains every activity type, not only explanatory topics.",
-      "- Interleave teaching topics, challenges, interview questions, exercises, coding tasks, projects, simulations and practical work in the order that best supports learning.",
-      "- Never group the whole curriculum into category-only sections such as Topics, Challenge Lab or Build & Apply. Sections represent learning phases or themes; category filters are views of the same route.",
-      "- Every required activity needs measurable completion criteria and at least one relevant verified HTTPS resource.",
-      "- Keep IDs as unique UUIDs. Keep keys globally unique lowercase semantic slugs. Positions are zero-based and contiguous within each parent.",
-      "- Use only these activity types: topic, subtopic, lesson, concept, challenge, interview_question, question, exercise, drill, coding_task, project, simulation, research_task, checkpoint, reflection, practical_task, reading, video, quiz, field_practice, review, other.",
-      "- Dependencies must reference existing keys and must not contain cycles.",
-      "- Do not include progress, XP, streaks, league points, achievements, rewards, user IDs, database IDs or database implementation details.",
-      "",
-      "OUTPUT: Return only valid JSON, no Markdown fences or commentary.",
-      "{",
-      '  "format":"follow-track-curriculum",',
-      '  "schemaVersion":3,',
-      '  "promptVersion":"7.0",',
-      '  "track":{"name":"Track name","subtitle":"Outcome-focused subtitle","description":"One-sentence description","domain":"Subject domain","goal":"Learner goal","desiredOutcome":"Demonstrable outcome","startingLevel":"Starting level","assumptions":[],"estimatedDurationMinutes":0,"recommendedWeeklyMinutes":0,"successCriteria":[],"examTargets":[]},',
-      '  "modules":[{"id":"UUID","key":"module-foundations","title":"Module title","summary":"Outcome","position":0,"estimatedMinutes":120,"prerequisiteModuleKeys":[],"sections":[{"id":"UUID","key":"module-foundations-core","title":"Section title","summary":"Section outcome","position":0,"estimatedMinutes":60,"prerequisiteSectionKeys":[],"topics":[{"id":"UUID","key":"python-first-program","type":"topic","title":"Specific activity","description":"Clear learning content","position":0,"estimatedMinutes":20,"required":true,"completionCriteria":["Observable evidence"],"content":{"instructions":"What to learn or do"},"resources":[{"title":"Official resource","provider":"Publisher","url":"https://example.com/resource","resourceType":"documentation","access":"free","verification":"unverified","whyRelevant":"Supports this activity"}],"dependsOnKeys":[]}]}]}],',
-      '  "globalResources":[],',
-      '  "assessmentPlan":{"diagnostic":null,"checkpoints":[],"finalEvidence":[]},',
-      '  "generationNotes":{"structureRationale":"Why the sequence works","coverageChecks":[],"limitations":[]}',
-      "}",
-      "",
-      "VALIDATION:",
-      "- format must be follow-track-curriculum, schemaVersion must be 3 and promptVersion must be 7.0.",
-      "- Include all required track fields, at least one module, one section per module and one activity per section.",
-      "- Each module, section and activity must have a valid unique UUID id and a globally unique semantic key.",
-      "- Each required activity must have non-empty completionCriteria and at least one complete resource object with an HTTPS URL.",
-      "- Return one complete JSON document without trailing commas or truncated arrays."
-    ].join("\n");
-  }
-  document.querySelector("[data-copy-track-prompt]").addEventListener("click", async () => {
-    const prompt = buildAdminTrackPrompt();
-    try {
-      await navigator.clipboard.writeText(prompt);
-      showMessage("AI track creation prompt copied. Paste it into your preferred AI assistant.", "success");
-    } catch (error) {
-      const area = document.createElement("textarea");
-      area.value = prompt;
-      area.className = "admin-json-editor";
-      area.setAttribute("aria-label", "AI track creation prompt");
-      area.style.position = "fixed";
-      area.style.opacity = "0";
-      document.body.append(area);
-      area.select();
-      const copied = document.execCommand("copy");
-      area.remove();
-      showMessage(copied ? "AI track creation prompt copied." : "Clipboard access was blocked. Use Download AI track prompt instead.", copied ? "success" : "error");
-    }
-  });
-
-  document.querySelector("[data-download-track-prompt]").addEventListener("click", () => {
-    const prompt = buildAdminTrackPrompt();
-    const blob = new Blob([prompt], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "follow-track-ai-track-prompt.txt";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showMessage("AI track creation prompt downloaded.", "success");
-  });
-
   document.querySelector("[data-open-full-track-creator]").addEventListener("click", () => {
 if (!window.FollowPath?.open) { showMessage("The guided track creator could not be initialized. Refresh the page and try again.", "error"); return; }
 window.FollowPath.open();
