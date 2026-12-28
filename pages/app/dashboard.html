@@ -11938,6 +11938,23 @@ Begin: greet me in one line about my goal above and ask your first useful questi
       dependencies.forEach(([path, key]) => { if (typeof key !== "string" || !allKeys.has(key)) errors.push(path + " references missing dependency " + String(key) + "."); });
       return errors;
     }
+    function validateCanonicalContentPackV4(pack) {
+      const errors = [];
+      if (!pack || pack.format !== "learning-quest-content") errors.push("Unsupported V4 content-pack format.");
+      if (Number(pack?.schemaVersion) < 4) errors.push("Legacy track files are no longer accepted. Export the track again using the V4 format.");
+      if (!pack?.track || typeof pack.track.name !== "string" || !pack.track.name.trim()) errors.push("A track name is required.");
+      if (!Array.isArray(pack?.modules) || !pack.modules.length) errors.push("At least one module is required.");
+      const allowed = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task"]);
+      (pack?.modules || []).forEach((module, moduleIndex) => {
+        if (!Array.isArray(module.activities) || !module.activities.length) errors.push("Module " + (moduleIndex + 1) + " needs at least one ordered activity.");
+        (module.activities || []).forEach((activity, activityIndex) => {
+          if (!activity || typeof activity.title !== "string" || !activity.title.trim()) errors.push("Module " + (moduleIndex + 1) + ", activity " + (activityIndex + 1) + " needs a title.");
+          if (!allowed.has(String(activity?.type || activity?.itemType || ""))) errors.push("Module " + (moduleIndex + 1) + ", activity " + (activityIndex + 1) + " has an unsupported type.");
+        });
+      });
+      return errors;
+    }
+
     function validateImportText() {
       $("importValidation").hidden = false;
       let parsed, errors = [], kind = "content";
@@ -11954,13 +11971,11 @@ Begin: greet me in one line about my goal above and ask your first useful questi
       } else if (parsed && parsed.format === "follow-track-curriculum") {
         kind = "curriculum-v3";
         errors = validateCurriculumV3(parsed);
+      } else if (parsed && parsed.format === "learning-quest-content" && Number(parsed.schemaVersion) >= 4) {
+        kind = "content-v4";
+        errors = validateCanonicalContentPackV4(parsed);
       } else if (parsed !== undefined) {
-        errors = validateContentPack(parsed).map(message => {
-          if (message.includes("format") || message.includes("schemaVersion") || message.includes("JSON object")) return "This isn’t a Follow Path export. Choose a curriculum file created for Follow Path.";
-          if (message.includes("track.name")) return "The track is missing its name. Ask the AI assistant to add a track name and create the file again.";
-          if (message.includes("modules")) return "This track needs at least one module. Ask the AI assistant to add modules and create the file again.";
-          return "Some information in this file is incomplete or in the wrong format. Ask the AI assistant to repair the file using the V6 prompt and download it again.";
-        });
+        errors = ["This is an older track export. Use a V7 curriculum prompt or export the track again from a V4 Follow Path workspace."];
       }
       builderImportData = parsed !== undefined && !errors.length ? { data: parsed, kind } : null;
       const data = parsed || {};
@@ -11969,13 +11984,13 @@ Begin: greet me in one line about my goal above and ask your first useful questi
       const topicCount = kind === "curriculum-v3"
         ? modules.reduce((n, m) => n + (Array.isArray(m.sections) ? m.sections.reduce((s, section) => s + (Array.isArray(section.topics) ? section.topics.length : 0), 0) : 0), 0)
         : modules.reduce((n, m) => n + (Array.isArray(m.topics) ? m.topics.length : 0), 0);
-      const label = kind === "curriculum-v3" ? "V3 curriculum" : kind === "progress" ? "Progress backup" : "Track file";
+      const label = kind === "curriculum-v3" ? "V7 curriculum" : kind === "content-v4" ? "V4 track export" : kind === "progress" ? "Progress backup" : "Track file";
       renderValidation("import", errors, !!builderImportData, parsed ? [
         { label, ok: !errors.length },
         { label: kind === "progress" ? `${Array.isArray(data.state && data.state.topics) ? data.state.topics.length : 0} completed topics` : `${modules.length} modules`, ok: kind === "progress" || modules.length > 0 },
         { label: kind === "progress" ? (data.trackName || "Track progress") : (data.track && data.track.name || "Track name missing"), ok: kind === "progress" || !!(data.track && data.track.name) },
         ...(kind === "curriculum-v3" ? [{ label: `${sectionCount} sections`, ok: sectionCount > 0 }] : []),
-        { label: kind === "progress" ? "Progress data detected" : `${topicCount} topics`, ok: kind === "progress" || topicCount > 0 }
+        { label: kind === "progress" ? "Progress data detected" : `${topicCount} activities`, ok: kind === "progress" || topicCount > 0 }
       ] : []);
       $("applyImport").disabled = !builderImportData;
       $("applyImport").textContent = kind === "progress" ? "Restore my progress →" : "Add track to my library →";
@@ -12102,7 +12117,7 @@ Begin: greet me in one line about my goal above and ask your first useful questi
           if (!(await save())) throw new Error("Progress could not be saved.");
           render(); renderSession();
         } else if (kind === "curriculum-v3") {
-          if (localOnlyMode) throw new Error("Sign in to import a V6 curriculum. This track needs the V3 cloud importer.");
+          if (localOnlyMode) throw new Error("Sign in to import a V7 curriculum. This track needs the canonical V4 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
           const saveRequest = FollowPathApi.tracks.createFromCurriculum({ p_curriculum: x });
           const { data: trackId, error: importError } = await Promise.race([
@@ -12146,13 +12161,13 @@ Begin: greet me in one line about my goal above and ask your first useful questi
           render(); renderSession();
         } else {
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const { data: trackId, error: importError } = await supabaseClient.rpc("submit_learningquest_v1", { p_pack: x });
+          const { data: trackId, error: importError } = await supabaseClient.rpc("import_track_pack_v4", { p_pack: x });
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this track. Please try again.");
           importedTrackId = trackId;
         }
         $("builderLoading").hidden = true;
-        if (kind === "content" || kind === "curriculum-v3") {
+        if (kind === "content-v4" || kind === "curriculum-v3") {
           openTrackHome();
           toast(localOnlyMode
             ? "Track saved locally."
