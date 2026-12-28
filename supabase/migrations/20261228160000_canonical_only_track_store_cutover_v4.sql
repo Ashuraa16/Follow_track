@@ -2,6 +2,105 @@
 -- Complete the canonical-only V4 cutover.
 -- Track content lives only in track_items; per-user learning progress lives only in track_item_progress.
 
+-- Retire the old topic/module pointers from focus sessions. A session now points
+-- to canonical track_items only.
+drop function if exists public.start_focus_session(uuid);
+drop function if exists public.start_focus_session(uuid,integer,text,uuid,uuid);
+drop function if exists public.set_focus_session_context(uuid,uuid,uuid);
+drop function if exists public.legacy_cancel_focus_session_20261227(uuid);
+drop function if exists public.finish_focus_session(uuid);
+drop function if exists public.finish_focus_session(uuid,integer);
+
+alter table public.focus_sessions
+  drop constraint if exists focus_sessions_topic_track_fkey,
+  drop constraint if exists focus_sessions_module_track_fkey,
+  rename column topics_completed to activities_completed,
+  drop column if exists topic_id,
+  drop column if exists module_id;
+
+create or replace function public.start_focus_session_v4(
+  p_track uuid,p_duration_seconds integer default 1800,p_title text default null,
+  p_module_item uuid default null,p_activity_item uuid default null
+)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_user uuid:=auth.uid(); v_row public.focus_sessions%rowtype;
+  v_module_type text; v_activity_type text;
+begin
+  if v_user is null then raise exception using errcode='42501',message='Authentication required.'; end if;
+  if not public.is_track_member(p_track) then raise exception using errcode='42501',message='Track access denied.'; end if;
+  if p_duration_seconds is null or p_duration_seconds<1800 or p_duration_seconds>10800 then
+    raise exception using errcode='22023',message='Session duration must be between 30 and 180 minutes.';
+  end if;
+  if p_module_item is not null then
+    select item_type into v_module_type from public.track_items where id=p_module_item and track_id=p_track;
+    if v_module_type is distinct from 'module' then
+      raise exception using errcode='22023',message='Selected module does not belong to this track.';
+    end if;
+  end if;
+  if p_activity_item is not null then
+    select item_type into v_activity_type from public.track_items where id=p_activity_item and track_id=p_track;
+    if not found or v_activity_type in ('module','section') then
+      raise exception using errcode='22023',message='Selected activity does not belong to this track.';
+    end if;
+  end if;
+  select s.* into v_row from public.focus_sessions s
+  where s.user_id=v_user and s.track_id=p_track and s.status='active' limit 1;
+  if found then return to_jsonb(v_row); end if;
+  insert into public.focus_sessions(
+    user_id,track_id,started_at,status,title,configured_duration_seconds,
+    duration_seconds,module_item_id,activity_item_id,activities_completed
+  ) values(v_user,p_track,now(),'active',nullif(btrim(coalesce(p_title,'')),''),
+    p_duration_seconds,p_duration_seconds,p_module_item,p_activity_item,0)
+  returning * into v_row;
+  update public.track_progress set active_session_id=v_row.id,updated_at=now()
+  where user_id=v_user and track_id=p_track;
+  return to_jsonb(v_row);
+end;
+$function$;
+revoke all on function public.start_focus_session_v4(uuid,integer,text,uuid,uuid) from public,anon;
+grant execute on function public.start_focus_session_v4(uuid,integer,text,uuid,uuid) to authenticated;
+
+create function public.finish_focus_session(p_session uuid,p_activities_completed integer default null)
+returns jsonb language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_user uuid:=auth.uid(); v_row public.focus_sessions%rowtype; v_elapsed integer;
+begin
+  if v_user is null then raise exception using errcode='42501',message='Authentication required.'; end if;
+  update public.focus_sessions s set
+    ended_at=now(),
+    duration_seconds=greatest(0,extract(epoch from(now()-s.started_at))::integer
+      - coalesce(s.accumulated_paused_seconds,0)
+      - case when s.paused_at is not null then extract(epoch from(now()-s.paused_at))::integer else 0 end),
+    activities_completed=greatest(0,coalesce(p_activities_completed,s.activities_completed)),
+    status='finished',paused_at=null
+  where s.id=p_session and s.user_id=v_user and s.status='active'
+  returning s.* into v_row;
+  if not found then raise exception using errcode='P0002',message='Active session not found.'; end if;
+  v_elapsed:=coalesce(v_row.duration_seconds,0);
+  if v_elapsed>=60 then
+    perform public.award_xp('session-xp:'||p_session::text,'focus_session_finished',
+      least(30,greatest(10,(v_elapsed/1800)*10)),p_session,v_row.track_id);
+    insert into public.learning_events(user_id,track_id,event_type,source_id,event_key,metadata)
+    values(v_user,v_row.track_id,'focus_session_finished',p_session,'session-event:'||p_session::text,
+      jsonb_build_object('activitiesCompleted',v_row.activities_completed))
+    on conflict(user_id,event_key) do nothing;
+    insert into public.user_activity_daily(user_id,track_id,day,study_seconds)
+    values(v_user,v_row.track_id,current_date,v_elapsed)
+    on conflict(user_id,track_id,day) do update
+      set study_seconds=public.user_activity_daily.study_seconds+excluded.study_seconds;
+  end if;
+  update public.track_progress set active_session_id=null,updated_at=now()
+  where user_id=v_user and track_id=v_row.track_id;
+  return to_jsonb(v_row);
+end;
+$function$;
+revoke all on function public.finish_focus_session(uuid,integer) from public,anon;
+grant execute on function public.finish_focus_session(uuid,integer) to authenticated;
+
+
 create or replace function public.ensure_track_rewards_v4(p_track uuid)
 returns integer language plpgsql security definer set search_path=''
 as $function$
@@ -123,6 +222,7 @@ begin
   delete from public.user_activity_daily where user_id=v_user and track_id=p_track;
   delete from public.workspace_item_progress where user_id=v_user and track_id=p_track;
   delete from public.focus_sessions where user_id=v_user and track_id=p_track;
+  get diagnostics v_sessions=row_count;
   delete from public.track_progress where user_id=v_user and track_id=p_track;
   update public.profiles set active_track_id=null,updated_at=now()
   where id=v_user and active_track_id=p_track;
