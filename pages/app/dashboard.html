@@ -10440,10 +10440,14 @@ input,select,textarea{min-width:0}
     function getSessionContext(active) {
       if (!active) return "";
       const moduleIndex = Number.isInteger(active.moduleIndex) ? active.moduleIndex : activeModule;
-      const topicIndex = Number.isInteger(active.topicIndex) ? active.topicIndex : recentTopic;
       const moduleTitle = moduleIndex >= 0 ? DATA.modules[moduleIndex]?.title : TRACK.name;
+      if (active.activityId && moduleIndex >= 0) {
+        const activity = DATA.modules[moduleIndex]?.activities?.find(item => String(item.id) === String(active.activityId));
+        if (activity) return (moduleTitle || TRACK.name) + " · " + activity.title;
+      }
+      const topicIndex = Number.isInteger(active.topicIndex) ? active.topicIndex : recentTopic;
       const topicTitle = topicIndex >= 0 && moduleIndex >= 0 ? DATA.modules[moduleIndex]?.topics[topicIndex - starts[moduleIndex]] : null;
-      return topicTitle ? `${moduleTitle} · ${topicTitle}` : (moduleTitle || TRACK.name);
+      return topicTitle ? (moduleTitle + " · " + topicTitle) : (moduleTitle || TRACK.name);
     }
     function updateFocusTimer() {
       const active = state.activeSession;
@@ -10488,10 +10492,18 @@ input,select,textarea{min-width:0}
     }
     function populateSessionTopics(moduleIndex) {
       const mi = Math.max(0, Math.min(DATA.modules.length - 1, Number(moduleIndex)));
+      if (DATA.schemaVersion >= 4) {
+        const activities = DATA.modules[mi]?.activities || [];
+        const selectedId = dashboardNextAction?.module === mi ? dashboardNextAction.id : activities.find(activity => getCanonicalActivityState(mi, activity).status !== "completed")?.id;
+        $("sessionTopic").innerHTML = activities.map(activity =>
+          '<option value="' + esc(activity.id) + '"' + (String(activity.id) === String(selectedId || "") ? " selected" : "") + '>' + esc(activity.title) + '</option>'
+        ).join("");
+        return;
+      }
       const topicIndex = recentTopic >= starts[mi] && recentTopic < starts[mi] + DATA.modules[mi].topics.length ? recentTopic : starts[mi];
       $("sessionTopic").innerHTML = DATA.modules[mi].topics.map((topic, ti) => {
         const n = starts[mi] + ti;
-        return `<option value="${n}" ${n === topicIndex ? "selected" : ""}>${esc(topic)}</option>`;
+        return '<option value="' + n + '"' + (n === topicIndex ? " selected" : "") + '>' + esc(topic) + '</option>';
       }).join("");
     }
     async function startConfirmedFocusSession() {
@@ -10504,12 +10516,13 @@ input,select,textarea{min-width:0}
       const title = $("sessionTitle").value.trim() || "Focus session";
       $("sessionStartConfirmed").disabled = true;
       try {
-        const { data, error } = await supabaseClient.rpc("start_focus_session", {
+        const selectedActivityId = DATA.schemaVersion >= 4 ? ($("sessionTopic").value || null) : (topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null);
+        const { data, error } = await supabaseClient.rpc("start_focus_session_v4", {
           p_track: activeTrackId,
           p_duration_seconds: minutes * 60,
           p_title: title,
-          p_module: activeTrackModuleIds[moduleIndex] || null,
-          p_topic: topicIndex >= 0 ? activeTrackTopicIds[topicIndex] : null
+          p_module_item: activeTrackModuleIds[moduleIndex] || null,
+          p_activity_item: selectedActivityId
         });
         if (error) throw error;
         const row = data || {};
@@ -10522,7 +10535,8 @@ input,select,textarea{min-width:0}
           configuredMs: minutes * 60000,
           title,
           moduleIndex,
-          topicIndex
+          topicIndex: DATA.schemaVersion >= 4 ? -1 : topicIndex,
+          activityId: DATA.schemaVersion >= 4 ? selectedActivityId : null
         };
         activeModule = moduleIndex;
         recentTopic = topicIndex;
@@ -11241,10 +11255,10 @@ input,select,textarea{min-width:0}
         state.activeSession.moduleIndex = activeModule;
         state.activeSession.topicIndex = recentTopic;
         if (activeSessionId && mi >= 0) {
-          supabaseClient.rpc("set_focus_session_context", {
+          supabaseClient.rpc("set_focus_session_context_v4", {
             p_session: activeSessionId,
-            p_module: activeTrackModuleIds[mi] || null,
-            p_topic: n >= 0 ? activeTrackTopicIds[n] : null
+            p_module_item: activeTrackModuleIds[mi] || null,
+            p_activity_item: activeTrackTopicIds[n] || null
           }).catch(error => console.error("Could not sync focus session context:", error));
         }
       }
