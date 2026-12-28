@@ -11879,7 +11879,7 @@ Begin: greet me in one line about my goal above and ask your first useful questi
       if (!curriculum || typeof curriculum !== "object" || Array.isArray(curriculum)) return ["The file must contain one JSON object."];
       if (curriculum.format !== "follow-track-curriculum") errors.push('format must be "follow-track-curriculum".');
       if (curriculum.schemaVersion !== 3) errors.push("schemaVersion must be 3.");
-      if (curriculum.promptVersion !== "6.0") errors.push('promptVersion must be "6.0".');
+      if (curriculum.promptVersion !== "7.0") errors.push('promptVersion must be "7.0".');
       const track = curriculum.track;
       if (!track || typeof track !== "object" || Array.isArray(track)) errors.push("The track details are missing.");
       else {
@@ -11891,7 +11891,7 @@ Begin: greet me in one line about my goal above and ask your first useful questi
       }
       if (!Array.isArray(curriculum.modules) || !curriculum.modules.length) errors.push("Add at least one module.");
       else if (curriculum.modules.length > 40) errors.push("A track can have at most 40 modules.");
-      const topicTypes = new Set(["lesson","concept","reading","video","exercise","drill","coding_task","research_task","project","quiz","reflection","simulation","field_practice","review","checkpoint","other"]);
+      const topicTypes = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task","reading","video","quiz","field_practice","review","other"]);
       (Array.isArray(curriculum.modules) ? curriculum.modules : []).forEach((module, mi) => {
         const mp = "modules[" + mi + "]";
         if (!module || typeof module !== "object" || Array.isArray(module)) { errors.push(mp + " must be an object."); return; }
