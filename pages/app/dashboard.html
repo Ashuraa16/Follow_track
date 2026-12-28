@@ -7547,18 +7547,23 @@ input,select,textarea{min-width:0}
       const completedTopics = new Set(state.topics);
       const completedTasks = new Set(state.completedTasks);
       const reviewedTasks = new Set(Object.keys(state.taskReviews).map(Number));
+      const activityMeta = DATA.modules.flatMap(module => module.activities || []);
       return {
         userId: authUser.id,
         authGeneration: authLifecycle.generation,
         trackId: activeTrackId,
         topicIds: activeTrackTopicIds.slice(),
         topicCompleted: activeTrackTopicIds.map((_, index) => completedTopics.has(index)),
-        topicMastery: activeTrackTopicIds.map((_, index) => state.topicMastery[index] || "learning"),
+        topicMastery: activeTrackTopicIds.map((_, index) => state.topicMastery[index] || "not_started"),
         questionIds: activeTrackQuestionIds.slice(),
         questionStates: activeTrackQuestionIds.map((_, index) => state.questionStates[index] || "new"),
         taskIds: activeTrackTaskIds.slice(),
         taskCompleted: activeTrackTaskIds.map((_, index) => completedTasks.has(index)),
         taskReviewed: activeTrackTaskIds.map((_, index) => reviewedTasks.has(index)),
+        activityIds: activeTrackActivityIds.slice(),
+        activityTypes: activityMeta.map(activity => activity.type || "other"),
+        activityCategories: activityMeta.map(activity => activity.category || canonicalActivityCategory(activity.type)),
+        activityStatuses: activeTrackActivityIds.map(id => state.activityStatuses?.[id] || "not_started"),
         finishSessionId: !state.activeSession ? activeSessionId : null
       };
     }
@@ -7568,7 +7573,8 @@ input,select,textarea{min-width:0}
         topicMastery: snapshot.topicMastery.slice(),
         questionStates: snapshot.questionStates.slice(),
         taskCompleted: snapshot.taskCompleted.slice(),
-        taskReviewed: snapshot.taskReviewed.slice()
+        taskReviewed: snapshot.taskReviewed.slice(),
+        activityStatuses: (snapshot.activityStatuses || []).slice()
       });
     }
     function applyProgressSnapshot(snapshot) {
@@ -7576,17 +7582,19 @@ input,select,textarea{min-width:0}
         || !isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
       state.topics = snapshot.topicCompleted.flatMap((completed, index) => completed ? [index] : []);
       state.topicMastery = Object.fromEntries(snapshot.topicMastery.flatMap((mastery, index) =>
-        mastery && mastery !== "learning" ? [[index, mastery]] : []
+        mastery && mastery !== "not_started" ? [[index, mastery]] : []
       ));
       state.questionStates = Object.fromEntries(snapshot.questionStates.flatMap((questionState, index) =>
         questionState && questionState !== "new" ? [[index, questionState]] : []
       ));
-      state.completedTasks = snapshot.taskCompleted.flatMap((completed, index) =>
-        completed || snapshot.taskReviewed[index] ? [index] : []
-      );
+      state.completedTasks = snapshot.taskCompleted.flatMap((completed, index) => completed ? [index] : []);
       state.taskReviews = Object.fromEntries(snapshot.taskReviewed.flatMap((reviewed, index) =>
         reviewed ? [[index, true]] : []
       ));
+      state.activityStatuses = Object.fromEntries((snapshot.activityIds || []).flatMap((id, index) => {
+        const status = snapshot.activityStatuses?.[index] || "not_started";
+        return status === "not_started" ? [] : [[String(id), status]];
+      }));
       return true;
     }
     function hasSameProgressValues(left, right) {
@@ -7595,8 +7603,10 @@ input,select,textarea{min-width:0}
         && JSON.stringify(left.topicMastery) === JSON.stringify(right.topicMastery)
         && JSON.stringify(left.questionStates) === JSON.stringify(right.questionStates)
         && JSON.stringify(left.taskCompleted) === JSON.stringify(right.taskCompleted)
-        && JSON.stringify(left.taskReviewed) === JSON.stringify(right.taskReviewed);
+        && JSON.stringify(left.taskReviewed) === JSON.stringify(right.taskReviewed)
+        && JSON.stringify(left.activityStatuses || []) === JSON.stringify(right.activityStatuses || []);
     }
+    async function reconcileProgressAfterSaveFailure(snapshot) {
     async function reconcileProgressAfterSaveFailure(snapshot) {
       if (!snapshot || !isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)
         || activeTrackId !== snapshot.trackId
@@ -7618,10 +7628,11 @@ input,select,textarea{min-width:0}
       const key = progressSnapshotKey(snapshot);
       const previous = persistedProgressByTrack.get(key) || {
         topicCompleted: snapshot.topicCompleted.map(() => false),
-        topicMastery: snapshot.topicMastery.map(() => "learning"),
+        topicMastery: snapshot.topicMastery.map(() => "not_started"),
         questionStates: snapshot.questionStates.map(() => "new"),
         taskCompleted: snapshot.taskCompleted.map(() => false),
-        taskReviewed: snapshot.taskReviewed.map(() => false)
+        taskReviewed: snapshot.taskReviewed.map(() => false),
+        activityStatuses: (snapshot.activityIds || []).map(() => "not_started")
       };
       let changed = false;
       const saveCanonicalItem = async (itemId, status, progressPercent, evidence) => {
@@ -7641,32 +7652,26 @@ input,select,textarea{min-width:0}
         changed = true;
       };
 
-      for (let index = 0; index < snapshot.topicIds.length; index += 1) {
-        if (previous.topicCompleted[index] === snapshot.topicCompleted[index]
-          && previous.topicMastery[index] === snapshot.topicMastery[index]) continue;
-        const mastery = snapshot.topicMastery[index] || "learning";
-        const status = snapshot.topicCompleted[index] ? "completed" : mastery === "learning" ? "not_started" : "in_progress";
-        await saveCanonicalItem(snapshot.topicIds[index], status,
-          status === "completed" ? 100 : status === "in_progress" ? 25 : 0,
-          { category: "topic", mastery });
-      }
-
-      for (let index = 0; index < snapshot.questionIds.length; index += 1) {
-        if (previous.questionStates[index] === snapshot.questionStates[index]) continue;
-        const questionState = snapshot.questionStates[index] || "new";
-        const status = questionState === "practised" ? "completed" : questionState === "review" ? "in_progress" : "not_started";
-        await saveCanonicalItem(snapshot.questionIds[index], status,
-          status === "completed" ? 100 : status === "in_progress" ? 25 : 0,
-          { category: "challenge", questionState });
-      }
-
-      for (let index = 0; index < snapshot.taskIds.length; index += 1) {
-        if (previous.taskCompleted[index] === snapshot.taskCompleted[index]
-          && previous.taskReviewed[index] === snapshot.taskReviewed[index]) continue;
-        const completed = snapshot.taskCompleted[index] || snapshot.taskReviewed[index];
-        const status = completed ? "completed" : "not_started";
-        await saveCanonicalItem(snapshot.taskIds[index], status, completed ? 100 : 0,
-          { category: "practical", reviewed: Boolean(snapshot.taskReviewed[index]) });
+      for (let index = 0; index < (snapshot.activityIds || []).length; index += 1) {
+        const itemId = snapshot.activityIds[index];
+        const uiStatus = snapshot.activityStatuses?.[index] || "not_started";
+        if (previous.activityStatuses?.[index] === uiStatus) continue;
+        const category = snapshot.activityCategories?.[index] || "practical";
+        const type = snapshot.activityTypes?.[index] || "other";
+        const dbStatus = uiStatus === "review" ? "in_progress" : uiStatus;
+        const progressPercent = uiStatus === "completed" ? 100
+          : ["in_progress", "review"].includes(uiStatus) ? 25 : 0;
+        const evidence = { category, type };
+        if (category === "topics") {
+          evidence.mastery = uiStatus === "completed" ? "confident" : uiStatus === "review" ? "review" : "learning";
+        } else if (category === "questions") {
+          evidence.questionState = uiStatus === "completed" ? "practised"
+            : uiStatus === "review" ? "review"
+            : uiStatus === "in_progress" ? "in_progress" : "new";
+        } else {
+          evidence.reviewed = uiStatus === "review";
+        }
+        await saveCanonicalItem(itemId, dbStatus, progressPercent, evidence);
       }
 
       if (snapshot.finishSessionId && !finishedProgressSessions.has(snapshot.finishSessionId)) {
@@ -7681,6 +7686,7 @@ input,select,textarea{min-width:0}
       rememberPersistedProgress(snapshot);
       return changed;
     }
+    function settleProgressSave(success) {
     function settleProgressSave(success) {
       const resolve = progressSaveResolve;
       progressSavePromise = null;
