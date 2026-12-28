@@ -7300,47 +7300,46 @@ input,select,textarea{min-width:0}
         && Number(savedTrack.schemaVersion) >= 4
         && Array.isArray(savedTrack.modules)
         && savedTrack.modules.every(module => Array.isArray(module.activities));
-      const restoredTrack = savedTrack && savedTrack.format === "learning-quest-content" ? savedTrack : null;
-      if (!restoredTrack || (!isCanonical && validateContentPack(restoredTrack).length)) {
-        throw new Error("The saved track is invalid or has not been migrated to canonical storage V4.");
-      }
-      TRACK = { ownerName: restoredTrack.track?.ownerName || "Learner", name: restoredTrack.track?.name || "Learning track", subtitle: restoredTrack.track?.subtitle || "", description: restoredTrack.track?.description || "" };
-      if (isCanonical) {
-        DATA = {
-          schemaVersion: 4,
-          modules: restoredTrack.modules.map((module, moduleIndex) => {
-            const counts = { topics: 0, questions: 0, practical: 0 };
-            const activities = (module.activities || []).map(activity => {
-              const category = canonicalActivityCategory(activity.type);
-              const categoryIndex = counts[category]++;
-              return { ...activity, id: String(activity.id), category, categoryIndex, title: String(activity.title || "Untitled activity") };
-            });
-            return {
-              id: String(module.id), number: module.number || moduleIndex + 1,
-              title: String(module.title || "Untitled module"), summary: module.summary || "",
-              activities,
-              topics: activities.filter(a => a.category === "topics").map(a => a.title),
-              questions: activities.filter(a => a.category === "questions").map(a => a.title),
-              tasks: activities.filter(a => a.category === "practical").map(a => a.title),
-              topicActivityIds: activities.filter(a => a.category === "topics").map(a => a.id),
-              questionActivityIds: activities.filter(a => a.category === "questions").map(a => a.id),
-              taskActivityIds: activities.filter(a => a.category === "practical").map(a => a.id)
-            };
-          }),
-          coding: [], machine: []
-        };
-        activeTrackModuleIds = DATA.modules.map(module => module.id);
-        activeTrackTopicIds = DATA.modules.flatMap(module => module.topicActivityIds);
-        activeTrackQuestionIds = DATA.modules.flatMap(module => module.questionActivityIds);
-        activeTrackTaskIds = DATA.modules.flatMap(module => module.taskActivityIds);
-        activeTrackActivityIds = DATA.modules.flatMap(module => module.activities.map(activity => activity.id));
-      } else {
-        DATA = { schemaVersion: 1, modules: restoredTrack.modules.map((m, i) => ({
-          number: i + 1, title: m.title.trim(), topics: flattenTopics(m.topics),
-          questions: m.questions || [], tasks: m.tasks || [], activities: []
-        })), coding: restoredTrack.coding || [], machine: restoredTrack.machine || [] };
-      }
-      rewards = Array.isArray(restoredTrack.rewards) ? restoredTrack.rewards : [];
+      if (!isCanonical) throw new Error("Only canonical V4 learning track packs can be opened.");
+      const validation = validateCanonicalContentPackV4(savedTrack);
+      if (validation.length) throw new Error(validation[0]);
+      TRACK = {
+        ownerName: savedTrack.track?.ownerName || "Learner",
+        name: savedTrack.track?.name || "Learning track",
+        subtitle: savedTrack.track?.subtitle || "",
+        description: savedTrack.track?.description || ""
+      };
+      DATA = {
+        schemaVersion: 4,
+        modules: savedTrack.modules.map((module, moduleIndex) => {
+          const counts = { topics: 0, questions: 0, practical: 0 };
+          const activities = (module.activities || []).map(activity => {
+            const type = String(activity.type || activity.itemType || "topic");
+            const category = canonicalActivityCategory(type);
+            const categoryIndex = counts[category]++;
+            return { ...activity, id: String(activity.id), type, category, categoryIndex, title: String(activity.title || "Untitled activity") };
+          });
+          return {
+            id: String(module.id), key: String(module.key || module.id),
+            number: module.number || moduleIndex + 1,
+            title: String(module.title || "Untitled module"), summary: module.summary || "",
+            activities,
+            topics: activities.filter(activity => activity.category === "topics").map(activity => activity.title),
+            questions: activities.filter(activity => activity.category === "questions").map(activity => activity.title),
+            tasks: activities.filter(activity => activity.category === "practical").map(activity => activity.title),
+            topicActivityIds: activities.filter(activity => activity.category === "topics").map(activity => activity.id),
+            questionActivityIds: activities.filter(activity => activity.category === "questions").map(activity => activity.id),
+            taskActivityIds: activities.filter(activity => activity.category === "practical").map(activity => activity.id)
+          };
+        }),
+        coding: [], machine: []
+      };
+      activeTrackModuleIds = DATA.modules.map(module => module.id);
+      activeTrackTopicIds = DATA.modules.flatMap(module => module.topicActivityIds);
+      activeTrackQuestionIds = DATA.modules.flatMap(module => module.questionActivityIds);
+      activeTrackTaskIds = DATA.modules.flatMap(module => module.taskActivityIds);
+      activeTrackActivityIds = DATA.modules.flatMap(module => module.activities.map(activity => activity.id));
+      rewards = Array.isArray(savedTrack.rewards) ? savedTrack.rewards : [];
       rebuildIndexes();
     }
     function clearActiveTrack() {
@@ -7410,12 +7409,7 @@ input,select,textarea{min-width:0}
       };
     }
     function currentTrackPack() {
-      return {
-        format: "learning-quest-content", schemaVersion: 1,
-        track: { ...TRACK },
-        modules: DATA.modules.map(m => ({ number: m.number, title: m.title, topics: m.topics, questions: m.questions || [], tasks: m.tasks || [] })),
-        coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards(rewards)
-      };
+      return buildCanonicalLocalPack();
     }
     function renderRecentActivity() {
       const host = $("activityList");
@@ -11631,369 +11625,11 @@ input,select,textarea{min-width:0}
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     function contentPack() {
-      return {
-        format: "learning-quest-content", schemaVersion: 1,
-        track: { ownerName: TRACK.ownerName || "Learner", name: TRACK.name, subtitle: TRACK.subtitle || "", description: TRACK.description || "" },
-        modules: DATA.modules.map((m, i) => ({
-          number: i + 1, title: m.title,
-          topics: m.topics.map(t => typeof t === "string" ? { title: t, subtopics: [] } : t),
-          questions: m.questions || [], tasks: m.tasks || []
-        })),
-        coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards()
-      };
+      return buildCanonicalLocalPack();
     }
     function validateContentPack(x) {
-      const errors = [];
-      if (!x || typeof x !== "object" || Array.isArray(x)) return ["The file must contain a JSON object."];
-      if (x.format !== "learning-quest-content") errors.push('Missing or incorrect "format". Expected "learning-quest-content".');
-      if (x.schemaVersion !== 1) errors.push('Unsupported or missing "schemaVersion". Expected 1.');
-      if (!x.track || typeof x.track !== "object") errors.push('Missing "track" object.');
-      else {
-        if (typeof x.track.name !== "string" || !x.track.name.trim()) errors.push('track.name is required.');
-        if (x.track.ownerName !== undefined && (typeof x.track.ownerName !== "string" || x.track.ownerName.length > 50)) errors.push('track.ownerName must be text of at most 50 characters.');
-        if (x.track.subtitle !== undefined && typeof x.track.subtitle !== "string") errors.push('track.subtitle must be text.');
-        if (x.track.description !== undefined && typeof x.track.description !== "string") errors.push('track.description must be text.');
-      }
-      if (!Array.isArray(x.modules) || !x.modules.length) errors.push('"modules" must be a non-empty array.');
-      else x.modules.forEach((m, i) => {
-        const p = `modules[${i}]`;
-        if (!m || typeof m !== "object") { errors.push(`${p} must be an object.`); return; }
-        if (typeof m.title !== "string" || !m.title.trim()) errors.push(`${p}.title is required.`);
-        if (!Array.isArray(m.topics)) errors.push(`${p}.topics must be an array.`);
-        else m.topics.forEach((t, j) => {
-          const tp = `${p}.topics[${j}]`;
-          if (typeof t === "string") { if (!t.trim()) errors.push(`${tp} cannot be empty.`); return; }
-          if (!t || typeof t !== "object" || typeof t.title !== "string" || !t.title.trim()) errors.push(`${tp} must be text or an object with a non-empty title.`);
-          else if (t.subtopics !== undefined && (!Array.isArray(t.subtopics) || t.subtopics.some(s => typeof s !== "string" || !s.trim()))) errors.push(`${tp}.subtopics must be an array of non-empty strings.`);
-        });
-        ["questions", "tasks"].forEach(k => { if (m[k] !== undefined && (!Array.isArray(m[k]) || m[k].some(v => typeof v !== "string" || !v.trim()))) errors.push(`${p}.${k} must be an array of non-empty strings.`) });
-      });
-      ["coding", "machine"].forEach(k => { if (x[k] !== undefined && (!Array.isArray(x[k]) || x[k].some(v => !(typeof v === "string" && v.trim()) && !(v && typeof v === "object" && typeof v.title === "string" && v.title.trim())))) errors.push(`${k} must be an array of task titles or task objects.`) });
-      if (!Array.isArray(x.rewards)) errors.push('"rewards" is required. ChatGPT must generate a personal surprise reward plan.');
-      else {
-        const seen = new Set(); const covered = { module: new Set(), coding: new Set(), machine: new Set() }; const triggerSeen = { module: new Set(), coding: new Set(), machine: new Set() }; let trackRewardCount = 0;
-        x.rewards.forEach((r, i) => { const p = `rewards[${i}]`; if (!r || typeof r !== "object" || Array.isArray(r)) { errors.push(`${p} must be an object.`); return; } ["id", "type", "title", "description", "icon", "triggerType"].forEach(k => { if (typeof r[k] !== "string" || !r[k].trim()) errors.push(`${p}.${k} is required.`) }); if (seen.has(r.id)) errors.push(`${p}.id must be unique.`); seen.add(r.id); if (!["module", "coding", "machine", "track"].includes(r.triggerType)) errors.push(`${p}.triggerType must be module, coding, machine or track.`); if (r.triggerType !== "track" && (!Number.isInteger(r.triggerIndex) || r.triggerIndex < 0)) errors.push(`${p}.triggerIndex must be a non-negative integer.`); if (r.triggerType === "track") { trackRewardCount++; if (r.triggerIndex !== undefined) errors.push(`${p}.triggerIndex must be omitted for track rewards.`) } else if (covered[r.triggerType]) { const key = String(r.triggerIndex); if (triggerSeen[r.triggerType].has(key)) errors.push(`Only one reward is allowed for ${r.triggerType} item ${r.triggerIndex + 1}.`); triggerSeen[r.triggerType].add(key); covered[r.triggerType].add(r.triggerIndex) } if (r.title && r.title.length > 70) errors.push(`${p}.title must be 70 characters or fewer.`); if (r.description && r.description.length > 280) errors.push(`${p}.description must be 280 characters or fewer.`); });
-        (x.modules || []).forEach((m, i) => { if (!covered.module.has(i)) errors.push(`Missing surprise reward for module ${i + 1} (${m.title}).`) });
-        (x.coding || []).forEach((t, i) => { if (!covered.coding.has(i)) errors.push(`Missing mini reward for coding challenge ${i + 1}.`) });
-        (x.machine || []).forEach((t, i) => { if (!covered.machine.has(i)) errors.push(`Missing mini reward for machine task ${i + 1}.`) });
-        if (trackRewardCount === 0) errors.push('Missing final surprise reward for full-track completion.'); if (trackRewardCount > 1) errors.push('Only one final surprise reward is allowed for full-track completion.');
-        x.rewards.forEach((r, i) => { const max = r.triggerType === "module" ? (x.modules || []).length : r.triggerType === "coding" ? (x.coding || []).length : r.triggerType === "machine" ? (x.machine || []).length : 1; if (r.triggerType !== "track" && r.triggerIndex >= max) errors.push(`rewards[${i}] points to a missing ${r.triggerType} item.`) });
-      }
-      return errors;
+      return validateCanonicalContentPackV4(x);
     }
-    function flattenTopics(items) {
-      const out = [];
-      items.forEach(item => {
-        if (typeof item === "string") out.push(item.trim());
-        else {
-          const parent = item.title.trim();
-          if (item.subtopics && item.subtopics.length) item.subtopics.forEach(s => out.push(`${parent} › ${s.trim()}`));
-          else out.push(parent);
-        }
-      });
-      return out;
-    }
-
-    function buildCurriculumV3FromData(sourceData = DATA, trackMeta = TRACK, previousData = null) {
-      const uuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || "")) ? String(value) : crypto.randomUUID();
-      const slug = value => String(value || "activity").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "activity";
-      const allowed = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task","reading","video","quiz","field_practice","review","other"]);
-      const modules = (sourceData.modules || []).map((module, mi) => {
-        const oldModule = previousData?.modules?.[mi] || module;
-        const moduleKey = String(oldModule.key || module.key || ("module-" + (mi + 1)));
-        const sourceActivities = Array.isArray(module.activities) && module.activities.length ? module.activities : null;
-        const categorySources = sourceActivities ? sourceActivities.map(activity => ({ ...activity })) : [
-          ...(module.topics || []).map((title,i) => ({ title, type: "topic", category: "topics", categoryIndex: i })),
-          ...(module.questions || []).map((title,i) => ({ title, type: "challenge", category: "questions", categoryIndex: i })),
-          ...(module.tasks || []).map((title,i) => ({ title, type: "practical_task", category: "practical", categoryIndex: i }))
-        ];
-        const groups = new Map();
-        categorySources.forEach((activity, ai) => {
-          const oldActivity = (oldModule.activities || []).find(item =>
-            (activity.id && String(item.id) === String(activity.id))
-            || (item.category === activity.category && item.categoryIndex === activity.categoryIndex)
-          ) || activity;
-          const categoryTitle = activity.category === "questions" ? "Challenge Lab" : activity.category === "practical" ? "Build & Apply" : "Topics";
-          const sectionTitle = String(activity.sectionTitle || oldActivity.sectionTitle || categoryTitle || "Learning Route");
-          const groupKey = String(activity.sectionId || activity.category || sectionTitle);
-          if (!groups.has(groupKey)) groups.set(groupKey, {
-            id: uuid(activity.sectionId || oldActivity.sectionId),
-            key: moduleKey + "-" + slug(sectionTitle),
-            title: sectionTitle, summary: "Ordered learning activities for this section.",
-            position: groups.size, estimatedMinutes: 0, prerequisiteSectionKeys: [], topics: []
-          });
-          const group = groups.get(groupKey);
-          const typeCandidate = String(activity.type || activity.itemType || oldActivity.type || "topic");
-          const type = allowed.has(typeCandidate) ? typeCandidate : "topic";
-          const required = activity.required !== undefined ? activity.required !== false : oldActivity.required !== false;
-          const criteria = Array.isArray(activity.completionCriteria) && activity.completionCriteria.length
-            ? activity.completionCriteria
-            : Array.isArray(oldActivity.completionCriteria) && oldActivity.completionCriteria.length
-              ? oldActivity.completionCriteria
-              : required ? ["Complete the activity and verify the expected outcome."] : [];
-          const resources = (Array.isArray(activity.resources) ? activity.resources : oldActivity.resources || []).filter(resource =>
-            resource && typeof resource.title === "string" && resource.title.trim()
-            && typeof resource.provider === "string" && resource.provider.trim()
-            && /^https:\/\//i.test(String(resource.url || ""))
-            && ["article","video","course","documentation","book","tool","official_exam","sample_paper","other"].includes(resource.resourceType)
-            && ["free","freemium","paid","unknown"].includes(resource.access)
-            && ["verified","unverified"].includes(resource.verification)
-            && typeof resource.whyRelevant === "string" && resource.whyRelevant.trim()
-          );
-          const title = String(activity.title || "Untitled activity");
-          const activityKey = String(oldActivity.key || activity.key || (moduleKey + "-" + slug(title) + "-" + (ai + 1)));
-          const item = {
-            id: uuid(activity.id || oldActivity.id), key: activityKey, type, title,
-            description: String(activity.description || oldActivity.description || ""),
-            position: group.topics.length,
-            estimatedMinutes: Math.max(0, Number(activity.estimatedMinutes ?? oldActivity.estimatedMinutes ?? 15) || 0),
-            required, completionCriteria: criteria,
-            content: activity.content && typeof activity.content === "object" && !Array.isArray(activity.content) ? activity.content : (oldActivity.content || {}),
-            resources, dependsOnKeys: Array.isArray(activity.dependencies) ? activity.dependencies : Array.isArray(activity.dependsOnKeys) ? activity.dependsOnKeys : []
-          };
-          group.topics.push(item);
-          group.estimatedMinutes += item.estimatedMinutes;
-        });
-        const sections = [...groups.values()].filter(section => section.topics.length);
-        return {
-          id: uuid(module.id || oldModule.id), key: moduleKey,
-          title: String(module.title || "Module " + (mi + 1)),
-          summary: String(module.summary || oldModule.summary || "Learning outcomes and practice."),
-          position: mi,
-          estimatedMinutes: sections.reduce((sum, section) => sum + section.estimatedMinutes, 0),
-          prerequisiteModuleKeys: [], sections
-        };
-      });
-      const totalMinutes = modules.reduce((sum, module) => sum + module.estimatedMinutes, 0);
-      return {
-        format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "7.0",
-        track: {
-          name: String(trackMeta.name || "Learning track"),
-          subtitle: String(trackMeta.subtitle || ""),
-          description: String(trackMeta.description || ""),
-          domain: String(trackMeta.domain || "Existing learning track"),
-          goal: String(trackMeta.goal || trackMeta.name || "Complete this learning track"),
-          desiredOutcome: String(trackMeta.desiredOutcome || trackMeta.description || trackMeta.name || "Demonstrate the learning outcomes"),
-          startingLevel: String(trackMeta.startingLevel || "Existing learner"),
-          assumptions: Array.isArray(trackMeta.assumptions) ? trackMeta.assumptions : [],
-          estimatedDurationMinutes: totalMinutes,
-          recommendedWeeklyMinutes: Number(trackMeta.recommendedWeeklyMinutes || 0),
-          successCriteria: Array.isArray(trackMeta.successCriteria) ? trackMeta.successCriteria : [],
-          examTargets: Array.isArray(trackMeta.examTargets) ? trackMeta.examTargets : []
-        },
-        modules,
-        globalResources: [],
-        assessmentPlan: { diagnostic: null, checkpoints: [], finalEvidence: [] },
-        generationNotes: { structureRationale: "Reconstructed from the canonical ordered learning activities.", coverageChecks: [], limitations: [] }
-      };
-    }
-    function builderPackFromFields() {
-      let raw; try { raw = JSON.parse($("builderJSON").value) } catch (e) { return { error: `JSON syntax error: ${e.message}` } }
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "The curriculum must be a JSON object containing a modules array." };
-      const pack = {
-        ...raw,
-        format: "follow-track-curriculum",
-        schemaVersion: 3,
-        promptVersion: "7.0",
-        track: {
-          ...(raw.track || {}),
-          name: $("builderName").value.trim(),
-          subtitle: $("builderSubtitle").value.trim(),
-          description: $("builderDescription").value.trim()
-        }
-      };
-      return { pack, errors: validateCurriculumV3(pack) };
-    }
-    function validateBuilderContent() {
-      const result = builderPackFromFields();
-      const errors = result.error ? [result.error] : result.errors;
-      const pack = result.pack;
-      const modules = pack && Array.isArray(pack.modules) ? pack.modules.length : 0;
-      const sections = pack && Array.isArray(pack.modules) ? pack.modules.reduce((n,m) => n + (Array.isArray(m.sections) ? m.sections.length : 0),0) : 0;
-      const activities = pack && Array.isArray(pack.modules) ? pack.modules.reduce((n,m) => n + (m.sections || []).reduce((x,section) => x + (section.topics || []).length,0),0) : 0;
-      const extras = [
-        { label: `${modules} modules`, ok: modules > 0 },
-        { label: `${sections} sections`, ok: sections > 0 },
-        { label: `${activities} activities`, ok: activities > 0 }
-      ];
-      const valid = !errors.length && !!pack;
-      builderValidatedPack = valid ? pack : null;
-      renderValidation("validation", errors, valid, extras);
-      $("downloadContent").disabled = !valid;
-      return valid;
-    }
-    function renderValidation(prefix, errors, valid, extra = []) {
-      const chips = $(prefix + "Chips"), summary = $(prefix + "Summary"), err = $(prefix + "Errors");
-      const chipsHtml = [];
-      if (valid) chipsHtml.push('<span class="vchip ok">✓ Structure valid</span>');
-      else chipsHtml.push('<span class="vchip bad">! Needs attention</span>');
-      if (extra.length) extra.forEach(x => chipsHtml.push(`<span class="vchip ${x.ok ? "ok" : "bad"}">${x.ok ? "✓" : "!"} ${esc(x.label)}</span>`));
-      else if (!errors.length) chipsHtml.push('<span class="vchip ok">✓ Required fields present</span>');
-      chips.innerHTML = chipsHtml.join("");
-      summary.textContent = valid ? "All required checks passed" : `${errors.length} issue${errors.length === 1 ? "" : "s"} found`;
-      err.innerHTML = errors.slice(0, 20).map(e => `<div>• ${esc(e)}</div>`).join("") + (errors.length > 20 ? `<div>…and ${errors.length - 20} more</div>` : "");
-    }
-    function validateBuilderContent() {
-      const result = builderPackFromFields();
-      const errors = result.error ? [result.error] : result.errors;
-      const pack = result.pack;
-      const modules = pack && Array.isArray(pack.modules) ? pack.modules.length : 0;
-      const topicCount = pack && Array.isArray(pack.modules) ? pack.modules.reduce((n, m) => n + (Array.isArray(m.topics) ? m.topics.length : 0), 0) : 0;
-      const extras = [
-        { label: `${modules} modules`, ok: modules > 0 },
-        { label: `${topicCount} topic groups`, ok: topicCount > 0 },
-        { label: `${pack && pack.coding ? pack.coding.length : 0} coding tasks`, ok: true },
-        { label: `${pack && pack.machine ? pack.machine.length : 0} build tasks`, ok: true }
-      ];
-      const valid = !errors.length && !!pack;
-      builderValidatedPack = valid ? pack : null;
-      renderValidation("validation", errors, valid, extras);
-      $("downloadContent").disabled = !valid;
-      return valid;
-    }
-    function aiPromptText() {
-      const idea = $("simpleTrackIdea").value.trim();
-      const level = $("simpleLevel").value;
-      const goal = $("simpleGoal").value;
-      const learnerName = $("simpleLearnerName").value.trim();
-      const rewardPreference = $("simpleRewardPreference").value.trim();
-      const context = $("trackCreateContext")?.value.trim() || "";
-      const promptNode = document.getElementById("fp-mother");
-      if (!promptNode) throw new Error("The V6.0 dynamic prompt library is unavailable. Reload Follow Path and try again.");
-
-      const date = new Date();
-      const today = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-      const values = {
-        MODE: "CHAT_BUILD",
-        TODAY: today,
-        PROMPT_VERSION: "7.0",
-        PLAYBOOKS: "the playbooks in PART 10",
-        AGE_GROUPS: "the headings under Age and life stage",
-        OUTPUT_SCHEMA: 'The output schema is the "Supabase canonical track storage V4 contract" in this prompt.'
-      };
-      const mother = promptNode.textContent.replace(
-        /\{\{(MODE|TODAY|PROMPT_VERSION|OUTPUT_SCHEMA|PLAYBOOKS|AGE_GROUPS)\}\}/g,
-        (_, key) => values[key]
-      );
-      const brief = {
-        goal: idea,
-        currentLevel: level,
-        desiredOutcome: goal ? [goal] : [],
-        context: context || undefined,
-        preferences: [
-          learnerName && `Learner name: ${learnerName}`,
-          rewardPreference && `Reward preference: ${rewardPreference}`
-        ].filter(Boolean).join("; ") || undefined
-      };
-      const learnerBlock = `<learner_brief>\n${JSON.stringify(brief, null, 1).replace(/</g, '\\u003c')}\n</learner_brief>`;
-      return `OUTPUT FILE RULE: the finished track must be ONE file ending in .FOLLOWTRACK (one word, all capitals). Never .md, .json, .txt or any other type.
-
-Start CHAT_BUILD mode now. My brief is below; the instructions follow it.
-
-${learnerBlock}
-
-${mother}
-
-FILE RULE (mandatory): create and deliver the complete .FOLLOWTRACK file. Do not substitute the legacy learning-quest-content schemaVersion 1 format.
-
-Begin: greet me in one line about my goal above and ask your first useful question.`;
-    }
-    function currentPromptSignature() {
-      return ["trackCreateGoal", "trackCreateExperience", "trackCreateOutcome", "trackCreateTimeline", "trackCreateTime", "trackCreatePreferences", "trackCreateLocale"].map(id => $(id)?.value ?? "").join("\u241f");
-    }
-    function resetPromptCopyState(message = "Ready to copy") {
-      lastCopiedPrompt = "";
-      const button = $("copySimplePrompt"), label = $("copyButtonText"), icon = $("copyButtonIcon"), status = $("copyStatus"), pill = $("promptLivePill");
-      if (!button || !label || !icon || !status) return;
-      button.classList.remove("copied"); label.textContent = "Copy prompt"; icon.textContent = "⧉";
-      status.textContent = message; status.classList.remove("is-copied");
-      if (pill) { pill.textContent = "Ready"; pill.classList.remove("is-dirty") }
-      const fallback = document.querySelector(".prompt-fallback"); if (fallback) fallback.remove();
-    }
-    function syncPromptState() {
-      const status = $("copyStatus"), pill = $("promptLivePill"), label = $("copyButtonText"), icon = $("copyButtonIcon"), button = $("copySimplePrompt");
-      if (!status || !button) return;
-      const changed = currentPromptSignature() !== lastCopiedPrompt;
-      if (!lastCopiedPrompt) { resetPromptCopyState("Ready to copy"); return }
-      button.classList.toggle("copied", !changed);
-      label.textContent = changed ? "Copy updated prompt" : "Copy prompt again";
-      icon.textContent = changed ? "⧉" : "✓";
-      status.textContent = changed ? "Changes detected. Copy again to include your latest entries." : "Prompt matches your latest entries. You can copy it again anytime.";
-      status.classList.toggle("is-copied", !changed);
-      if (pill) { pill.textContent = changed ? "Unsaved changes" : "Up to date"; pill.classList.toggle("is-dirty", changed) }
-      const fallback = document.querySelector(".prompt-fallback"); if (fallback) fallback.remove();
-    }
-    ["input", "change", "keyup", "paste"].forEach(eventName => $("builderBuild")?.addEventListener(eventName, e => {
-      if (e.target.matches("#trackCreateGoal,#trackCreateExperience,#trackCreateOutcome,#trackCreateTimeline,#trackCreateTime,#trackCreatePreferences,#trackCreateLocale")) {
-        if (eventName === "paste") setTimeout(syncPromptState, 0); else syncPromptState();
-      }
-    }, true));
-    $("copySimplePrompt")?.addEventListener("click", async () => {
-      const idea = $("simpleTrackIdea").value.trim();
-      if (!idea) { $("simpleTrackIdea").focus(); $("copyStatus").textContent = "Add your learning goal first."; return }
-      const prompt = aiPromptText();
-      const copiedSignature = currentPromptSignature();
-      const button = $("copySimplePrompt"), label = $("copyButtonText"), icon = $("copyButtonIcon"), status = $("copyStatus"), pill = $("promptLivePill");
-      try {
-        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(prompt);
-        else {
-          const helper = document.createElement("textarea"); helper.value = prompt; helper.setAttribute("readonly", ""); helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-          document.body.appendChild(helper); helper.select(); helper.setSelectionRange(0, helper.value.length);
-          const copied = document.execCommand("copy"); helper.remove(); if (!copied) throw new Error("Clipboard copy was blocked");
-        }
-        lastCopiedPrompt = copiedSignature; label.textContent = "Copied — copy again"; icon.textContent = "✓"; status.textContent = "Prompt copied. Edit any field and this button will switch to Copy updated prompt."; status.classList.add("is-copied"); button.classList.add("copied");
-        if (pill) { pill.textContent = "Up to date"; pill.classList.remove("is-dirty") }
-      } catch (e) {
-        status.textContent = "Automatic copy was blocked. Select the prompt below and copy it manually.";
-        let helper = document.querySelector(".prompt-fallback"); if (!helper) { helper = document.createElement("textarea"); helper.className = "prompt-fallback"; helper.setAttribute("aria-label", "Learning track prompt to copy manually"); helper.style.cssText = "width:100%;min-height:180px;margin-top:12px;padding:12px;border-radius:10px;background:#101019;color:#eee;border:1px solid rgba(255,255,255,.15);font:11px/1.55 monospace"; button.parentElement.appendChild(helper) }
-        helper.value = prompt; helper.focus(); helper.select(); label.textContent = "Select prompt and copy"; icon.textContent = "↗";
-        if (pill) { pill.textContent = "Manual copy"; pill.classList.add("is-dirty") }
-      }
-    });
-    $("simpleDownloadTrack")?.addEventListener("click", () => {
-      const pack = buildCurriculumV3FromData(DATA, TRACK);
-      $("builderName").value = pack.track.name;
-      $("builderSubtitle").value = pack.track.subtitle;
-      $("builderDescription").value = pack.track.description;
-      $("builderJSON").value = JSON.stringify(pack, null, 2);
-      if (!validateBuilderContent()) { toast("This curriculum could not be prepared for download"); return }
-      const filename = (TRACK.name || "learning-track").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "learning-track";
-      downloadJSON(builderValidatedPack, `${filename}-curriculum-v7.FOLLOWTRACK`);
-      toast("V7 curriculum downloaded");
-    });
-    $("blankContent")?.addEventListener("click", () => {
-      const id = () => crypto.randomUUID();
-      $("builderName").value = ""; $("builderSubtitle").value = ""; $("builderDescription").value = "";
-      const blank = {
-        format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "7.0",
-        track: { name: "", subtitle: "", description: "", domain: "", goal: "", desiredOutcome: "", startingLevel: "", assumptions: [], estimatedDurationMinutes: 0, recommendedWeeklyMinutes: 0, successCriteria: [], examTargets: [] },
-        modules: [{ id: id(), key: "module-1", title: "Module 1", summary: "", position: 0, estimatedMinutes: 15, prerequisiteModuleKeys: [],
-          sections: [{ id: id(), key: "module-1-core", title: "Core learning", summary: "", position: 0, estimatedMinutes: 15, prerequisiteSectionKeys: [],
-            topics: [{ id: id(), key: "module-1-first-activity", type: "topic", title: "First activity", description: "", position: 0, estimatedMinutes: 15, required: false, completionCriteria: [], content: {}, resources: [], dependsOnKeys: [] }] }] }],
-        globalResources: [], assessmentPlan: { diagnostic: null, checkpoints: [], finalEvidence: [] },
-        generationNotes: { structureRationale: "", coverageChecks: [], limitations: [] }
-      };
-      $("builderJSON").value = JSON.stringify(blank, null, 2);
-      builderValidatedPack = null; $("downloadContent").disabled = true;
-      $("validationSummary").textContent = "V7 curriculum template ready";
-      $("validationChips").innerHTML = '<span class="vchip neutral">V7 template</span>';
-      $("validationErrors").textContent = ""; $("builderName").focus();
-    });
-    $("downloadProgress")?.addEventListener("click", () => {
-      downloadJSON({ format: "learning-quest-progress", schemaVersion: 1, trackName: TRACK.name, state }, `${(TRACK.name || "learning-track").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-progress.questbackup`);
-      toast("Progress backup exported");
-    });
-    $("loadCurrentContent")?.addEventListener("click", () => {
-      const pack = buildCurriculumV3FromData(DATA, TRACK);
-      $("builderName").value = pack.track.name; $("builderSubtitle").value = pack.track.subtitle; $("builderDescription").value = pack.track.description;
-      $("builderJSON").value = JSON.stringify(pack, null, 2);
-      builderValidatedPack = null; $("downloadContent").disabled = true; $("validationSummary").textContent = "Canonical V7 curriculum loaded"; $("validationChips").innerHTML = '<span class="vchip neutral">V7 curriculum</span>'; $("validationErrors").textContent = ""; toast("Canonical curriculum loaded into the editor");
-    });
-    $("downloadContent")?.addEventListener("click", () => {
-      if (!validateBuilderContent()) return;
-      downloadJSON(builderValidatedPack, `${builderValidatedPack.track.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-curriculum-v7.FOLLOWTRACK`);
-      toast("Validated track JSON downloaded");
-    });
     function validateCurriculumV3(curriculum) {
       const errors = [], ids = new Set(), keys = new Set(), allKeys = new Set(), dependencies = [];
       const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
