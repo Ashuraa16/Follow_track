@@ -1209,7 +1209,8 @@
 
   const userDialog = document.querySelector("[data-user-create-dialog]");
   const userForm = document.querySelector("[data-create-user-form]");
-  let bulkUserRows = [];\n  let bulkUserRowErrors = [];
+  let bulkUserRows = [];
+  let bulkUserRowErrors = [];
   function openUserDialog(seed) {
     userForm.reset();
     if (seed) {
