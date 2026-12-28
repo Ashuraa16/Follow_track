@@ -7153,7 +7153,7 @@ input,select,textarea{min-width:0}
 
     let DATA = { schemaVersion: 4, modules: [], coding: [], machine: [] };
     let rewards = [];
-    let state = { topics: [], completedTasks: [], taskReviews: {}, coding: [], machine: [], claimed: [], lastDay: null, streak: 0, topicMastery: {}, questionStates: {}, sessions: [], activeSession: null, workspaceSections: [], workspaceItems: [] };
+    let state = { topics: [], completedTasks: [], taskReviews: {}, activityStatuses: {}, coding: [], machine: [], claimed: [], lastDay: null, streak: 0, topicMastery: {}, questionStates: {}, sessions: [], activeSession: null, workspaceSections: [], workspaceItems: [] };
     let view = "modules", phase = "all", query = "", activeReward = -1, activeModule = -1, recentTopic = -1;
     let dashboardNextAction = null;
     let focusTimerInterval = null, focusSessionNaturalEnd = null, focusRadialOpen = false;
@@ -7379,6 +7379,14 @@ input,select,textarea{min-width:0}
         const out = {}; if (!value || typeof value !== "object" || Array.isArray(value)) return out;
         Object.entries(value).forEach(([key, v]) => { const n = Number(key); if (Number.isInteger(n) && n >= 0 && n < max && v === true) out[n] = true }); return out;
       };
+      const mapActivityStatuses = value => {
+        const out = {};
+        if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+        Object.entries(value).forEach(([key, status]) => {
+          if (/^[0-9a-f-]{36}$/i.test(key) && ["not_started","in_progress","review","completed","skipped","blocked"].includes(status) && status !== "not_started") out[key] = status;
+        });
+        return out;
+      };
       const sessions = Array.isArray(source.sessions) ? source.sessions.filter(x => x && typeof x === "object" && Number.isFinite(x.startedAt) && Number.isFinite(x.endedAt) && Number.isFinite(x.durationMs) && x.durationMs >= 0).slice(-100).map(x => ({ ...x, activitiesCompleted: Number.isFinite(x.activitiesCompleted) ? Math.max(0, Math.floor(x.activitiesCompleted)) : 0 })) : [];
       const active = source.activeSession && typeof source.activeSession === "object" && Number.isFinite(source.activeSession.startedAt)
         ? {
@@ -7401,8 +7409,9 @@ input,select,textarea{min-width:0}
         taskReviews: mapFlags(source.taskReviews, taskTotal),
         coding: indexes(source.coding, (data.coding || []).length), machine: indexes(source.machine, (data.machine || []).length),
         claimed: indexes(source.claimed, rewards.length),
-        topicMastery: mapValues(source.topicMastery, topicTotal, ["learning", "review", "confident"]),
-        questionStates: mapValues(source.questionStates, questionTotal, ["new", "practised", "review"]),
+        topicMastery: mapValues(source.topicMastery, topicTotal, ["learning", "in_progress", "review", "confident"]),
+        questionStates: mapValues(source.questionStates, questionTotal, ["new", "in_progress", "practised", "review"]),
+        activityStatuses: mapActivityStatuses(source.activityStatuses),
         lastDay: typeof source.lastDay === "string" ? source.lastDay : null,
         streak: Number.isFinite(source.streak) ? Math.max(0, Math.floor(source.streak)) : 0,
         sessions, activeSession: active
@@ -8631,18 +8640,32 @@ input,select,textarea{min-width:0}
       state.topics = activeTrackTopicIds.flatMap((id, index) =>
         itemProgressById.get(String(id))?.status === "completed" ? [index] : []
       );
-      state.topicMastery = Object.fromEntries(activeTrackTopicIds.flatMap((id, index) => {
+      const activityById = new Map(DATA.modules.flatMap(module => (module.activities || []).map(activity => [String(activity.id), activity])));
+      state.activityStatuses = Object.fromEntries(activeTrackActivityIds.flatMap(id => {
         const row = itemProgressById.get(String(id));
         if (!row) return [];
-        const mastery = row.evidence?.mastery || row.evidence?.legacyMastery
-          || (row.status === "in_progress" ? "review" : "learning");
+        const activity = activityById.get(String(id));
+        const category = activity?.category || canonicalActivityCategory(activity?.type);
+        const reviewEvidence = category === "topics"
+          ? (row.evidence?.mastery || row.evidence?.legacyMastery) === "review"
+          : category === "questions"
+            ? row.evidence?.questionState === "review"
+            : row.evidence?.reviewed === true;
+        const status = row.status === "in_progress" && reviewEvidence ? "review" : row.status;
+        return status && status !== "not_started" ? [[String(id), status]] : [];
+      }));
+      state.topicMastery = Object.fromEntries(activeTrackTopicIds.flatMap((id, index) => {
+        const row = itemProgressById.get(String(id));
+        if (!row || row.status === "not_started") return [];
+        if (row.status === "completed") return [[index, "confident"]];
+        const mastery = (row.evidence?.mastery || row.evidence?.legacyMastery) === "review" ? "review" : "in_progress";
         return [[index, mastery]];
       }));
       state.questionStates = Object.fromEntries(activeTrackQuestionIds.flatMap((id, index) => {
         const row = itemProgressById.get(String(id));
-        if (!row) return [];
-        const value = row.evidence?.questionState
-          || (row.status === "completed" ? "practised" : row.status === "in_progress" ? "review" : "new");
+        if (!row || row.status === "not_started") return [];
+        const value = row.status === "completed" ? "practised"
+          : row.evidence?.questionState === "review" ? "review" : "in_progress";
         return [[index, value]];
       }));
       state.completedTasks = activeTrackTaskIds.flatMap((id, index) =>
@@ -10945,45 +10968,68 @@ input,select,textarea{min-width:0}
     }
     function getCanonicalActivityState(moduleIndex, activity) {
       const category = activity.category || canonicalActivityCategory(activity.type);
+      const id = String(activity.id);
+      const storedStatus = state.activityStatuses?.[id];
+      if (storedStatus) {
+        const index = category === "topics" ? starts[moduleIndex] + activity.categoryIndex
+          : category === "questions" ? qStarts[moduleIndex] + activity.categoryIndex
+          : taskStarts[moduleIndex] + activity.categoryIndex;
+        return { status: storedStatus, index, category };
+      }
       if (category === "topics") {
         const index = starts[moduleIndex] + activity.categoryIndex;
-        const mastery = state.topicMastery[index] || "learning";
-        return { status: mastery === "review" ? "review" : state.topics.includes(index) || mastery === "confident" ? "completed" : "not_started", index, category };
+        const mastery = state.topicMastery[index];
+        const status = state.topics.includes(index) || mastery === "confident" ? "completed"
+          : mastery === "review" ? "review"
+          : mastery === "in_progress" || mastery === "learning" ? "in_progress" : "not_started";
+        return { status, index, category };
       }
       if (category === "questions") {
         const index = qStarts[moduleIndex] + activity.categoryIndex;
         const value = state.questionStates[index] || "new";
-        return { status: value === "practised" ? "completed" : value === "review" ? "review" : "not_started", index, category };
+        const status = value === "practised" ? "completed" : value === "review" ? "review"
+          : value === "in_progress" ? "in_progress" : "not_started";
+        return { status, index, category };
       }
       const index = taskStarts[moduleIndex] + activity.categoryIndex;
-      const reviewed = state.taskReviews[index] === true;
-      return { status: reviewed ? "review" : state.completedTasks.includes(index) ? "completed" : "not_started", index, category };
+      const status = state.taskReviews[index] === true ? "review"
+        : state.completedTasks.includes(index) ? "completed" : "not_started";
+      return { status, index, category };
     }
 
     function setCanonicalActivityStatus(moduleIndex, activity, status) {
       const category = activity.category || canonicalActivityCategory(activity.type);
       const wasComplete = isCleared(moduleIndex);
+      const id = String(activity.id);
+      const statuses = { ...(state.activityStatuses || {}) };
+      if (status === "not_started") delete statuses[id];
+      else statuses[id] = status;
+      state.activityStatuses = statuses;
+
       if (category === "topics") {
         const index = starts[moduleIndex] + activity.categoryIndex;
-        if (status === "completed") {
-          state.topics = [...new Set([...state.topics, index])];
-          state.topicMastery[index] = "confident";
-        } else if (status === "review") {
-          state.topicMastery[index] = "review";
-        } else {
-          state.topics = state.topics.filter(value => value !== index);
-          state.topicMastery[index] = "learning";
-        }
+        state.topics = status === "completed"
+          ? [...new Set([...state.topics, index])]
+          : state.topics.filter(value => value !== index);
+        const mastery = { ...state.topicMastery };
+        if (status === "completed") mastery[index] = "confident";
+        else if (status === "review") mastery[index] = "review";
+        else if (status === "in_progress") mastery[index] = "in_progress";
+        else delete mastery[index];
+        state.topicMastery = mastery;
       } else if (category === "questions") {
         const index = qStarts[moduleIndex] + activity.categoryIndex;
-        state.questionStates[index] = status === "completed" ? "practised" : status === "review" ? "review" : "new";
+        const questions = { ...state.questionStates };
+        if (status === "completed") questions[index] = "practised";
+        else if (status === "review") questions[index] = "review";
+        else if (status === "in_progress") questions[index] = "in_progress";
+        else delete questions[index];
+        state.questionStates = questions;
       } else {
         const index = taskStarts[moduleIndex] + activity.categoryIndex;
-        if (status === "completed" || status === "review") {
-          state.completedTasks = [...new Set([...state.completedTasks, index])];
-        } else {
-          state.completedTasks = state.completedTasks.filter(value => value !== index);
-        }
+        state.completedTasks = status === "completed"
+          ? [...new Set([...state.completedTasks, index])]
+          : state.completedTasks.filter(value => value !== index);
         const reviews = { ...state.taskReviews };
         if (status === "review") reviews[index] = true;
         else delete reviews[index];
