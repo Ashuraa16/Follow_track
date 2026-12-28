@@ -11075,7 +11075,7 @@ input,select,textarea{min-width:0}
       const trackId = activeTrackId;
       const saveResult = save();
       render();
-      void saveResult.then(saved => {
+      void Promise.resolve(saveResult).then(saved => {
         if (!saved || activeTrackId !== trackId) return;
         if (activeSessionId && state.activeSession?.moduleIndex === moduleIndex) {
           supabaseClient.rpc("set_focus_session_context_v4", {
