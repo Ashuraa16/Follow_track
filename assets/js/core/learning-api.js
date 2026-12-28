@@ -1,17 +1,17 @@
 (() => {
   "use strict";
 
-  // Human-readable frontend API. Database RPC names stay private to this adapter.
-  // Keep the existing RPC contract unchanged until the database migration is planned.
-  const getClient = () => {
-    const client = window.FollowTrackSupabase?.client;
-    if (!client) throw new Error("The Follow Path data service is not ready.");
-    return client;
+  // Readable frontend API. Database RPC names are isolated in this adapter.
+  // Keep database contracts unchanged until a separately tested migration.
+  const client = () => {
+    const value = window.FollowTrackSupabase?.client;
+    if (!value) throw new Error("The Follow Path data service is not ready.");
+    return value;
   };
 
   const call = async (operation, databaseFunction, parameters) => {
     try {
-      return await getClient().rpc(databaseFunction, parameters);
+      return await client().rpc(databaseFunction, parameters);
     } catch (error) {
       console.error("[Follow Path API] " + operation + " failed", error);
       throw error;
