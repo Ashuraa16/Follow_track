@@ -1303,7 +1303,7 @@ window.SHARE_CONFIG = {
       work.modules.add(title);
     };
     const sortedModules = (raw.modules || []).slice().sort((a, b) => a.position - b.position);
-    const hasDynamicSections = sortedModules.some((module) => Array.isArray(module.sections));
+    const hasDynamicSections = sortedModules.some((module) => Array.isArray(module.sections) && module.sections.length > 0);
     const normalizedModules = sortedModules.map((module) => {
       const sections = Array.isArray(module.sections) ? module.sections : [];
       const sectionActivities = sections.flatMap((section) => Array.isArray(section.topics) ? section.topics : []);
@@ -1356,7 +1356,7 @@ window.SHARE_CONFIG = {
         tq: `${m.completed_interview_questions} / ${m.total_interview_questions}`,
         tk: `${m.completed_practical_tasks} / ${m.total_practical_tasks}`,
         p: m.module_progress,
-        dynamic: Array.isArray(sortedModules[i].sections),
+        dynamic: Array.isArray(sortedModules[i].sections) && sortedModules[i].sections.length > 0,
         taskSections: (Array.isArray(sortedModules[i].sections) ? sortedModules[i].sections : []).map((section) => ({
           id: section.id, title: section.title, summary: section.summary,
           activities: Array.isArray(section.topics) ? section.topics : []
