@@ -7531,13 +7531,6 @@ input,select,textarea{min-width:0}
         taskReviewed: snapshot.taskReviewed.slice()
       });
     }
-    function isMissingTaskReviewRpcError(error) {
-      const details = `${error?.code || ""} ${error?.message || ""}`;
-      return details.includes("PGRST202")
-        || (details.includes("set_practice_task_progress")
-          && /could not find the function/i.test(details)
-          && /schema cache/i.test(details));
-    }
     function applyProgressSnapshot(snapshot) {
       if (!snapshot || snapshot.trackId !== activeTrackId
         || !isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
@@ -9030,7 +9023,7 @@ input,select,textarea{min-width:0}
       if (membershipError) throw membershipError;
       if (!membership) return { trackId, awaitingTrackApproval: true };
       if (snapshot.progress && typeof snapshot.progress === "object") {
-        const { error: progressError } = await supabaseClient.rpc("merge_guest_track_progress", {
+        const { error: progressError } = await supabaseClient.rpc("merge_guest_track_progress_v4", {
           p_track: trackId,
           p_progress: snapshot.progress
         });
@@ -9492,7 +9485,7 @@ input,select,textarea{min-width:0}
       let saved = null;
       try { const raw = localStorage.getItem(key); saved = raw ? JSON.parse(raw) : null; } catch (_) { return false; }
       if (!saved?.progress || saved.trackId !== trackId) return false;
-      const { error } = await supabaseClient.rpc("merge_guest_track_progress", { p_track: trackId, p_progress: saved.progress });
+      const { error } = await supabaseClient.rpc("merge_guest_track_progress_v4", { p_track: trackId, p_progress: saved.progress });
       if (error) throw error;
       localStorage.removeItem(key);
       toast("Guest progress synced to your account.");
