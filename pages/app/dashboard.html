@@ -11555,21 +11555,12 @@ input,select,textarea{min-width:0}
           ...(module.questions?.[index] !== undefined ? [{ title: module.questions[index], type: "challenge", category: "questions", categoryIndex: index }] : []),
           ...(module.tasks?.[index] !== undefined ? [{ title: module.tasks[index], type: "practical_task", category: "practical", categoryIndex: index }] : [])
         ]).flat();
-        const groups = new Map();
-        categorySources.forEach((activity, ai) => {
+
+        const activities = categorySources.map((activity, ai) => {
           const oldActivity = (oldModule.activities || []).find(item =>
             (activity.id && String(item.id) === String(activity.id))
             || (item.category === activity.category && item.categoryIndex === activity.categoryIndex)
           ) || activity;
-          const sectionTitle = String(activity.sectionTitle || oldActivity.sectionTitle || "Learning Route");
-          const groupKey = String(activity.sectionId || "learning-route");
-          if (!groups.has(groupKey)) groups.set(groupKey, {
-            id: uuid(activity.sectionId || oldActivity.sectionId),
-            key: moduleKey + "-" + slug(sectionTitle) + "-" + (groups.size + 1),
-            title: sectionTitle, summary: "Ordered learning activities for this section.",
-            position: groups.size, estimatedMinutes: 0, prerequisiteSectionKeys: [], topics: []
-          });
-          const group = groups.get(groupKey);
           const typeCandidate = String(activity.type || activity.itemType || oldActivity.type || "topic");
           const type = allowed.has(typeCandidate) ? typeCandidate : "topic";
           const required = activity.required !== undefined ? activity.required !== false : oldActivity.required !== false;
@@ -11595,26 +11586,57 @@ input,select,textarea{min-width:0}
           const title = String(activity.title || "Untitled activity");
           const rawActivityKey = String(oldActivity.key || activity.key || "");
           const activityKey = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(rawActivityKey) ? rawActivityKey : (moduleKey + "-" + slug(title) + "-" + (ai + 1));
-          const item = {
+          return {
             id: uuid(activity.id || oldActivity.id), key: activityKey, type, title,
             description: String(activity.description || oldActivity.description || ""),
-            position: group.topics.length,
+            position: ai,
             estimatedMinutes: Math.round(Math.max(0, Number(activity.estimatedMinutes ?? oldActivity.estimatedMinutes ?? 15) || 0)),
             required, completionCriteria: criteria,
             content: activity.content && typeof activity.content === "object" && !Array.isArray(activity.content) ? activity.content : (oldActivity.content || {}),
             resources, dependsOnKeys: Array.isArray(activity.dependencies) ? activity.dependencies : Array.isArray(activity.dependsOnKeys) ? activity.dependsOnKeys : []
           };
-          group.topics.push(item);
-          group.estimatedMinutes += item.estimatedMinutes;
         });
-        const sections = [...groups.values()].filter(section => section.topics.length);
+
+        const oldMainSection = module.mainSection || oldModule.mainSection || null;
+        const firstLegacySectionId = (module.activities || []).find(activity => activity.sectionId)?.sectionId;
+        const mainSection = {
+          id: uuid(oldMainSection?.id || firstLegacySectionId),
+          key: moduleKey + "-main-section",
+          title: "Main Section",
+          summary: String(oldMainSection?.summary || "The single canonical, ordered learning journey for this module."),
+          position: 0,
+          estimatedMinutes: activities.reduce((sum, activity) => sum + activity.estimatedMinutes, 0),
+          prerequisiteSectionKeys: [],
+          topics: activities
+        };
+
+        const taskSections = (Array.isArray(module.taskSections) ? module.taskSections : []).map((taskSection, ti) => {
+          const linkedActivities = Array.isArray(taskSection.activities) ? taskSection.activities : [];
+          const activityKeys = Array.isArray(taskSection.activityKeys) && taskSection.activityKeys.length
+            ? taskSection.activityKeys.map(String)
+            : linkedActivities.map(activity => String(activity.key || "")).filter(Boolean);
+          const validKeys = new Set(activities.map(activity => activity.key));
+          const filteredKeys = [...new Set(activityKeys.filter(key => validKeys.has(key)))];
+          return {
+            id: uuid(taskSection.id),
+            key: /^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(taskSection.key || "")) ? taskSection.key : moduleKey + "-task-section-" + (ti + 1),
+            title: String(taskSection.title || "Task Section " + (ti + 1)),
+            summary: String(taskSection.summary || ""),
+            position: ti,
+            estimatedMinutes: Math.max(0, Math.round(Number(taskSection.estimatedMinutes || linkedActivities.reduce((sum, activity) => sum + Number(activity.estimatedMinutes || 0), 0)))),
+            activityKeys: filteredKeys
+          };
+        }).filter(taskSection => taskSection.activityKeys.length);
+
         return {
           id: uuid(module.id || oldModule.id), key: moduleKey,
           title: String(module.title || "Module " + (mi + 1)),
           summary: String(module.summary || oldModule.summary || "Learning outcomes and practice."),
           position: mi,
-          estimatedMinutes: sections.reduce((sum, section) => sum + section.estimatedMinutes, 0),
-          prerequisiteModuleKeys: [], sections
+          estimatedMinutes: mainSection.estimatedMinutes,
+          prerequisiteModuleKeys: [],
+          sections: [mainSection],
+          taskSections
         };
       });
       const totalMinutes = modules.reduce((sum, module) => sum + module.estimatedMinutes, 0);
@@ -11634,7 +11656,7 @@ input,select,textarea{min-width:0}
         },
         modules, globalResources: [],
         assessmentPlan: { diagnostic: null, checkpoints: [], finalEvidence: [] },
-        generationNotes: { structureRationale: "Reconstructed from canonical ordered learning activities.", coverageChecks: [], limitations: [] }
+        generationNotes: { structureRationale: "Reconstructed as one canonical Main Section per module; Task Sections reference those activities.", coverageChecks: [], limitations: [] }
       };
     }
     function builderPackFromFields() {
