@@ -11,6 +11,12 @@ drop function if exists public.legacy_cancel_focus_session_20261227(uuid);
 drop function if exists public.finish_focus_session(uuid);
 drop function if exists public.finish_focus_session(uuid,integer);
 
+update public.focus_sessions
+set module_item_id=coalesce(module_item_id,module_id),
+    activity_item_id=coalesce(activity_item_id,topic_id)
+where (module_item_id is null and module_id is not null)
+   or (activity_item_id is null and topic_id is not null);
+
 alter table public.focus_sessions
   drop constraint if exists focus_sessions_topic_track_fkey,
   drop constraint if exists focus_sessions_module_track_fkey;
