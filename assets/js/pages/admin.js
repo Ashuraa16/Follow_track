@@ -401,7 +401,7 @@
           const dot=document.createElement("span");dot.className="admin-summary-dot";dot.dataset.priority=item.priority||"info";
           const copy=document.createElement("span");copy.textContent=item.label||"Review admin data";
           li.append(dot,copy);
-          if(item.section){const link=document.createElement("button");link.type="button";link.className="admin-text-button";link.textContent="Open";link.dataset.openSection=item.section;li.append(link);}
+          if(item.section){const link=document.createElement("button");link.type="button";link.className="admin-text-button";link.textContent="Open";link.addEventListener("click",()=>openSection(item.section));li.append(link);}
           actionsNode.append(li);
         });
       }
@@ -418,7 +418,7 @@
 
   function fillAccessSelects() {
     const accountUsers = allActiveUsers.length ? allActiveUsers : users;
-    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"] select[name="user_id"], [data-admin-popup-assign-user]').forEach(select => {
+    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"], [data-admin-popup-assign-user]').forEach(select => {
       const selected = select.value;
       select.replaceChildren(new Option("Choose a user", ""));
       accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
