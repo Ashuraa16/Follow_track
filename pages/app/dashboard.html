@@ -7041,7 +7041,6 @@ input,select,textarea{min-width:0}
     let isSpecialUser = false;
     let isSuperAdmin = false;
     let adminLearningNotificationsChannel = null;
-    let localOnlyMode = false;
     let guestMode = false;
     let accountSessionState = "initializing";
     let guestTrackCode = null;
@@ -7093,7 +7092,7 @@ input,select,textarea{min-width:0}
       };
     }
     function saveLocalOnlySnapshot(pack = null) {
-      if (!localOnlyMode || (!authUser && !guestMode)) return;
+      if (!guestMode || (!authUser && !guestMode)) return;
       const content = pack && Number(pack.schemaVersion) >= 4 ? pack : buildCanonicalLocalPack();
       try {
         localStorage.setItem(localOnlyStorageKey(), JSON.stringify({
@@ -7204,7 +7203,7 @@ input,select,textarea{min-width:0}
         signedout: ["Sign in to sync", "Sign in to keep your progress up to date across your devices."],
         offline: pendingAccount
           ? ["Approval pending", pendingDetail]
-          : guestMode || localOnlyMode
+          : guestMode || guestMode
             ? ["Saved on this device", deviceOnlyDetail]
             : hasPending
               ? ["Offline · Progress queued", "Your pending progress is saved on this device and will sync when the connection returns."]
@@ -7218,7 +7217,7 @@ input,select,textarea{min-width:0}
             : ["Couldn't sync progress", "We couldn't confirm that your latest progress was saved. Check your connection and try again."],
         saved: pendingAccount
           ? ["Approval pending", pendingDetail]
-          : guestMode || localOnlyMode
+          : guestMode || guestMode
             ? ["Saved on this device", deviceOnlyDetail]
             : authUser && activeTrackId
               ? ["Online · Progress saved", "Your latest learning progress has been confirmed as saved to your account."]
@@ -7441,7 +7440,7 @@ input,select,textarea{min-width:0}
       }).join("");
     }
     async function refreshGlobalStats() {
-      if (localOnlyMode || !supabaseClient || !authUser) return;
+      if (guestMode || !supabaseClient || !authUser) return;
       if (globalStatsRefreshPromise) {
         globalStatsRefreshPending = true;
         return globalStatsRefreshPromise;
@@ -7791,7 +7790,7 @@ input,select,textarea{min-width:0}
       }
     }
     async function save() {
-      if (localOnlyMode && authUser) {
+      if (guestMode && authUser) {
         saveLocalOnlySnapshot();
         return true;
       }
@@ -7953,8 +7952,8 @@ input,select,textarea{min-width:0}
     }
     function openShareControls(trackId, trigger) {
       const trackRow = availableTracks.find(row => row.track_id === trackId);
-      if (!authUser || localOnlyMode || !trackRow) {
-        toast(localOnlyMode ? "Sharing is available after your account is approved and this track is synced." : "This track is not available in your account.");
+      if (!authUser || guestMode || !trackRow) {
+        toast(guestMode ? "Sharing is available after your account is approved and this track is synced." : "This track is not available in your account.");
         return;
       }
       shareTrackId = trackId;
@@ -8242,9 +8241,9 @@ input,select,textarea{min-width:0}
             const name = String(track.name || "Learning track");
             const detail = String(track.subtitle || track.description || "A personal learning track");
             const ownership = row.role === "owner" ? "Created by you" : row.role ? "Shared with you" : "In your library";
-            const canShare = Boolean(trackId) && !guestMode && !localOnlyMode;
+            const canShare = Boolean(trackId) && !guestMode && !guestMode;
             const removeAriaLabel = `Remove ${name} from your library`;
-            const removeButton = trackId && !guestMode && !localOnlyMode
+            const removeButton = trackId && !guestMode && !guestMode
               ? `<button class="track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}" title="Remove from My Tracks"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="sr-only">Remove</span></button>`
               : "";
             const shareLink = shareLinksByTrack.get(trackId);
@@ -8261,7 +8260,7 @@ input,select,textarea{min-width:0}
         : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
-      if (localOnlyMode) {
+      if (guestMode) {
         renderTrackHome(availableTracks);
         syncTrackActions();
         return true;
@@ -8556,10 +8555,10 @@ input,select,textarea{min-width:0}
     window.addEventListener("resize", positionSharePanel, { passive: true });
     $("trackHomeSearch")?.addEventListener("input", () => renderTrackHome());
     window.addEventListener("focus", () => {
-      if (authUser && !localOnlyMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
+      if (authUser && !guestMode) void refreshAvailableTracks().catch(error => console.warn("Track library refresh on focus failed:", error));
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && authUser && !localOnlyMode) {
+      if (document.visibilityState === "visible" && authUser && !guestMode) {
         void refreshAvailableTracks().catch(error => console.warn("Track library refresh on visibility change failed:", error));
       }
     });
@@ -8569,7 +8568,7 @@ input,select,textarea{min-width:0}
     });
     $("returnToTrack")?.addEventListener("click", closeTrackHome);
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
-      if (localOnlyMode) return true;
+      if (guestMode) return true;
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       setSyncStatus("loading", "Loading from Supabase…");
       const { data: trackRows, error } = await supabaseClient
@@ -8779,7 +8778,6 @@ input,select,textarea{min-width:0}
       authUser = null;
       authProfile = null;
       accountSessionState = "unauthenticated";
-      localOnlyMode = false;
       trackRemovalTarget = null;
       trackRemovalTrigger = null;
       profileAvatarUrl = "";
@@ -8905,7 +8903,7 @@ input,select,textarea{min-width:0}
     let pendingApprovalMonitor = null;
     let pendingApprovalCheckInFlight = false;
     async function checkPendingApproval() {
-      if (pendingApprovalCheckInFlight || document.hidden || !authUser?.id || !localOnlyMode || guestMode) return;
+      if (pendingApprovalCheckInFlight || document.hidden || !authUser?.id || !guestMode || guestMode) return;
       pendingApprovalCheckInFlight = true;
       try {
         const { data: accessState, error } = await FollowPathApi.access.getCurrentUserPermissions();
@@ -9002,8 +9000,7 @@ input,select,textarea{min-width:0}
               message: accessState?.reason || "A Super Admin must activate this account before it can access Follow Path.", allowSignOut: true });
             return;
           }
-          localOnlyMode = false;
-          if (pendingApprovalMonitor) window.clearInterval(pendingApprovalMonitor);
+                    if (pendingApprovalMonitor) window.clearInterval(pendingApprovalMonitor);
           pendingApprovalMonitor = null;
 
           authLifecycle.status = "profile-loading";
@@ -9243,7 +9240,7 @@ input,select,textarea{min-width:0}
       if (error) throw error;
       if (!data?.trackId || !data?.pack) throw new Error("This shared track is no longer available.");
       guestMode = true;
-      localOnlyMode = true;
+      guestMode = true;
       guestTrackCode = code;
       authUser = { id: `guest-${data.trackId}`, user_metadata: { display_name: "Guest learner", username: "guest" } };
       authProfile = { id: authUser.id, display_name: "Guest learner", username: "guest", avatar_url: "", active_track_id: data.trackId };
@@ -9294,20 +9291,20 @@ input,select,textarea{min-width:0}
       return true;
     }
     window.addEventListener("offline", () => {
-      if (authUser && !guestMode && !localOnlyMode) setSyncStatus("offline", "Your connection was lost. Pending changes are kept on this device.");
+      if (authUser && !guestMode && !guestMode) setSyncStatus("offline", "Your connection was lost. Pending changes are kept on this device.");
     });
     window.addEventListener("online", () => {
-      if (!authUser || guestMode || localOnlyMode) return;
+      if (!authUser || guestMode || guestMode) return;
       if (authLifecycle.status === "recoverable-error" || authLifecycle.status === "profile-loading") { void retryAuthBootstrap(); return; }
       if (activeTrackId) restorePendingProgressSnapshot(authUser.id, authLifecycle.generation);
       if (pendingProgressSnapshots.size) { setSyncStatus("queued", "Connection restored. Syncing your pending changes…"); scheduleProgressSaveFlush(); }
       else if (["ready", "authenticated-empty"].includes(authLifecycle.status)) setSyncStatus("saved", "Your account is connected.");
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && navigator.onLine && authUser && !guestMode && !localOnlyMode && pendingProgressSnapshots.size) scheduleProgressSaveFlush();
+      if (document.visibilityState === "visible" && navigator.onLine && authUser && !guestMode && !guestMode && pendingProgressSnapshots.size) scheduleProgressSaveFlush();
     });
     $("storageIndicator")?.addEventListener("click", () => {
-      if (!authUser || guestMode || localOnlyMode) return;
+      if (!authUser || guestMode || guestMode) return;
       if (syncState === "review") {
         toast("Your pending progress is preserved on this device. This track has changed, so automatic sync is paused. Do not clear browser data; contact support for help.");
         return;
@@ -11976,7 +11973,7 @@ input,select,textarea{min-width:0}
         ({ data: x, kind } = builderImportData);
         $("builderLoading").hidden = false;
         $("loadingTitle").textContent = kind === "progress" ? "Restoring your progress" : "Adding your learning track";
-        $("loadingCaption").textContent = localOnlyMode
+        $("loadingCaption").textContent = guestMode
           ? "Your changes stay on this device until your account is approved."
           : kind === "progress" ? "Saving your progress to your account…" : "Saving your track to your account…";
         if (kind === "progress") {
@@ -11984,7 +11981,7 @@ input,select,textarea{min-width:0}
           if (!(await save())) throw new Error("Progress could not be saved.");
           render(); renderSession();
         } else if (kind === "curriculum-v3") {
-          if (localOnlyMode) throw new Error("Sign in to import a V7 curriculum. This track needs the canonical V4 cloud importer.");
+          if (guestMode) throw new Error("Sign in to import a V7 curriculum. This track needs the canonical V4 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
           const saveRequest = FollowPathApi.tracks.createFromCurriculum(x);
           const { data: trackId, error: importError } = await Promise.race([
@@ -12014,7 +12011,7 @@ input,select,textarea{min-width:0}
             refreshAvailableTracks(),
             new Promise((_, reject) => setTimeout(() => reject(new Error("Library refresh timed out")), 12000))
           ]).catch(error => console.warn("Track was saved; background My Tracks refresh will retry later:", error));
-        } else if (localOnlyMode) {
+        } else if (guestMode) {
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
           activeTrackId = `local-${authUser.id}`;
@@ -12037,7 +12034,7 @@ input,select,textarea{min-width:0}
         $("builderLoading").hidden = true;
         if (kind === "content-v4" || kind === "curriculum-v3") {
           openTrackHome();
-          toast(localOnlyMode
+          toast(guestMode
             ? "Track saved locally."
             : kind === "curriculum-v3"
               ? "Track added to My Tracks. No approval required."
@@ -12096,7 +12093,7 @@ input,select,textarea{min-width:0}
       try {
         const errors = validateCurriculumV3(payload);
         if (errors.length) throw new Error(errors[0]);
-        if (localOnlyMode) throw new Error("Sign in with an approved account to import this curriculum.");
+        if (guestMode) throw new Error("Sign in with an approved account to import this curriculum.");
         if (!supabaseClient || !authUser) throw new Error("Your authenticated Supabase session is unavailable. Sign in again and retry.");
         const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum(payload);
         if (error) throw error;
@@ -12305,7 +12302,7 @@ input,select,textarea{min-width:0}
       try {
         TRACK = newTrack; DATA = newData; rewards = nextRewards; state = nextState; rebuildIndexes();
         if (activeTrackId) {
-          if (localOnlyMode) {
+          if (guestMode) {
             saveLocalOnlySnapshot();
           } else {
             const curriculum = buildCurriculumV3FromData(newData,newTrack,oldData);
@@ -12317,7 +12314,7 @@ input,select,textarea{min-width:0}
             if (rewardError) throw rewardError;
           }
         }
-        if (localOnlyMode) {
+        if (guestMode) {
           availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
           renderTrackHome(availableTracks); render(); renderSession();
           closeTrackEditor(true); toast("Track updated and saved in this browser only.");
