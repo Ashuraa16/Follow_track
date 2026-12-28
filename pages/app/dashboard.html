@@ -8702,7 +8702,7 @@ input,select,textarea{min-width:0}
         supabaseClient.from("workspace_sections").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("workspace_items").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("workspace_item_progress").select("item_id,status,completed_at,updated_at").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("reward_claims").select("reward_id,reward:rewards!reward_claims_reward_id_fkey(title,track_id)").eq("user_id", expectedUserId).eq("track_id", activeTrackId)
+        supabaseClient.from("reward_claims").select("reward_id").eq("user_id", expectedUserId).eq("track_id", activeTrackId)
       ]);
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       for (const result of [itemProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult]) {
@@ -11187,6 +11187,11 @@ input,select,textarea{min-width:0}
           '<div class="module-bottom"><small class="' + (cleared ? "done-text" : "") + '">' + (cleared ? "✓ Module complete · XP recorded" : done + " / " + progress.total_required_items + " required activities complete") + '</small>' + rewardHtml + '</div></div>';
 
         root.appendChild(card);
+        if (categoryFilter !== "all") {
+          card.querySelectorAll("[data-canonical-activity]").forEach(item => {
+            item.hidden = item.dataset.category !== categoryFilter;
+          });
+        }
         updateModuleProgressCard(card, progress);
         card.querySelector(".module-top").addEventListener("click", () => {
           activeModule = activeModule === moduleIndex ? -1 : moduleIndex;
