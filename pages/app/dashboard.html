@@ -10995,6 +10995,213 @@ input,select,textarea{min-width:0}
     function unlockRewardFor(type, index) { const unlocked = findRewards(type, index).filter(ri => !state.claimed.includes(ri) && !rewardQueue.includes(ri)); rewardQueue.push(...unlocked); if (unlocked.length && !$("modal").classList.contains("show") && !rewardQueueTimer) rewardQueueTimer = setTimeout(showNextReward, 280); return unlocked.length ? unlocked[0] : -1 }
     function showNextReward() { rewardQueueTimer = null; if ($("modal").classList.contains("show") || !rewardQueue.length) return; openReward(rewardQueue.shift()) }
     function renderRewardTease() { const el = $("rewardTeaseCopy"); if (!el) return; const aiCount = rewards.filter(r => r.source !== "fallback").length; const starterCount = rewards.length - aiCount; if (aiCount && starterCount) el.textContent = `${aiCount} AI-created surprise rewards and ${starterCount} starter rewards are linked to your milestones. Earn them by completing modules and practical tasks.`; else if (aiCount) el.textContent = `${aiCount} AI-created surprise rewards are linked to your learning milestones. Earn them by completing modules and practical tasks.`; else el.textContent = `${rewards.length} starter rewards are linked to your milestones. Import an AI-created track for personalised surprises. Earn them by completing modules and practical tasks.`; el.dataset.rewardCount = String(rewards.length) }
+    function getCanonicalActivityState(moduleIndex, activity) {
+      const category = activity.category || canonicalActivityCategory(activity.type);
+      if (category === "topics") {
+        const index = starts[moduleIndex] + activity.categoryIndex;
+        const mastery = state.topicMastery[index] || "learning";
+        return { status: mastery === "review" ? "review" : state.topics.includes(index) || mastery === "confident" ? "completed" : "not_started", index, category };
+      }
+      if (category === "questions") {
+        const index = qStarts[moduleIndex] + activity.categoryIndex;
+        const value = state.questionStates[index] || "new";
+        return { status: value === "practised" ? "completed" : value === "review" ? "review" : "not_started", index, category };
+      }
+      const index = taskStarts[moduleIndex] + activity.categoryIndex;
+      const reviewed = state.taskReviews[index] === true;
+      return { status: reviewed ? "review" : state.completedTasks.includes(index) ? "completed" : "not_started", index, category };
+    }
+
+    function setCanonicalActivityStatus(moduleIndex, activity, status) {
+      const category = activity.category || canonicalActivityCategory(activity.type);
+      const wasComplete = isCleared(moduleIndex);
+      if (category === "topics") {
+        const index = starts[moduleIndex] + activity.categoryIndex;
+        if (status === "completed") {
+          state.topics = [...new Set([...state.topics, index])];
+          state.topicMastery[index] = "confident";
+        } else if (status === "review") {
+          state.topicMastery[index] = "review";
+        } else {
+          state.topics = state.topics.filter(value => value !== index);
+          state.topicMastery[index] = "learning";
+        }
+      } else if (category === "questions") {
+        const index = qStarts[moduleIndex] + activity.categoryIndex;
+        state.questionStates[index] = status === "completed" ? "practised" : status === "review" ? "review" : "new";
+      } else {
+        const index = taskStarts[moduleIndex] + activity.categoryIndex;
+        if (status === "completed" || status === "review") {
+          state.completedTasks = [...new Set([...state.completedTasks, index])];
+        } else {
+          state.completedTasks = state.completedTasks.filter(value => value !== index);
+        }
+        const reviews = { ...state.taskReviews };
+        if (status === "review") reviews[index] = true;
+        else delete reviews[index];
+        state.taskReviews = reviews;
+      }
+
+      activeModule = moduleIndex;
+      persistLearningPosition();
+      const trackId = activeTrackId;
+      const saveResult = save();
+      render();
+      void saveResult.then(saved => {
+        if (!saved || activeTrackId !== trackId) return;
+        if (activeSessionId && state.activeSession?.moduleIndex === moduleIndex) {
+          supabaseClient.rpc("set_focus_session_context_v4", {
+            p_session: activeSessionId,
+            p_module_item: activeTrackModuleIds[moduleIndex] || null,
+            p_activity_item: activity.id
+          }).catch(error => console.error("Could not sync focus-session activity:", error));
+          state.activeSession.activityId = activity.id;
+          renderSession();
+        }
+        const currentComplete = isCleared(moduleIndex);
+        if (status === "completed") toast(currentComplete && !wasComplete ? "Module cleared. XP and rewards updated." : "Progress saved");
+        else if (status === "review") toast("Added to your review queue");
+        else toast("Activity progress updated");
+      });
+    }
+
+    function renderCanonicalModules(root, moduleProgress, scrollX, scrollY, focusSelector) {
+      let found = 0;
+      let activityMatchesTotal = 0;
+      const phaseCount = Math.min(4, DATA.modules.length);
+      DATA.modules.forEach((module, moduleIndex) => {
+        const progress = moduleProgress[moduleIndex];
+        const cleared = Boolean(progress?.module_completed);
+        if (view === "todo" && cleared) return;
+        if (view === "completed" && !cleared) return;
+        if (phase !== "all" && Math.min(4, Math.ceil((moduleIndex + 1) * phaseCount / DATA.modules.length)) !== Number(phase)) return;
+
+        const titleMatch = matchesQuery(module.title);
+        let activities = module.activities || [];
+        if (view === "coding") activities = activities.filter(activity => activity.type === "coding_task");
+        else if (view === "machine") activities = activities.filter(activity => ["project","practical_task","simulation","research_task"].includes(activity.type));
+        if (query) activities = activities.filter(activity =>
+          titleMatch || matchesQuery(activity.title) || matchesQuery(activity.description || "") || matchesQuery(activity.sectionTitle || "")
+        );
+        if (view === "review") activities = activities.filter(activity => getCanonicalActivityState(moduleIndex, activity).status === "review");
+        if (query) activityMatchesTotal += activities.length;
+        if (!activities.length && !titleMatch) return;
+        found++;
+
+        const allActivities = module.activities || [];
+        const categoryCounts = {
+          topics: allActivities.filter(activity => activity.category === "topics").length,
+          questions: allActivities.filter(activity => activity.category === "questions").length,
+          practical: allActivities.filter(activity => activity.category === "practical").length
+        };
+        const categoryFilter = view === "coding" || view === "machine" ? "practical" : (moduleTabSelection.get(moduleIndex) || "all");
+        const card = document.createElement("article");
+        card.className = "module" + ((query || activeModule === moduleIndex) ? " open" : "");
+        card.id = "mod-" + moduleIndex;
+
+        const activityMarkup = activities.map((activity, visibleIndex) => {
+          const stateInfo = getCanonicalActivityState(moduleIndex, activity);
+          const status = stateInfo.status;
+          const typeLabel = String(activity.type || "activity").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+          const detailParts = [];
+          if (activity.description) detailParts.push("<p>" + esc(activity.description) + "</p>");
+          if (activity.content?.instructions) detailParts.push("<p><b>Instructions:</b> " + esc(activity.content.instructions) + "</p>");
+          if (activity.content?.expectedOutput) detailParts.push("<p><b>Expected outcome:</b> " + esc(activity.content.expectedOutput) + "</p>");
+          const criteria = Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [];
+          if (criteria.length) detailParts.push("<ul>" + criteria.map(item => "<li>" + esc(item) + "</li>").join("") + "</ul>");
+          const resources = (Array.isArray(activity.resources) ? activity.resources : []).map(resource => {
+            const url = String(resource.url || "");
+            if (!/^https:\/\//i.test(url)) return "";
+            return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(resource.title || resource.label || "Open resource") + "</a>";
+          }).filter(Boolean);
+          if (resources.length) detailParts.push('<div class="canonical-resources">' + resources.join("") + "</div>");
+          const details = detailParts.length ? '<details class="canonical-activity-details"><summary>Activity details and resources</summary>' + detailParts.join("") + "</details>" : "";
+          const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
+          const minutes = Number(activity.estimatedMinutes || 0);
+          const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
+          return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '">' +
+            '<span class="canonical-activity-number">' + String(visibleIndex + 1).padStart(2,"0") + '</span>' +
+            '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
+            '<h5>' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</h5>' +
+            (activity.description ? '<p class="canonical-activity-summary">' + esc(activity.description) + '</p>' : '') + details + '</div>' +
+            '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
+            '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
+            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
+            '<option value="review"' + (status === "review" ? " selected" : "") + '>Needs review</option>' +
+            '<option value="completed"' + (status === "completed" ? " selected" : "") + '>Completed</option>' +
+            '</select></article>';
+        }).join("");
+
+        const rewardIndex = findReward("module", moduleIndex);
+        const reward = rewardIndex >= 0 ? rewards[rewardIndex] : null;
+        const rewardHtml = reward
+          ? (cleared
+            ? '<div class="reward-unlock"><div class="r-icon">🎁</div><div><b>' + esc(reward.title) + '</b><small>' + esc(rewardDescription(reward)) + '</small></div><button class="btn primary" data-reward="' + rewardIndex + '">' + (state.claimed.includes(rewardIndex) ? "View" : "Reveal") + '</button></div>'
+            : '<span class="chip">🔒 Module reward waiting</span>')
+          : "";
+        const done = Number(progress?.completed_required_items || 0);
+        const pct = Number(progress?.module_progress || 0);
+        card.innerHTML = '<div class="module-top"><div class="module-num">' + String(moduleIndex + 1).padStart(2,"0") + '</div>' +
+          '<div class="module-title"><h3>' + esc(module.title) + '</h3><small>' + allActivities.length + ' activities · ' + done + ' completed</small></div>' +
+          '<div class="module-right"><div class="module-pct">' + pct + '%</div><div class="mini-track"><span style="width:' + pct + '%"></span></div></div><div class="module-arrow">⌄</div></div>' +
+          '<div class="module-body"><div class="module-summary"><div class="summary-chips">' +
+          '<span class="chip">' + progress.completed_topics + '/' + progress.total_topics + ' Topics</span>' +
+          '<span class="chip">' + progress.completed_interview_questions + '/' + progress.total_interview_questions + ' Challenges</span>' +
+          '<span class="chip" data-progress-category="practical">' + progress.completed_practical_tasks + '/' + progress.total_practical_tasks + ' Practical</span>' +
+          (cleared ? '<span class="chip good">✓ Module cleared</span>' : '') + '</div>' +
+          '<span class="module-completion-count"><b>' + done + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div>' +
+          '<div class="module-tabs" role="tablist" aria-label="Filter the same learning route">' +
+          '<button class="mtab ' + (categoryFilter === "all" ? "active" : "") + '" data-route-filter="all" role="tab" aria-selected="' + (categoryFilter === "all") + '">Main Route <span class="tab-count">' + allActivities.length + '</span></button>' +
+          '<button class="mtab ' + (categoryFilter === "topics" ? "active" : "") + '" data-route-filter="topics" role="tab" aria-selected="' + (categoryFilter === "topics") + '">Topics <span class="tab-count">' + categoryCounts.topics + '</span></button>' +
+          '<button class="mtab ' + (categoryFilter === "questions" ? "active" : "") + '" data-route-filter="questions" role="tab" aria-selected="' + (categoryFilter === "questions") + '">Challenge Lab <span class="tab-count">' + categoryCounts.questions + '</span></button>' +
+          '<button class="mtab ' + (categoryFilter === "practical" ? "active" : "") + '" data-route-filter="practical" role="tab" aria-selected="' + (categoryFilter === "practical") + '">Build &amp; Apply <span class="tab-count">' + categoryCounts.practical + '</span></button></div>' +
+          '<section class="module-route-section canonical-route-section"><div class="module-section-intro"><div><span class="module-section-kicker">ONE ORDERED LEARNING JOURNEY</span><h4>Main Route</h4><p>Topics, challenges and practical work in their saved sequence. The category tabs filter this same route.</p></div><span class="module-section-count">' + activities.length + ' STEPS</span></div>' +
+          '<div class="canonical-route-list">' + (activityMarkup || '<div class="section-empty">No activities match this view.</div>') + '</div></section>' +
+          '<div class="module-bottom"><small class="' + (cleared ? "done-text" : "") + '">' + (cleared ? "✓ Module complete · XP recorded" : done + " / " + progress.total_required_items + " required activities complete") + '</small>' + rewardHtml + '</div></div>';
+
+        root.appendChild(card);
+        updateModuleProgressCard(card, progress);
+        card.querySelector(".module-top").addEventListener("click", () => {
+          activeModule = activeModule === moduleIndex ? -1 : moduleIndex;
+          persistLearningPosition();
+          render();
+          if (activeModule === moduleIndex) requestAnimationFrame(() => document.getElementById("mod-" + moduleIndex)?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+        });
+        card.querySelectorAll("[data-route-filter]").forEach(button => button.addEventListener("click", () => {
+          const filter = button.dataset.routeFilter;
+          moduleTabSelection.set(moduleIndex, filter);
+          card.querySelectorAll("[data-route-filter]").forEach(item => {
+            const active = item === button;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-selected", String(active));
+          });
+          card.querySelectorAll("[data-canonical-activity]").forEach(item => {
+            item.hidden = filter !== "all" && item.dataset.category !== filter;
+          });
+        }));
+        card.querySelectorAll("[data-canonical-status]").forEach(select => select.addEventListener("change", () => {
+          const activity = module.activities.find(item => String(item.id) === String(select.dataset.canonicalStatus));
+          if (activity) setCanonicalActivityStatus(moduleIndex, activity, select.value);
+        }));
+        card.querySelectorAll("[data-reward]").forEach(button => button.addEventListener("click", () => openReward(Number(button.dataset.reward))));
+      });
+
+      if (query) {
+        $("searchFeedback").innerHTML = found
+          ? '<div class="search-summary"><b>' + found + ' modules found</b><span>·</span><span>' + activityMatchesTotal + ' activity matches</span><button type="button" id="clearSearch">Clear search</button></div>'
+          : '<div class="search-summary no-match">No matches for <b>“' + esc(query) + '”</b><span>Try a shorter keyword, or check spelling.</span><button type="button" id="clearSearch">Clear search</button></div>';
+        $("pathHint").style.display = "none";
+      } else {
+        $("searchFeedback").innerHTML = "";
+        $("pathHint").style.display = "";
+      }
+      const clear = $("clearSearch");
+      if (clear) clear.addEventListener("click", () => { $("search").value = ""; query = ""; moduleTabSelection.clear(); render(); });
+      if (!found) root.innerHTML = '<div class="empty">No learning activities match this filter.</div>';
+      if (focusSelector) root.querySelector(focusSelector)?.focus({ preventScroll: true });
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    }
+
     function render() {
       if (!activeTrackId) {
         $("moduleList").replaceChildren();
