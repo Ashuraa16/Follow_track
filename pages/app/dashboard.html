@@ -10928,7 +10928,15 @@ input,select,textarea{min-width:0}
     let rewardQueue = []; let rewardQueueTimer = null;
     function unlockRewardFor(type, index) { const unlocked = findRewards(type, index).filter(ri => !state.claimed.includes(ri) && !rewardQueue.includes(ri)); rewardQueue.push(...unlocked); if (unlocked.length && !$("modal").classList.contains("show") && !rewardQueueTimer) rewardQueueTimer = setTimeout(showNextReward, 280); return unlocked.length ? unlocked[0] : -1 }
     function showNextReward() { rewardQueueTimer = null; if ($("modal").classList.contains("show") || !rewardQueue.length) return; openReward(rewardQueue.shift()) }
-    function renderRewardTease() { const el = $("rewardTeaseCopy"); if (!el) return; const aiCount = rewards.filter(r => r.source !== "fallback").length; const starterCount = rewards.length - aiCount; if (aiCount && starterCount) el.textContent = `${aiCount} AI-created surprise rewards and ${starterCount} starter rewards are linked to your milestones. Earn them by completing modules and practical tasks.`; else if (aiCount) el.textContent = `${aiCount} AI-created surprise rewards are linked to your learning milestones. Earn them by completing modules and practical tasks.`; else el.textContent = `${rewards.length} starter rewards are linked to your milestones. Import an AI-created track for personalised surprises. Earn them by completing modules and practical tasks.`; el.dataset.rewardCount = String(rewards.length) }
+    function renderRewardTease() {
+      const el = $("rewardTeaseCopy");
+      if (!el) return;
+      const count = rewards.length;
+      el.textContent = count
+        ? count + " rewards are configured for this track and linked to learning milestones."
+        : "No rewards are configured for this track yet.";
+      el.dataset.rewardCount = String(count);
+    }
     function getCanonicalActivityState(moduleIndex, activity) {
       const category = activity.category || canonicalActivityCategory(activity.type);
       if (category === "topics") {
@@ -12303,8 +12311,6 @@ input,select,textarea{min-width:0}
         const mapped = maps[type]?.get(rewardTriggerIndex(r)); return mapped === undefined ? [] : [{ ...r, triggerIndex: mapped }];
       });
       const covered = { module: new Set(), coding: new Set(), machine: new Set() }; next.forEach(r => { if (covered[r.triggerType]) covered[r.triggerType].add(r.triggerIndex) });
-      const fallback = [];
-      fallback.forEach(r => { if (r.triggerType === "track") { if (!next.some(x => x.triggerType === "track")) next.push(r) } else if (!covered[r.triggerType].has(r.triggerIndex)) { next.push(r); covered[r.triggerType].add(r.triggerIndex) } });
       return next;
     }
     async function saveTrackEditor() {
