@@ -389,7 +389,6 @@
     const data = await rpc("admin_get_overview");
     renderMetricCards(data);
     renderRecentUsers(Array.isArray(data.recent_registrations) ? data.recent_registrations : []);
-    renderRecentActivity(Array.isArray(data.recent_activity) ? data.recent_activity.slice(0, 4) : []);
     const summaryNode = document.querySelector("[data-admin-plain-summary]");
     try {
       const summary = await rpc("admin_get_plain_summary");
