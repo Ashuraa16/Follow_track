@@ -11136,7 +11136,6 @@ input,select,textarea{min-width:0}
           const status = stateInfo.status;
           const typeLabel = String(activity.type || "activity").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
           const detailParts = [];
-          if (activity.description) detailParts.push("<p>" + esc(activity.description) + "</p>");
           if (activity.content?.instructions) detailParts.push("<p><b>Instructions:</b> " + esc(activity.content.instructions) + "</p>");
           if (activity.content?.expectedOutput) detailParts.push("<p><b>Expected outcome:</b> " + esc(activity.content.expectedOutput) + "</p>");
           const criteria = Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [];
@@ -13224,6 +13223,62 @@ Begin: greet me in one line about my goal above and ask your first useful questi
 @media(max-width:360px){#fp .fp-foot .fp-btn{flex:1 1 100%!important}}
 :where(#fp) #fp-other{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid #3d3a66;background:#111627;color:inherit;font:inherit}
 :where(#fp) .fp-pick legend small{font-weight:400;color:#9ba2bb;margin-left:6px}
+
+    /* Canonical V4 learning route: one ordered activity stream, with optional filters. */
+    .canonical-route-section { margin-top: 4px; }
+    .canonical-route-list { display: grid; gap: 9px; }
+    .canonical-activity {
+      display: grid;
+      grid-template-columns: 34px minmax(0,1fr) minmax(118px,auto);
+      gap: 12px;
+      align-items: start;
+      padding: 13px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,.018);
+    }
+    .canonical-activity[hidden] { display: none !important; }
+    .canonical-activity-number {
+      width: 30px; height: 30px; display: grid; place-items: center;
+      border-radius: 9px; background: #202b3c; color: #a9b7cc;
+      font-size: 10px; font-weight: 800;
+    }
+    .canonical-activity-main { min-width: 0; }
+    .canonical-activity-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+      color: var(--muted); font-size: 9px;
+    }
+    .canonical-type {
+      display: inline-flex; align-items: center; padding: 3px 7px;
+      border-radius: 999px; background: #222b3b; color: #c7d2e2;
+      font-size: 8px; font-weight: 800; letter-spacing: .55px;
+      text-transform: uppercase;
+    }
+    .canonical-section-label { color: var(--muted); }
+    .canonical-activity-main h5 {
+      margin: 5px 0 3px; color: var(--text, #edf2fa);
+      font: 700 13px/1.45 Manrope, sans-serif;
+    }
+    .canonical-activity-summary {
+      margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55;
+    }
+    .canonical-activity-status {
+      width: 100%; min-width: 118px; max-width: 145px;
+      padding: 7px 8px; border: 1px solid var(--line);
+      border-radius: 8px; background: #151e2b; color: #dbe5f3;
+      font: 600 10px Manrope, sans-serif;
+    }
+    .canonical-activity-details { margin-top: 8px; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .canonical-activity-details summary { cursor: pointer; color: #aebbd0; font-weight: 700; }
+    .canonical-activity-details p { margin: 7px 0; }
+    .canonical-activity-details ul { margin: 6px 0; padding-left: 18px; }
+    .canonical-resources { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .canonical-resources a { color: #a8d9dc; text-decoration: underline; text-underline-offset: 2px; }
+    @media (max-width: 760px) {
+      .canonical-activity { grid-template-columns: 28px minmax(0,1fr); gap: 9px; padding: 11px 9px; }
+      .canonical-activity-status { grid-column: 2; max-width: none; width: 100%; }
+      .canonical-activity-number { width: 27px; height: 27px; }
+    }
 </style>
 <script type="text/plain" id="fp-mother">
 <!-- PACK:core -->
