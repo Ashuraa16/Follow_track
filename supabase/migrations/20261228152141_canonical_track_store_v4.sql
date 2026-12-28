@@ -589,6 +589,8 @@ begin
 end;
 $function$;
 
+revoke all on function public.admin_get_ai_track_v3(uuid) from public,anon,authenticated;
+
 create or replace function public.resubmit_ai_track_v3(p_track_id uuid,p_curriculum jsonb)
 returns uuid language plpgsql security definer set search_path=''
 as $function$
