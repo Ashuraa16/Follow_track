@@ -7271,7 +7271,9 @@ input,select,textarea{min-width:0}
         title: m.title.trim(),
         topics: flattenTopics(m.topics),
         questions: m.questions || [],
-        tasks: m.tasks || []
+        tasks: m.tasks || [],
+        taskSections: Array.isArray(m.taskSections) ? m.taskSections : [],
+        mainSequence: Array.isArray(m.mainSequence) ? m.mainSequence : []
       })), coding: restoredTrack.coding || [], machine: restoredTrack.machine || [] };
       rewards = restoredTrack.rewards;
       rebuildIndexes();
@@ -11105,7 +11107,8 @@ function render() {
         let titleMatch = matchesQuery(m.title);
         let topicMatches = m.topics.map((t, ti) => ({ t, ti })).filter(x => matchesQuery(x.t));
         let questionMatches = m.questions.map((q, i) => ({ q, i })).filter(x => matchesQuery(x.q));
-        if (query && !titleMatch && !topicMatches.length && !questionMatches.length) return;
+        let taskMatches = m.tasks.map((task, i) => ({ task, i })).filter(x => matchesQuery(x.task));
+        if (query && !titleMatch && !topicMatches.length && !questionMatches.length && !taskMatches.length) return;
         found++;
         let topicHitCount = query ? topicMatches.length : m.topics.length, questionHitCount = query ? questionMatches.length : m.questions.length; if (view === "review") { topicHitCount = m.topics.filter((t, ti) => state.topicMastery[idx(mi, ti)] === "review").length; questionHitCount = m.questions.filter((q, qi) => state.questionStates[qStarts[mi] + qi] === "review").length; }
         const hasTopicReview = m.topics.some((_, ti) => state.topicMastery[idx(mi, ti)] === "review");
