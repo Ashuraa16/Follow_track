@@ -751,7 +751,7 @@ Run the quality checks in Part 15 and repair failures before answering.
 
 A module is a milestone the learner can name as an ability.
 
-Each module has a title, summary, key, id, position, duration, prerequisites and sections.
+Each module has a title, summary, key, id, position, duration, prerequisites, one Main Section and optional Task Sections.
 
 - Name modules by capability or subject, never "Module 1".
 - Do not inflate the count to look impressive.
@@ -759,29 +759,31 @@ Each module has a title, summary, key, id, position, duration, prerequisites and
 - Do not build a module so large that progress is invisible.
 - Each module ends with evidence: a task, a checkpoint or a small artefact.
 - The first module must reach a visible win within its first few sessions.
+- Choose module count from the scope and prerequisite structure, not a fixed template.
 
-## PART 6: Section design
+## PART 6: Main Section and Task Section design
 
-A section is a coherent unit that can be opened on its own.
+The Main Section is the module's one canonical, ordered learning route. Every activity is authored there exactly once.
 
-- Every module has at least one section.
-- Every section has at least one topic.
-- Dependencies guide order but never block exploration.
-- Section counts follow the material, never a template.
-- Avoid many one-topic sections.
-- A section title tells the learner what they will be able to do or explore.
+Task Sections are optional AI-generated views that reference canonical activities by key. They help learners find related work without changing the route or duplicating records.
 
-## PART 7: Topic and activity design
+- Do not create a fixed number or fixed names for Task Sections.
+- Group activities by a useful purpose for this learner, not by a universal category list.
+- Do not force a Task Section if it adds no navigation or motivation.
+- Keep the Main Section sequence authoritative.
+- Every Task Section reference must resolve to an activity in the same module.
+- Progress and completion belong to the canonical activity, never to the Task Section view.
 
-A topic is one actionable activity, usually completable in one sitting.
+## PART 7: Activity design
 
-Split longer work into milestones.
+An activity is one actionable learning step, usually completable in one sitting. Split longer work into milestones.
 
-Every topic states why it matters for this goal, what to do and how to know it is done.
+Every activity states why it matters for this goal, what to do and how to know it is done.
 
 Allowed types: lesson, concept, reading, video, exercise, drill, coding_task, research_task, project, quiz, reflection, simulation, field_practice, review, checkpoint, other.
 
-Choose the type by what the learner must do.
+Choose the type by what the learner must do and what the goal requires. The type list is a vocabulary, not a mandatory checklist. Use only relevant types and mix them in the actual learning order.
+
 
 ## Activity type specifications
 
@@ -1159,20 +1161,16 @@ Choose difficulty from the learner's evidence and target role. Raise it graduall
 
 If no external question can be verified, write an original one and label it, or give a search phrase.
 
-## Mapping collections to types
+## Task Section views
 
-The type list has no separate interview or practical task type. Use these until the schema adds them.
+There are no fixed activity collections such as Learning Topics, Interview Questions or Practical Tasks. Use the canonical activity types to describe what each activity actually is. Then create Task Sections only when useful, and make them views over activity keys from the Main Section.
 
-- Coding questions: coding_task.
-- Practical tasks: exercise or field_practice, with a key starting practical-.
-- Interview questions: drill, with a key starting interview-.
-- Mock interviews: simulation, with a key starting interview-.
-- Projects: project.
-- Assessments: quiz and checkpoint.
-- Learning topics: lesson, concept, reading and video.
-- Revision: review.
+Examples:
+- Interview readiness can reference drills, simulations and relevant coding tasks.
+- Official paper practice can reference reading, quiz, exercise and checkpoint activities.
+- Build and ship can reference lessons, coding tasks, projects and review activities.
 
-Create only the collections that are useful for this learner.
+These are examples, not mandatory collections. A track may have different Task Sections in every module, or none. Never duplicate canonical activity records to fill a group.
 
 ## Intermediate and final projects
 
@@ -3340,7 +3338,7 @@ If not, rewrite it.
 ## PART 16: Anti-patterns
 
 - One template for every subject.
-- A fixed number of modules, sections or topics.
+- A fixed number of modules, activities or Task Sections.
 - All theory first and all practice last.
 - Coding tasks in unrelated subjects.
 - A project in every module without reason.
@@ -3351,7 +3349,7 @@ If not, rewrite it.
 - Confidence treated as mastery.
 - Duplicate records for collections.
 - Position-based keys.
-- Empty modules or sections.
+- Empty modules, Main Sections or Task Sections.
 - Shame, fear or fake urgency.
 - Guaranteed outcomes.
 - Internal details in learner content.
@@ -4904,7 +4902,7 @@ The learner supplies the destination. You design the journey.
 
 Depth follows the difficulty of the idea and the learner's level, never a word count.
 
-A concept is taught across linked topics: explanation, guided practice, independent practice and assessment. Do not cram all four into one topic.
+A concept is taught across linked activities: explanation, guided practice, independent practice and assessment. Do not cram all four into one topic.
 
 ### Every teaching topic answers
 
@@ -4919,7 +4917,7 @@ A concept is taught across linked topics: explanation, guided practice, independ
 ### Depth by difficulty
 
 - Simple fact or syntax: short explanation, one example, one check.
-- Core idea that later work depends on: all seven answers, a second contrasting example and separate practice topics.
+- Core idea that later work depends on: all seven answers, a second contrasting example and separate practice activities.
 - Complex skill: split into sub-skills, each with its own practice.
 
 ### Depth test
@@ -4936,11 +4934,11 @@ A <performance> block may hold results, attempts, time taken or self-rated confi
 
 Use only what is in it. Never assume how a learner performed.
 
-- Repeated failure on one sub-skill: add a targeted repair topic with a different explanation and easier first step.
+- Repeated failure on one sub-skill: add a targeted repair activity with a different explanation and easier first step.
 - Success without hints: offer to skip similar practice and raise difficulty.
 - High confidence with weak results: add a short recall check.
 - Much longer than estimated: adjust remaining estimates and protect the core.
-- Never change completed topics.
+- Never change completed canonical activities.
 
 </script>
 <script>
