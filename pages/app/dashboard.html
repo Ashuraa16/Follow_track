@@ -5959,7 +5959,54 @@ input,select,textarea{min-width:0}
 </style>
 
 <style id="offline-learning-navigation">.shell.offline-mode #trackHomePage{display:block}.shell.offline-mode #authOverlay,.shell.offline-mode #authStatusActions{display:none!important}.shell.offline-mode .top{position:sticky;top:0;z-index:50}.shell.offline-mode #guestAccountLabel{color:#b7c3d7}.shell.offline-mode #guestAuthActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.shell.offline-mode #guestAuthActions [role="menuitem"]{min-height:44px}.shell.offline-mode .track-home-hero-actions button[hidden]{display:none!important}@media(max-width:520px){.shell.offline-mode #guestAuthActions{grid-template-columns:1fr}.shell.offline-mode .track-home-hero-actions{display:grid;grid-template-columns:1fr;width:100%}.shell.offline-mode .track-home-hero-actions button{width:100%;min-height:46px}}</style>
-</head>
+<style id="followpath-dynamic-course-ui">
+#moduleList{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;align-items:start}
+#moduleList>.module{width:100%;min-width:0;grid-column:1/-1}
+#moduleList .module-top{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(90px,150px) 20px;gap:14px;align-items:center}
+#moduleList .module-title{min-width:0}
+#moduleList .module-title h3{font-size:16px;line-height:1.35}
+#moduleList .module-title small{font-size:11px}
+#moduleList .course-main-section{margin-top:18px;padding:18px;border:1px solid rgba(142,125,255,.28);border-radius:15px;background:linear-gradient(145deg,rgba(105,87,210,.10),rgba(14,23,38,.92) 46%)}
+#moduleList .course-main-heading,#moduleList .course-task-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+#moduleList .course-main-heading h4,#moduleList .course-task-heading h4{margin:4px 0 5px;font-size:17px;color:#f2f5ff}
+#moduleList .course-main-heading p,#moduleList .course-task-heading p{margin:0;max-width:660px;color:var(--muted);font-size:11px;line-height:1.6}
+#moduleList .course-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#aa9aff}
+#moduleList .course-main-progress{padding:6px 10px;border:1px solid rgba(170,154,255,.25);border-radius:99px;color:#c8bcff;font-size:10px;white-space:nowrap}
+#moduleList .course-journey-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#moduleList .course-activity{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;min-width:0;padding:12px 13px;border:1px solid #27364b;border-radius:11px;background:#0b1420;transition:border-color .16s,background .16s}
+#moduleList .course-activity:hover{border-color:#6473a2;background:#111d2d}
+#moduleList .course-activity-index{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1a2540;color:#c8bcff;font-size:10px;font-weight:800}
+#moduleList .course-activity-copy{display:grid;gap:3px;min-width:0}
+#moduleList .course-activity-type{font-size:8px;letter-spacing:1px;font-weight:800;color:#8da0bc}
+#moduleList .course-activity-copy b{font-size:12px;line-height:1.5;color:#e7edf7;font-weight:650}
+#moduleList .course-activity-copy small{font-size:10px;line-height:1.5;color:var(--muted)}
+#moduleList .course-activity-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+#moduleList .course-activity-controls input[type=checkbox]{flex:0 0 17px}
+#moduleList .course-task-sections{display:grid;gap:10px;margin-top:18px}
+#moduleList .course-task-heading{margin:0 0 2px}
+#moduleList .course-task-section{overflow:hidden;border:1px solid #263448;border-radius:12px;background:#0b1420}
+#moduleList .course-task-section>summary{display:grid;grid-template-columns:30px minmax(0,1fr) auto 18px;gap:11px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}
+#moduleList .course-task-section>summary::-webkit-details-marker{display:none}
+#moduleList .course-section-number{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#17243a;color:#9db5d6;font-size:10px;font-weight:800}
+#moduleList .course-section-copy{display:grid;gap:3px;min-width:0}
+#moduleList .course-section-copy b{font-size:12px;color:#e5edf8}
+#moduleList .course-section-copy small{font-size:10px;color:var(--muted);line-height:1.4}
+#moduleList .course-section-count{font-size:10px;color:#9eb4d1;white-space:nowrap}
+#moduleList .course-section-chevron{color:#9ba9c0;transition:transform .16s}
+#moduleList .course-task-section[open] .course-section-chevron{transform:rotate(180deg)}
+#moduleList .course-task-activities{display:grid;gap:8px;padding:0 12px 12px}
+#moduleList .course-task-activities .course-activity{background:#0e1928}
+#moduleList .course-activity-status{font-size:9px;color:var(--muted)}
+@media(max-width:700px){
+ #moduleList .module-top{grid-template-columns:34px minmax(0,1fr) 68px 14px;gap:8px}
+ #moduleList .course-main-section{padding:13px}
+ #moduleList .course-activity{grid-template-columns:28px minmax(0,1fr);gap:9px;padding:10px}
+ #moduleList .course-activity-index{width:26px;height:26px}
+ #moduleList .course-activity-controls{grid-column:2;justify-content:flex-start;flex-wrap:wrap}
+ #moduleList .course-task-section>summary{grid-template-columns:27px minmax(0,1fr) auto 14px;padding:11px}
+}
+@media(prefers-reduced-motion:reduce){#moduleList .course-activity,#moduleList .course-section-chevron{transition:none}}
+</style></head>
 
 <body>
 
@@ -10917,7 +10964,113 @@ input,select,textarea{min-width:0}
     function unlockRewardFor(type, index) { const unlocked = findRewards(type, index).filter(ri => !state.claimed.includes(ri) && !rewardQueue.includes(ri)); rewardQueue.push(...unlocked); if (unlocked.length && !$("modal").classList.contains("show") && !rewardQueueTimer) rewardQueueTimer = setTimeout(showNextReward, 280); return unlocked.length ? unlocked[0] : -1 }
     function showNextReward() { rewardQueueTimer = null; if ($("modal").classList.contains("show") || !rewardQueue.length) return; openReward(rewardQueue.shift()) }
     function renderRewardTease() { const el = $("rewardTeaseCopy"); if (!el) return; const aiCount = rewards.filter(r => r.source !== "fallback").length; const starterCount = rewards.length - aiCount; if (aiCount && starterCount) el.textContent = `${aiCount} AI-created surprise rewards and ${starterCount} starter rewards are linked to your milestones. Earn them by completing modules and practical tasks.`; else if (aiCount) el.textContent = `${aiCount} AI-created surprise rewards are linked to your learning milestones. Earn them by completing modules and practical tasks.`; else el.textContent = `${rewards.length} starter rewards are linked to your milestones. Import an AI-created track for personalised surprises. Earn them by completing modules and practical tasks.`; el.dataset.rewardCount = String(rewards.length) }
-    function render() {
+    
+    function getModuleCourseModel(module) {
+      const sections = [];
+      const make = (kind, values) => (values || []).map((value, index) => ({
+        id: kind + "-" + index, type: kind,
+        title: String(typeof value === "string" ? value : value && value.title || "Learning activity"),
+        description: typeof value === "object" && value ? String(value.description || "") : "",
+        legacyType: kind, legacyIndex: index
+      }));
+      if (Array.isArray(module.taskSections) && module.taskSections.length) {
+        module.taskSections.forEach((section, si) => {
+          sections.push({
+            id: String(section.id || "task-section-" + si),
+            title: String(section.title || "Task Section " + (si + 1)),
+            summary: String(section.summary || ""),
+            activities: (Array.isArray(section.activities) ? section.activities : []).map((item, ai) => ({
+              ...item, id: String(item.id || item.key || "section-" + si + "-activity-" + ai),
+              type: String(item.type || "other"), title: String(item.title || "Learning activity"),
+              legacyType: item.legacyType || null, legacyIndex: Number.isInteger(item.legacyIndex) ? item.legacyIndex : -1
+            }))
+          });
+        });
+      } else {
+        const topics = make("topic", module.topics), questions = make("question", module.questions), tasks = make("task", module.tasks);
+        if (topics.length) sections.push({ id:"legacy-topics", title:"Learning Topics", summary:"Concepts and knowledge to build", activities:topics });
+        if (questions.length) sections.push({ id:"legacy-questions", title:"Interview Questions", summary:"Questions to test your understanding", activities:questions });
+        if (tasks.length) sections.push({ id:"legacy-tasks", title:"Practical Tasks", summary:"Hands-on application", activities:tasks });
+      }
+      const all = sections.flatMap(section => section.activities);
+      const byId = new Map(all.map(activity => [activity.id, activity]));
+      let sequence = Array.isArray(module.mainSequence)
+        ? module.mainSequence.map(entry => byId.get(String(typeof entry === "object" ? entry.activityId || entry.id || entry.key : entry))).filter(Boolean)
+        : [];
+      if (!sequence.length) {
+        if (sections.length > 1 && !module.taskSections) {
+          const groups = sections.map(section => section.activities.slice()), positions = groups.map(() => 0);
+          const pattern = [{group:0,take:2},{group:1,take:2},{group:0,take:2},{group:2,take:1}];
+          let guard = 0;
+          while (groups.some((group, i) => positions[i] < group.length) && guard++ < 1000) {
+            let moved = false;
+            pattern.forEach(step => {
+              const group = groups[step.group];
+              if (!group) return;
+              for (let n = 0; n < step.take && positions[step.group] < group.length; n++) {
+                sequence.push(group[positions[step.group]++]); moved = true;
+              }
+            });
+            if (!moved) break;
+          }
+        } else sequence = all.slice();
+      }
+      return {sections, sequence};
+    }
+    function renderCourseActivity(activity, mi, surface, ordinal) {
+      const title = esc(activity.title || "Learning activity"), description = esc(activity.description || "");
+      const kind = String(activity.legacyType || activity.type || "other").toLowerCase(), index = Number(activity.legacyIndex);
+      const suffix = surface + "-" + mi + "-" + ordinal;
+      const typeLabel = ["topic","lesson","concept","reading","video"].includes(kind) ? "LEARN"
+        : ["question","interview_question"].includes(kind) ? "QUESTION"
+        : ["task","practical_task","coding_task","project","exercise"].includes(kind) ? "PRACTICE"
+        : kind.replace(/_/g," ").toUpperCase();
+      let control = "";
+      if (kind === "topic" && Number.isInteger(index) && index >= 0) {
+        const n = idx(mi,index), done = state.topics.includes(n), mastery = state.topicMastery[n] || "learning";
+        control = '<input type="checkbox" id="course-' + suffix + '" data-topic="' + n + '" ' + (done ? "checked" : "") + ' aria-label="' + (done ? "Mark incomplete" : "Mark complete") + ': ' + title + '"><select class="mastery-select mastery-' + mastery + '" data-mastery="' + n + '" aria-label="Mastery for ' + title + '"><option value="learning" ' + (mastery === "learning" ? "selected" : "") + '>Learning</option><option value="review" ' + (mastery === "review" ? "selected" : "") + '>Review</option><option value="confident" ' + (mastery === "confident" ? "selected" : "") + '>Confident</option></select>';
+      } else if ((kind === "question" || kind === "interview_question") && Number.isInteger(index) && index >= 0) {
+        const qid = qStarts[mi] + index, status = state.questionStates[qid] || "new";
+        control = '<button class="question-state ' + status + '" data-qstate="' + qid + '" title="Cycle: Not started → Practised → Review">' + (status === "practised" ? "Practised" : status === "review" ? "Review" : "Not started") + '</button>';
+      } else if ((kind === "task" || kind === "practical_task") && Number.isInteger(index) && index >= 0) {
+        const taskId = taskStarts[mi] + index, reviewed = state.taskReviews[taskId] === true, done = reviewed || state.completedTasks.includes(taskId);
+        const status = reviewed ? "review" : done ? "completed" : "todo";
+        control = '<select class="practical-task-status" data-task-status="' + taskId + '" aria-label="Status for ' + title + '"><option value="todo" ' + (status === "todo" ? "selected" : "") + '>Not started</option><option value="completed" ' + (status === "completed" ? "selected" : "") + '>Completed</option><option value="review" ' + (status === "review" ? "selected" : "") + '>Completed · needs review</option></select>';
+      } else control = '<span class="course-activity-status">Activity</span>';
+      const copy = kind === "topic" && Number.isInteger(index) && index >= 0
+        ? '<button type="button" class="topic-copy-icon" data-copy-topic="' + mi + ':' + index + '" aria-label="Copy topic: ' + title + '" title="Copy activity">⧉</button>' : "";
+      return '<article class="course-activity course-activity-' + esc(kind) + '"><span class="course-activity-index">' + String(ordinal + 1).padStart(2,"0") + '</span><div class="course-activity-copy"><span class="course-activity-type">' + esc(typeLabel) + '</span><b>' + title + '</b>' + (description ? '<small>' + description + '</small>' : '') + '</div><div class="course-activity-controls">' + control + copy + '</div></article>';
+    }
+    function renderDynamicModuleCard(module, mi, progress, options) {
+      const model = getModuleCourseModel(module), sections = model.sections;
+      const visible = activity => {
+        const kind = String(activity.legacyType || activity.type || "").toLowerCase(), index = Number(activity.legacyIndex);
+        if (options.query && !matchesQuery(activity.title)) return false;
+        if (options.view !== "review") return true;
+        if (kind === "topic") return state.topicMastery[idx(mi,index)] === "review";
+        if (kind === "question" || kind === "interview_question") return state.questionStates[qStarts[mi] + index] === "review";
+        if (kind === "task" || kind === "practical_task") return state.taskReviews[taskStarts[mi] + index] === true;
+        return false;
+      };
+      const sequence = model.sequence.filter(visible);
+      const total = sections.reduce((n, section) => n + section.activities.length, 0);
+      const sectionMarkup = sections.map((section, si) => {
+        const activities = section.activities.filter(visible);
+        if (!activities.length) return "";
+        const completed = activities.filter(activity => {
+          const kind = String(activity.legacyType || activity.type || "").toLowerCase(), index = Number(activity.legacyIndex);
+          if (kind === "topic") return state.topics.includes(idx(mi,index));
+          if (kind === "question" || kind === "interview_question") return window.FollowTrackModuleStatus.isComplete({state:state.questionStates[qStarts[mi] + index] || "new"});
+          if (kind === "task" || kind === "practical_task") return state.completedTasks.includes(taskStarts[mi] + index) || state.taskReviews[taskStarts[mi] + index] === true;
+          return false;
+        }).length;
+        return '<details class="course-task-section" ' + (si === 0 ? "open" : "") + '><summary><span class="course-section-number">' + String(si + 1).padStart(2,"0") + '</span><span class="course-section-copy"><b>' + esc(section.title) + '</b><small>' + esc(section.summary || activities.length + " learning activities") + '</small></span><span class="course-section-count">' + completed + '/' + activities.length + '</span><span class="course-section-chevron">⌄</span></summary><div class="course-task-activities">' + activities.map((activity, ai) => renderCourseActivity(activity,mi,"task-" + si,ai)).join("") + '</div></details>';
+      }).join("");
+      const rewardIndex = findReward("module",mi), reward = rewardIndex >= 0, pct = progress.module_progress;
+      const mainMarkup = sequence.length ? sequence.map((activity, ai) => renderCourseActivity(activity,mi,"main",ai)).join("") : '<div class="section-empty">No activities match this view. Try another filter.</div>';
+      return '<div class="module-top"><div class="module-num">' + String(mi + 1).padStart(2,"0") + '</div><div class="module-title"><h3>' + esc(module.title) + '</h3><small>' + total + ' learning activities · ' + sections.length + ' task sections</small></div><div class="module-right"><div class="module-pct">' + pct + '%</div><div class="mini-track"><span style="width:' + pct + '%"></span></div></div><div class="module-arrow">⌄</div></div><div class="module-body"><div class="module-summary"><div class="summary-chips"><span class="chip">' + progress.completed_topics + '/' + progress.total_topics + ' Learning Topics</span><span class="chip">' + progress.completed_interview_questions + '/' + progress.total_interview_questions + ' Interview Questions</span><span class="chip" data-progress-category="practical">' + progress.completed_practical_tasks + '/' + progress.total_practical_tasks + ' Practical Tasks</span>' + (progress.module_completed ? '<span class="chip good">✓ Completed</span>' : '') + '</div><span class="module-completion-count"><b>' + progress.completed_required_items + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div><section class="course-main-section"><header class="course-main-heading"><div><span class="course-eyebrow">YOUR MODULE ROADMAP</span><h4>Main Section</h4><p>One continuous learning journey, combining activities from every task section in the order you should complete them.</p></div><span class="course-main-progress">' + sequence.length + ' steps</span></header><div class="course-journey-list">' + mainMarkup + '</div></section><section class="course-task-sections"><header class="course-task-heading"><div><span class="course-eyebrow">ORGANIZED LEARNING MATERIAL</span><h4>Task Sections</h4><p>Open a section to revisit its activities. Completion is shared with the Main Section.</p></div></header>' + (sectionMarkup || '<div class="section-empty">No task sections in this module.</div>') + '</section><div class="module-bottom"><small class="' + (progress.module_completed ? "done-text" : "") + '">' + (progress.module_completed ? "✓ Module complete · 50 XP earned" : progress.completed_required_items + "/" + progress.total_required_items + " required activities completed") + '</small>' + (reward ? '<span class="chip">' + (progress.module_completed ? "🎁 Reward unlocked" : "🔒 Surprise reward waiting") + '</span>' : '') + '</div>' + (reward && progress.module_completed ? '<div class="reward-unlock"><div class="r-icon">🎁</div><div><b>' + esc(rewards[rewardIndex].title) + '</b><small>' + esc(rewardDescription(rewards[rewardIndex])) + '</small></div><button class="btn primary" data-reward="' + rewardIndex + '">' + (state.claimed.includes(rewardIndex) ? "View" : "Reveal") + '</button></div>' : '') + '</div>';
+    }
+function render() {
       if (!activeTrackId) {
         $("moduleList").replaceChildren();
         return;
@@ -10983,7 +11136,7 @@ input,select,textarea{min-width:0}
           return `<div class="practical-task-row"><span>${esc(task)}</span><select class="practical-task-status" data-task-status="${taskIndex}" aria-label="Status for ${esc(task)}"><option value="todo" ${status === "todo" ? "selected" : ""}>Not started</option><option value="completed" ${status === "completed" ? "selected" : ""}>Completed</option><option value="review" ${status === "review" ? "selected" : ""}>Completed - needs review</option></select></div>`;
         }).join("");
         let rIndex = findReward("module", mi), reward = rIndex >= 0;
-        card.innerHTML = `<div class="module-top"><div class="module-num">${String(mi + 1).padStart(2, "0")}</div><div class="module-title"><h3>${esc(m.title)}</h3><small>${query ? (titleMatch ? "Module title matches · " : "") + (topicHitCount + " topic matches · " + questionHitCount + " question matches") : (m.topics.length + " Learning Topics · " + m.questions.length + " Interview Questions · " + m.tasks.length + " Practical Tasks")}</small></div><div class="module-right"><div class="module-pct">${pct}%</div><div class="mini-track"><span style="width:${pct}%"></span></div></div><div class="module-arrow">⌄</div></div><div class="module-body"><div class="module-summary"><div class="summary-chips"><span class="chip">${progress.completed_topics}/${progress.total_topics} Learning Topics</span><span class="chip">${progress.completed_interview_questions}/${progress.total_interview_questions} Interview Questions</span><span class="chip" data-progress-category="practical">${progress.completed_practical_tasks}/${progress.total_practical_tasks} Practical Tasks</span>${cleared ? '<span class="chip good">✓ Completed</span>' : ""}</div><span class="module-completion-count"><b>${done}</b><span> / ${m.topics.length} Learning Topics completed</span><i style="--progress:${pct}%"></i></span></div><div class="module-tabs"><button class="mtab ${initialTab === "topics" ? "active" : ""}" data-tab="topics">Learning Topics ${query ? `<span class="tab-count">${topicHitCount}</span>` : ""}</button><button class="mtab ${initialTab === "questions" ? "active" : ""}" data-tab="questions">Interview Questions ${query ? `<span class="tab-count">${questionHitCount}</span>` : ""}</button>${m.tasks.length ? '<button class="mtab" data-tab="practical">Practical Tasks</button>' : ""}</div><section class="tab-panel ${initialTab === "topics" ? "active" : ""}" data-panel="topics"><div class="topic-toolbar"><b>LEARNING CHECKLIST</b><span>Mark complete only when you can explain it without notes</span></div><div class="match-context">${query ? `Showing ${topicHitCount} matching ${topicHitCount === 1 ? "topic" : "topics"}` : ""}</div><div class="topic-list">${topics || `<div class="section-empty">No topic matches this search. See Interview Questions.</div>`}</div></section><section class="tab-panel ${initialTab === "questions" ? "active" : ""}" data-panel="questions"><div class="topic-toolbar"><b>INTERVIEW PRACTICE</b><span>Answer aloud first, then review your gaps · ${m.questions.length} questions</span></div><div class="match-context">${query ? `Showing ${questionHitCount} matching ${questionHitCount === 1 ? "question" : "questions"}` : ""}</div><div class="question-list">${qs || `<div class="section-empty">No Interview Question matches. See Learning Topics.</div>`}</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px"><span style="font-size:9px;color:var(--muted)">${questionsComplete ? "All Interview Questions practised" : "Ready to test your understanding?"}</span><button class="btn ${questionsComplete ? "" : "primary"}" data-practise="${mi}" ${questionsComplete || !m.questions.length ? "disabled" : ""}>${questionsComplete ? "Completed" : "Mark all Interview Questions practised"}</button></div></section>${m.tasks.length ? `<section class="tab-panel" data-panel="practical"><div class="task-callout"><b>BUILD IT YOURSELF</b>${practicalTasks || '<div class="section-empty">No Practical Tasks to review.</div>'}</div></section>` : ""}<div class="module-bottom"><small class="${cleared ? "done-text" : ""}">${cleared ? "✓ Module complete · 50 XP earned" : `${done}/${m.topics.length} Learning Topics completed`}</small>${reward ? `<span class="chip">${cleared ? "🎁 Reward unlocked" : "🔒 Surprise reward waiting"}</span>` : ""} </div>${reward && cleared ? `<div class="reward-unlock"><div class="r-icon">🎁</div><div><b>${esc(rewards[rIndex].title)}</b><small>${esc(rewardDescription(rewards[rIndex]))}</small></div><button class="btn primary" data-reward="${rIndex}">${state.claimed.includes(rIndex) ? "View" : "Reveal"}</button></div>` : ""}</div>`;
+        card.innerHTML = renderDynamicModuleCard(m, mi, progress, { query, view });
         updateModuleProgressCard(card, progress);
         card.querySelector(".module-top").addEventListener("click", () => { activeModule = activeModule === mi ? -1 : mi; persistLearningPosition(); render(); if (activeModule === mi) { requestAnimationFrame(() => document.getElementById("mod-" + mi)?.scrollIntoView({ behavior: "smooth", block: "nearest" })); } });
         card.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { moduleTabSelection.set(mi, b.dataset.tab); card.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === b)); card.querySelectorAll("[data-panel]").forEach(x => x.classList.toggle("active", x.dataset.panel === b.dataset.tab)) }));
