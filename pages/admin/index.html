@@ -5762,7 +5762,7 @@ const FPValidator = (() => {
   if (typeof raw !== 'string') return F('UNREADABLE_FILE', 'The file could not be read.', 'Choose the file again.');
   if (!raw.trim()) return F('EMPTY_FILE', 'The file only contains whitespace.', 'Export the curriculum again.');
   let d;
-  try { d = ext === '.md' ? parse(raw) : JSON.parse(raw); } catch (x) { return F('INVALID_JSON', x.message, 'Remove code fences, comments, trailing commas or text around the JSON.'); }
+  try { d = parse(raw); } catch (x) { return F('INVALID_JSON', x.message, 'Remove comments, trailing commas or unrelated text around the JSON.'); }
   if (!isObj(d)) return F('ROOT_NOT_OBJECT', 'The root must be one JSON object.', 'Wrap the curriculum in { }.');
   if (file.type && !/json|octet-stream|text\/plain/.test(file.type)) W('UNEXPECTED_MIME', '(file)', `The browser reports the type as ${file.type}.`);
   reached = 1;
