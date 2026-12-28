@@ -7379,11 +7379,11 @@ input,select,textarea{min-width:0}
         const out = {}; if (!value || typeof value !== "object" || Array.isArray(value)) return out;
         Object.entries(value).forEach(([key, v]) => { const n = Number(key); if (Number.isInteger(n) && n >= 0 && n < max && v === true) out[n] = true }); return out;
       };
-      const sessions = Array.isArray(source.sessions) ? source.sessions.filter(x => x && typeof x === "object" && Number.isFinite(x.startedAt) && Number.isFinite(x.endedAt) && Number.isFinite(x.durationMs) && x.durationMs >= 0).slice(-100).map(x => ({ ...x, topicsCompleted: Number.isFinite(x.topicsCompleted) ? Math.max(0, Math.floor(x.topicsCompleted)) : 0 })) : [];
+      const sessions = Array.isArray(source.sessions) ? source.sessions.filter(x => x && typeof x === "object" && Number.isFinite(x.startedAt) && Number.isFinite(x.endedAt) && Number.isFinite(x.durationMs) && x.durationMs >= 0).slice(-100).map(x => ({ ...x, activitiesCompleted: Number.isFinite(x.activitiesCompleted) ? Math.max(0, Math.floor(x.activitiesCompleted)) : 0 })) : [];
       const active = source.activeSession && typeof source.activeSession === "object" && Number.isFinite(source.activeSession.startedAt)
         ? {
             startedAt: source.activeSession.startedAt,
-            topicsAtStart: Number.isFinite(source.activeSession.topicsAtStart) ? Math.max(0, Math.floor(source.activeSession.topicsAtStart)) : 0,
+            activitiesAtStart: Number.isFinite(source.activeSession.activitiesAtStart) ? Math.max(0, Math.floor(source.activeSession.activitiesAtStart)) : 0,
             pausedAt: Number.isFinite(source.activeSession.pausedAt) ? source.activeSession.pausedAt : null,
             pausedMs: Number.isFinite(source.activeSession.pausedMs) ? Math.max(0, Math.floor(source.activeSession.pausedMs)) : 0,
             configuredMs: Number.isFinite(source.activeSession.configuredMs) ? Math.max(1800000, Math.min(10800000, Math.floor(source.activeSession.configuredMs))) : 1800000,
@@ -8656,21 +8656,21 @@ input,select,textarea{min-width:0}
         startedAt: new Date(row.started_at).getTime(),
         endedAt: new Date(row.ended_at).getTime(),
         durationMs: Math.max(0, Number(row.duration_seconds || 0) * 1000),
-        topicsCompleted: Number(row.topics_completed || 0)
+        activitiesCompleted: Number(row.activities_completed || 0)
       })).slice(-100);
       const activeSession = (sessionsResult.data || []).find(row => row.status === "active");
       activeSessionId = activeSession?.id || null;
-      state.sessions = finishedSessions.map(session => ({ ...session, activitiesCompleted: session.topicsCompleted }));
-      const savedActivityId = activeSession?.activity_item_id || activeSession?.topic_id || null;
+      state.sessions = finishedSessions.map(session => ({ ...session, activitiesCompleted: session.activitiesCompleted }));
+      const savedActivityId = activeSession?.activity_item_id || null;
       state.activeSession = activeSession ? {
         startedAt: new Date(activeSession.started_at).getTime(),
-        topicsAtStart: Number(activeSession.topics_completed || 0),
+        activitiesAtStart: Number(activeSession.activities_completed || 0),
         pausedAt: activeSession.paused_at ? new Date(activeSession.paused_at).getTime() : null,
         pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
         configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
         title: activeSession.title || "Focus session",
-        moduleIndex: activeTrackModuleIds.indexOf(activeSession.module_item_id || activeSession.module_id),
-        topicIndex: activeTrackTopicIds.indexOf(savedActivityId),
+        moduleIndex: activeTrackModuleIds.indexOf(activeSession.module_item_id),
+        topicIndex: DATA.schemaVersion >= 4 ? -1 : activeTrackTopicIds.indexOf(savedActivityId),
         activityId: savedActivityId
       } : null;
       state.workspaceSections = workspaceSectionsResult.data || [];
@@ -10461,7 +10461,7 @@ input,select,textarea{min-width:0}
         activeSessionId = row.id || null;
         state.activeSession = {
           startedAt: row.started_at ? new Date(row.started_at).getTime() : Date.now(),
-          topicsAtStart: completedLearningActivityCount(),
+          activitiesAtStart: completedLearningActivityCount(),
           pausedAt: null,
           pausedMs: 0,
           configuredMs: minutes * 60000,
@@ -10515,13 +10515,13 @@ input,select,textarea{min-width:0}
       const active = state.activeSession;
       const elapsed = sessionElapsedMs(active);
       if (elapsed < 60000 && !naturalEnd) toast("Session logged only after one minute");
-      const topicsCompleted = Math.max(0, completedLearningActivityCount() - Number(active.topicsAtStart || 0));
+      const activitiesCompleted = Math.max(0, completedLearningActivityCount() - Number(active.activitiesAtStart || 0));
       if (activeSessionId) {
-        const { error } = await supabaseClient.rpc("finish_focus_session", { p_session: activeSessionId, p_topics_completed: topicsCompleted });
+        const { error } = await supabaseClient.rpc("finish_focus_session", { p_session: activeSessionId, p_activities_completed: activitiesCompleted });
         if (error) { toast("Could not save the session. It remains active locally."); console.error(error); return; }
       }
       if (elapsed >= 60000) {
-        state.sessions.push({ startedAt: active.startedAt, endedAt: Date.now(), durationMs: elapsed, topicsCompleted });
+        state.sessions.push({ startedAt: active.startedAt, endedAt: Date.now(), durationMs: elapsed, activitiesCompleted });
         state.sessions = state.sessions.slice(-100);
         streak();
         recordLearningEvent("focus_session", `focus:${activeTrackId}:${active.startedAt}`, Math.min(50, Math.max(10, Math.floor(elapsed / 600000) * 10)), `Focus session · ${fmtMinutes(elapsed)}`);
@@ -10545,7 +10545,7 @@ input,select,textarea{min-width:0}
       state.activeSession.startedAt = Date.now();
       state.activeSession.pausedAt = null;
       state.activeSession.pausedMs = 0;
-      state.activeSession.topicsAtStart = state.topics.length;
+      state.activeSession.activitiesAtStart = completedLearningActivityCount();
       renderSession();
       toast("Focus session reset");
     }
@@ -10612,7 +10612,7 @@ input,select,textarea{min-width:0}
       const kicker = active ? status.toUpperCase() : "YOUR NEXT LEARNING STEP";
       const title = active ? (active.title || "Focus session") : (savedTopic ? "Continue: " + savedTopic : "Choose your next learning step");
       const sideLabel = active ? (active.pausedAt ? "Session paused" : "Session running") : next ? "NEXT IN YOUR LEARNING PATH" : "READY WHEN YOU ARE";
-      $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + title + '</div><div class="session-feature-detail">' + detail + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + sideLabel + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.topicsCompleted || 0) + ' activities</b>').join("") + '</div></details>' : "");
+      $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + title + '</div><div class="session-feature-detail">' + detail + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + sideLabel + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.activitiesCompleted || 0) + ' activities</b>').join("") + '</div></details>' : "");
       $("startSession")?.addEventListener("click", openSessionModal);
       $("continueNextActivity")?.addEventListener("click", goToNextLearningAction);
       $("pauseSession")?.addEventListener("click", pauseOrResumeFocusSession);
