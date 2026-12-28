@@ -7460,7 +7460,7 @@ input,select,textarea{min-width:0}
         const key = pendingProgressStorageKey(snapshot);
         const current = JSON.parse(localStorage.getItem(key) || "null");
         if (!current) return;
-        const fields = ["topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed"];
+        const fields = ["topicIds", "topicCompleted", "topicMastery", "questionIds", "questionStates", "taskIds", "taskCompleted", "taskReviewed", "activityIds", "activityTypes", "activityCategories", "activityStatuses"];
         const sameSnapshot = fields.every(field => JSON.stringify(current[field]) === JSON.stringify(snapshot[field]))
           && current.finishSessionId === snapshot.finishSessionId;
         if (sameSnapshot) localStorage.removeItem(key);
@@ -7473,7 +7473,8 @@ input,select,textarea{min-width:0}
       catch (error) { console.warn("Pending progress could not be read:", error); setSyncStatus("error", "A pending local change could not be read. Do not clear this browser’s data."); return false; }
       if (!snapshot || snapshot.userId !== userId || snapshot.trackId !== activeTrackId) return false;
       const sameIds = (a, b) => Array.isArray(a) && a.length === b.length && a.every((id, index) => id === b[index]);
-      if (!sameIds(snapshot.topicIds, activeTrackTopicIds) || !sameIds(snapshot.questionIds, activeTrackQuestionIds) || !sameIds(snapshot.taskIds, activeTrackTaskIds)) {
+      if (!sameIds(snapshot.topicIds, activeTrackTopicIds) || !sameIds(snapshot.questionIds, activeTrackQuestionIds) || !sameIds(snapshot.taskIds, activeTrackTaskIds)
+        || (Array.isArray(snapshot.activityIds) && snapshot.activityIds.length && !sameIds(snapshot.activityIds, activeTrackActivityIds))) {
         setSyncStatus("review", "Pending changes need review because this track has changed.");
         return false;
       }
@@ -7567,22 +7568,30 @@ input,select,textarea{min-width:0}
       if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
       const key = progressSnapshotKey(snapshot);
       const legacyOnly = !Array.isArray(snapshot.activityIds) || !snapshot.activityIds.length;
-      const activityIds = legacyOnly
-        ? [...snapshot.topicIds, ...snapshot.questionIds, ...snapshot.taskIds]
-        : snapshot.activityIds.slice();
+      const activityMeta = DATA.modules.flatMap(module => module.activities || []);
+      const activityIds = legacyOnly ? activeTrackActivityIds.slice() : snapshot.activityIds.slice();
       const activityCategories = legacyOnly
-        ? [...snapshot.topicIds.map(() => "topics"), ...snapshot.questionIds.map(() => "questions"), ...snapshot.taskIds.map(() => "practical")]
+        ? activityMeta.map(activity => activity.category || canonicalActivityCategory(activity.type))
         : snapshot.activityCategories.slice();
       const activityTypes = legacyOnly
-        ? [...snapshot.topicIds.map(() => "topic"), ...snapshot.questionIds.map(() => "challenge"), ...snapshot.taskIds.map(() => "practical_task")]
+        ? activityMeta.map(activity => activity.type || "other")
         : snapshot.activityTypes.slice();
+      const legacyStatusById = new Map();
+      if (legacyOnly) {
+        snapshot.topicIds.forEach((id,index) => legacyStatusById.set(String(id),
+          snapshot.topicCompleted[index] ? "completed"
+            : snapshot.topicMastery[index] === "review" ? "review"
+            : snapshot.topicMastery[index] === "in_progress" ? "in_progress" : "not_started"));
+        snapshot.questionIds.forEach((id,index) => legacyStatusById.set(String(id),
+          snapshot.questionStates[index] === "practised" ? "completed"
+            : snapshot.questionStates[index] === "review" ? "review"
+            : snapshot.questionStates[index] === "in_progress" ? "in_progress" : "not_started"));
+        snapshot.taskIds.forEach((id,index) => legacyStatusById.set(String(id),
+          snapshot.taskReviewed[index] ? "review" : snapshot.taskCompleted[index] ? "completed" : "not_started"));
+      }
       const activityStatuses = Array.isArray(snapshot.activityStatuses) && snapshot.activityStatuses.length
         ? snapshot.activityStatuses.slice()
-        : [
-            ...snapshot.topicIds.map((_, index) => snapshot.topicCompleted[index] ? "completed" : snapshot.topicMastery[index] === "review" ? "review" : "not_started"),
-            ...snapshot.questionIds.map((_, index) => snapshot.questionStates[index] === "practised" ? "completed" : snapshot.questionStates[index] === "review" ? "review" : "not_started"),
-            ...snapshot.taskIds.map((_, index) => snapshot.taskReviewed[index] ? "review" : snapshot.taskCompleted[index] ? "completed" : "not_started")
-          ];
+        : activityIds.map(id => legacyStatusById.get(String(id)) || "not_started");
       const normalizedSnapshot = { ...snapshot, activityIds, activityCategories, activityTypes, activityStatuses };
       const previous = persistedProgressByTrack.get(key) || {
         topicCompleted: snapshot.topicCompleted.map(() => false),
