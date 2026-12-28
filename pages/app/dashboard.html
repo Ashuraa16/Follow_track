@@ -8938,44 +8938,6 @@ input,select,textarea{min-width:0}
         if (!document.hidden) void checkPendingApproval();
       });
     }
-    async function syncPendingLocalWorkspace(userId, generation) {
-      const key = localOnlyStorageKey(userId);
-      let snapshot = null;
-      try { snapshot = key ? JSON.parse(localStorage.getItem(key) || "null") : null; }
-      catch (error) { console.warn("Pending local workspace snapshot could not be read:", error); }
-      if (!snapshot?.pack || !String(snapshot.trackId || "").startsWith("local-")) return null;
-      if (!isCurrentAuthGeneration(userId, generation)) return null;
-      let trackId = snapshot.cloudTrackId || null;
-      if (!trackId) {
-        const { data, error: submitError } = await supabaseClient.rpc("import_track_pack_v4", {
-          p_pack: snapshot.pack
-        });
-        if (submitError) throw submitError;
-        trackId = data;
-        if (!trackId) throw new Error("The saved track could not be created.");
-        snapshot.cloudTrackId = trackId;
-        snapshot.cloudSubmittedAt = new Date().toISOString();
-        // Persist the cloud ID before attempting progress sync so retries never resubmit blindly.
-        localStorage.setItem(key, JSON.stringify(snapshot));
-      }
-      if (!isCurrentAuthGeneration(userId, generation)) return null;
-      const { data: membership, error: membershipError } = await supabaseClient
-        .from("user_tracks").select("track_id").eq("user_id", userId).eq("track_id", trackId)
-        .is("archived_at", null).maybeSingle();
-      if (membershipError) throw membershipError;
-      if (!membership) return { trackId, awaitingTrackApproval: true };
-      if (snapshot.progress && typeof snapshot.progress === "object") {
-        const { error: progressError } = await supabaseClient.rpc("merge_guest_track_progress_v4", {
-          p_track: trackId,
-          p_progress: snapshot.progress
-        });
-        if (progressError) throw progressError;
-      }
-      if (!isCurrentAuthGeneration(userId, generation)) return null;
-      // Remove the local copy only after the approved track is assigned and progress is merged.
-      localStorage.removeItem(key);
-      return { trackId, awaitingTrackApproval: false };
-    }
     async function initializeAuthenticatedSession(session, { force = false } = {}) {
       const sessionUserId = session?.user?.id;
       if (!sessionUserId) {
@@ -9025,57 +8987,14 @@ input,select,textarea{min-width:0}
           accountSessionState = accessState?.account_status === "pending_approval" ? "pending" : accessState?.is_active === true ? "approved" : "rejected";
           if (isSuperAdmin) startSuperAdminLearningAlerts();
           if (accessState?.account_status === "pending_approval") {
-            localOnlyMode = true;
             authProfile = { id: sessionUserId, display_name: profileDisplayName, username: authUser.user_metadata?.username || "", avatar_url: "", active_track_id: null };
-            const userLocalKey = "followTrack_localOnly_v1:" + sessionUserId;
-            try {
-              if (!localStorage.getItem(userLocalKey)) {
-                const offlineSnapshot = JSON.parse(localStorage.getItem("followTrack_guest_v1:offline-local-track") || "null");
-                if (offlineSnapshot?.pack) {
-                  offlineSnapshot.trackId = "local-" + sessionUserId;
-                  offlineSnapshot.guest = false;
-                  offlineSnapshot.shareCode = null;
-                  localStorage.setItem(userLocalKey, JSON.stringify(offlineSnapshot));
-                }
-              }
-            } catch (transferError) { console.warn("Offline workspace transfer to pending account was deferred:", transferError); }
-            const storageKey = localOnlyStorageKey(sessionUserId);
-            let localSaved = null;
-            try {
-              const raw = storageKey ? localStorage.getItem(storageKey) : null;
-              localSaved = raw ? JSON.parse(raw) : null;
-            } catch (localError) { console.warn("Could not read local-only track data:", localError); }
-            if (localSaved?.pack) {
-              try {
-                restoreTrackContent(localSaved.pack);
-                activeTrackId = localSaved.trackId || `local-${sessionUserId}`;
-                state = normalizeProgressState(localSaved.progress, DATA);
-                activeTrackModuleIds = DATA.modules.map((_, index) => `local-module-${index}`);
-                activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => `local-topic-${mi}-${ti}`));
-                activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => `local-question-${mi}-${i}`));
-                activeTrackTaskIds = DATA.modules.flatMap((module, mi) => (module.tasks || []).map((_, i) => `local-task-${mi}-${i}`));
-                availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
-              } catch (localError) {
-                console.warn("The saved local-only track could not be restored:", localError);
-                if (storageKey) localStorage.removeItem(storageKey);
-                availableTracks = [];
-                clearActiveTrack();
-              }
-            } else {
-              availableTracks = [];
-              clearActiveTrack();
-            }
-            renderTrackHome(availableTracks);
-            applyTrackBranding();
-            $("authOverlay").hidden = true;
-            $("authStatusActions").hidden = true;
-            showAuthMessage("");
-            syncMoreMenuActions();
-            setSyncStatus("saved", "Local-only mode — awaiting admin approval");
-            setAuthLifecycleState(activeTrackId ? "ready" : "authenticated-empty");
-            openTrackHome();
+            showAuthStatusPanel({
+              status: "pending",
+              title: "Account approval pending",
+              message: "Your account is waiting for Super Admin approval. Tracks and progress are loaded from Supabase after access is approved.",
+              allowSignOut: true
+            });
             startPendingApprovalMonitor();
-            toast("Your account is awaiting approval. Your tracks stay on this device until access is approved.");
             return;
           }
           if (accessState?.is_active !== true) {
@@ -9098,18 +9017,6 @@ input,select,textarea{min-width:0}
           profileAvatarUrl = authProfile.avatar_url || "";
           renderProfileAvatar(profileDisplayName);
           let requestedTrackId = new URLSearchParams(window.location.search).get("track");
-          try {
-            const syncedTrackId = await syncPendingLocalWorkspace(sessionUserId, generation);
-            if (syncedTrackId?.trackId && !syncedTrackId.awaitingTrackApproval) {
-              requestedTrackId = syncedTrackId.trackId;
-              toast("Your saved track and progress have been synced.", 8000);
-            } else if (syncedTrackId?.awaitingTrackApproval) {
-              toast("Your account is active. Your saved track has been submitted for review; its local copy and progress are preserved until it is assigned.", 10000);
-            }
-          } catch (localSyncError) {
-            console.error("Pending local workspace sync is not complete; the browser snapshot has been preserved:", localSyncError);
-            toast("Your account is approved, but local workspace sync needs another attempt. Your browser copy is preserved.", 10000);
-          }
           const loaded = await loadCloudData(requestedTrackId, sessionUserId, generation);
           if (!loaded || !isCurrentAuthGeneration(sessionUserId, generation)) return;
           try { await mergeGuestProgressForTrack(activeTrackId); }
