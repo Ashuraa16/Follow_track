@@ -968,7 +968,7 @@
       const meta = document.createElement("div");
       meta.className = "admin-record-meta";
       [["Submitted by", track.owner_display_name || track.owner_id || "Unknown user"],
-       ["Modules", track.module_count ?? 0], ["Topics", track.topic_count ?? 0],
+       ["Modules", track.module_count ?? 0], ["Activities", track.activity_count ?? 0],
        ["Submitted", formatDate(track.submitted_at || track.created_at)]].forEach(([label, value]) => {
         const item = document.createElement("span");
         const caption = document.createElement("small");
@@ -1223,18 +1223,22 @@
     try {
       const pack = JSON.parse(await file.text());
       const errors = [];
-      if (!pack || pack.format !== "learning-quest-content") errors.push("Unsupported file format.");
-      if (Number(pack?.schemaVersion) !== 1) errors.push("The file must use schema version 1.");
+      if (!pack || pack.format !== "follow-track-curriculum") errors.push("Unsupported curriculum format.");
+      if (Number(pack?.schemaVersion) !== 3) errors.push("The file must use curriculum schema version 3.");
+      if (String(pack?.promptVersion || "") !== "7.0") errors.push("The file must use Follow Path prompt version 7.0.");
       if (!pack?.track || typeof pack.track.name !== "string" || !pack.track.name.trim()) errors.push("A track name is required.");
       if (!Array.isArray(pack?.modules) || !pack.modules.length) errors.push("At least one module is required.");
       if (Array.isArray(pack?.modules)) {
         pack.modules.forEach((module, index) => {
           if (!module || typeof module.title !== "string" || !module.title.trim()) errors.push("Module " + (index + 1) + " needs a title.");
-          if (!Array.isArray(module?.topics) || !module.topics.length) errors.push("Module " + (index + 1) + " needs at least one topic.");
+          if (!Array.isArray(module?.sections) || !module.sections.length) errors.push("Module " + (index + 1) + " needs at least one section.");
+          (module?.sections || []).forEach((section, sectionIndex) => {
+            if (!Array.isArray(section?.topics) || !section.topics.length) errors.push("Module " + (index + 1) + ", section " + (sectionIndex + 1) + " needs at least one activity.");
+          });
         });
       }
       if (errors.length) throw new Error(errors.join(" "));
-      const { data, error } = await client.rpc("admin_import_learningquest_v1", { p_pack: pack });
+      const { data, error } = await client.rpc("admin_import_ai_track_v4", { p_curriculum: pack });
       if (error) throw error;
       if (!data || typeof data !== "string") throw new Error("Supabase did not return a valid track ID.");
       trackId = data;
@@ -1264,42 +1268,35 @@
   function buildAdminTrackPrompt() {
     return [
       "ROLE: Follow Path senior curriculum architect.",
-      "Create a complete, accurate, practical learning track. Ask one concise clarification question only if a missing choice materially changes the curriculum; otherwise state assumptions and proceed.",
+      "Create a complete, accurate, practical learning track. Ask one concise clarification question only when a missing choice materially changes the curriculum; otherwise state assumptions and proceed.",
       "",
-      "INPUT: [Insert the learning goal, audience, starting level, target outcome, and any constraints here.]",
+      "INPUT: [Insert learning goal, audience, starting level, target outcome, and constraints.]",
       "",
       "DESIGN:",
-      "- Build a coherent progression from prerequisites and foundations through intermediate and advanced practice to a realistic capstone.",
-      "- Use specific, non-duplicated topics and meaningful module outcomes.",
-      "- Every module must include at least one topic, at least one review question, and at least one practical task with an observable completion condition.",
-      "- Include coding and machine-build tasks only when relevant. Cover testing, debugging, security, deployment, reliability, performance, and maintainability where appropriate.",
-      "- Do not invent current versions, certifications, citations, job guarantees, or personal facts.",
-      "- Choose a concise track name, subtitle, and one-sentence description.",
-      "- Generate one unique surprise reward per module, one per coding challenge, one per machine task, and one final track-completion reward. Use zero-based triggerIndex values.",
+      "- Build a coherent progression from prerequisites through foundations, advanced practice and a realistic capstone.",
+      "- Each module contains ordered sections and activity nodes. Use types topic, subtopic, lesson, concept, challenge, interview_question, exercise, drill, coding_task, project, simulation, research_task, checkpoint or reflection as appropriate.",
+      "- Give every activity a concrete title, clear instructions or explanation, estimated minutes, required flag and observable completion criteria.",
+      "- Keep dependencies valid and refer only to earlier module/section/activity keys.",
+      "- Avoid repeated topics, vague tasks, invented citations, current-version claims and job guarantees.",
+      "- Do not output learner progress, XP, streaks, rewards, or database IDs. Supabase stores those separately.",
       "",
-      "OUTPUT: Return ONLY valid JSON. No Markdown fences, commentary, or extra top-level keys.",
+      "OUTPUT: Return only valid JSON, no Markdown fences or commentary.",
       "{",
-      '  "format": "learning-quest-content",',
-      '  "schemaVersion": 1,',
-      '  "track": {"ownerName":"Follow Path Admin","name":"Concise track name","subtitle":"Short outcome-focused subtitle","description":"One-sentence description"},',
-      '  "modules": [{"number":1,"title":"Module title","topics":["Topic",{"title":"Parent topic","subtopics":["Subtopic"]}],"questions":["Useful review question"],"tasks":["Practical task with an observable completion condition"]}],',
-      '  "coding": [],',
-      '  "machine": [],',
-      '  "rewards": [{"id":"reward-module-1","type":"surprise","title":"Specific reward","description":"Safe, realistic reward","icon":"✨","triggerType":"module","triggerIndex":0,"reason":"Why this milestone earns it"},{"id":"reward-track-final","type":"surprise","title":"Final reward","description":"Specific completion reward","icon":"🏆","triggerType":"track","reason":"Full track completed"}]',
+      '  "format":"follow-track-curriculum",',
+      '  "schemaVersion":3,',
+      '  "promptVersion":"7.0",',
+      '  "track":{"name":"Track name","subtitle":"Outcome-focused subtitle","description":"One-sentence description"},',
+      '  "modules":[{"key":"module-1","title":"Module title","summary":"Outcome","position":0,"estimatedMinutes":120,"prerequisiteModuleKeys":[],"sections":[{"key":"section-1","title":"Section title","position":0,"estimatedMinutes":60,"prerequisiteSectionKeys":[],"topics":[{"key":"activity-1","type":"topic","title":"Specific activity","description":"Clear learning content","position":0,"estimatedMinutes":20,"required":true,"completionCriteria":["Observable evidence"],"content":{"instructions":"What to learn or do"},"resources":[],"dependsOnKeys":[]}]}]}]',
       "}",
       "",
       "VALIDATION:",
-      "- format must equal learning-quest-content and schemaVersion must be the number 1.",
-      "- Include all six top-level keys shown above and no custom keys.",
-      "- modules must be non-empty. Every module needs a title, topics array, questions array, and tasks array.",
-      "- topics must be non-empty strings or objects with a non-empty title and optional subtopics array of non-empty strings.",
-      "- coding and machine must always be arrays; rewards must always be an array.",
-      "- Every reward needs unique id, type, title, description, icon, triggerType, and a valid zero-based triggerIndex except for the final track reward.",
-      "- Reward coverage must equal modules.length + coding.length + machine.length + 1.",
-      "- Ensure the JSON parses, strings are correctly escaped, and the complete curriculum is not truncated."
+      "- format must be follow-track-curriculum, schemaVersion must be 3 and promptVersion must be 7.0.",
+      "- Include track metadata and at least one module; every module must have at least one section and every section at least one activity.",
+      "- Keys must be unique. Positions are zero-based within each parent. Dependencies must reference valid earlier keys.",
+      "- Each activity type must be from the allowed list. completionCriteria must be an array of concrete checks.",
+      "- Return a complete JSON document without trailing commas or truncation."
     ].join("\n");
   }
-
   document.querySelector("[data-copy-track-prompt]").addEventListener("click", async () => {
     const prompt = buildAdminTrackPrompt();
     try {
@@ -1337,7 +1334,7 @@
   document.querySelector("[data-create-track-form]").addEventListener("submit", async event => {
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
     const saved = await submitForm(form, "admin_create_track", { p_changes: { name: String(values.get("name") || "").trim(), subtitle: String(values.get("subtitle") || "").trim(),
-      description: String(values.get("description") || "").trim(), source: "admin", schema_version: 1 } }, "Track created.");
+      description: String(values.get("description") || "").trim(), source: "admin", schema_version: 4 } }, "Track created.");
     if (saved) { form.reset(); await Promise.all([loadTracks(), loadOverview()]); }
   });
   document.querySelector("[data-assign-track-form]").addEventListener("submit", async event => {
@@ -1669,13 +1666,9 @@
     if (load) {
       setButtonBusy(load, true, "Loading…");
       try {
-        const detail = await rpc("admin_get_track_details", { p_track: load.dataset.loadTrackContent }), track = detail.track || {};
-        const pack = { format: "learning-quest-content", schemaVersion: "1.0.0",
-          track: { name: track.name || "", subtitle: track.subtitle || "", description: track.description || "", ownerName: track.owner_display_name || "" },
-          modules: (detail.modules || []).map(m => ({ id: m.id, title: m.title, summary: m.summary || "",
-            topics: (m.topics || []).map(t => ({ id: t.id, title: t.title, resources: (t.resources || []).map(r => ({ id: r.id, resource_type: r.resource_type, title: r.title, url: r.url || "", content: r.content || "" })) })),
-            tasks: (m.tasks || []).map(t => ({ id: t.id, title: t.body })), questions: (m.questions || []).map(q => ({ id: q.id, title: q.body })) }))
-        };
+        const detail = await rpc("admin_get_track_details_v4", { p_track: load.dataset.loadTrackContent });
+        const pack = detail.curriculum;
+        if (!pack || pack.format !== "follow-track-curriculum") throw new Error("Supabase did not return a canonical V4 curriculum.");
         load.closest("form").querySelector('[name="content_json"]').value = JSON.stringify(pack, null, 2);
         showMessage("Track content loaded.", "success");
       } catch (error) { showRpcError("Could not load track content", error); }
