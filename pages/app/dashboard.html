@@ -11951,32 +11951,47 @@ Begin: greet me in one line about my goal above and ask your first useful questi
       }
     });
     $("simpleDownloadTrack")?.addEventListener("click", () => {
-      $("builderName").value = TRACK.name || "Learning Track";
-      $("builderSubtitle").value = TRACK.subtitle || "";
-      $("builderDescription").value = TRACK.description || "";
-      $("builderJSON").value = JSON.stringify({ modules: editableModules(), coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards() }, null, 2);
-      if (!validateBuilderContent()) { toast("This track could not be prepared for download"); return }
+      const pack = buildCurriculumV3FromData(DATA, TRACK);
+      $("builderName").value = pack.track.name;
+      $("builderSubtitle").value = pack.track.subtitle;
+      $("builderDescription").value = pack.track.description;
+      $("builderJSON").value = JSON.stringify(pack, null, 2);
+      if (!validateBuilderContent()) { toast("This curriculum could not be prepared for download"); return }
       const filename = (TRACK.name || "learning-track").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "learning-track";
-      downloadJSON(builderValidatedPack, `${filename}.followtrack`);
-      toast("Learning track downloaded");
+      downloadJSON(builderValidatedPack, `${filename}-curriculum-v7.FOLLOWTRACK`);
+      toast("V7 curriculum downloaded");
     });
     $("blankContent")?.addEventListener("click", () => {
+      const id = () => crypto.randomUUID();
       $("builderName").value = ""; $("builderSubtitle").value = ""; $("builderDescription").value = "";
-      $("builderJSON").value = JSON.stringify({ modules: [{ number: 1, title: "", topics: [{ title: "", subtopics: [] }], questions: [], tasks: [] }], coding: [], machine: [] }, null, 2);
-      builderValidatedPack = null; $("downloadContent").disabled = true; $("validationSummary").textContent = "Check your content when you're ready"; $("validationChips").innerHTML = '<span class="vchip neutral">Blank template ready</span>'; $("validationErrors").textContent = ""; $("builderName").focus();
+      const blank = {
+        format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "7.0",
+        track: { name: "", subtitle: "", description: "", domain: "", goal: "", desiredOutcome: "", startingLevel: "", assumptions: [], estimatedDurationMinutes: 0, recommendedWeeklyMinutes: 0, successCriteria: [], examTargets: [] },
+        modules: [{ id: id(), key: "module-1", title: "Module 1", summary: "", position: 0, estimatedMinutes: 15, prerequisiteModuleKeys: [],
+          sections: [{ id: id(), key: "module-1-core", title: "Core learning", summary: "", position: 0, estimatedMinutes: 15, prerequisiteSectionKeys: [],
+            topics: [{ id: id(), key: "module-1-first-activity", type: "topic", title: "First activity", description: "", position: 0, estimatedMinutes: 15, required: false, completionCriteria: [], content: {}, resources: [], dependsOnKeys: [] }] }] }],
+        globalResources: [], assessmentPlan: { diagnostic: null, checkpoints: [], finalEvidence: [] },
+        generationNotes: { structureRationale: "", coverageChecks: [], limitations: [] }
+      };
+      $("builderJSON").value = JSON.stringify(blank, null, 2);
+      builderValidatedPack = null; $("downloadContent").disabled = true;
+      $("validationSummary").textContent = "V7 curriculum template ready";
+      $("validationChips").innerHTML = '<span class="vchip neutral">V7 template</span>';
+      $("validationErrors").textContent = ""; $("builderName").focus();
     });
     $("downloadProgress")?.addEventListener("click", () => {
       downloadJSON({ format: "learning-quest-progress", schemaVersion: 1, trackName: TRACK.name, state }, `${(TRACK.name || "learning-track").toLowerCase().replace(/[^a-z0-9]+/g, "-")}-progress.questbackup`);
       toast("Progress backup exported");
     });
     $("loadCurrentContent")?.addEventListener("click", () => {
-      $("builderName").value = TRACK.name; $("builderSubtitle").value = TRACK.subtitle || ""; $("builderDescription").value = TRACK.description || "";
-      $("builderJSON").value = JSON.stringify({ modules: editableModules(), coding: DATA.coding || [], machine: DATA.machine || [], rewards: serializeRewards() }, null, 2);
-      builderValidatedPack = null; $("downloadContent").disabled = true; $("validationSummary").textContent = "Check your content when you're ready"; $("validationChips").innerHTML = '<span class="vchip neutral">Current track loaded</span>'; $("validationErrors").textContent = ""; toast("Current track loaded into the editor");
+      const pack = buildCurriculumV3FromData(DATA, TRACK);
+      $("builderName").value = pack.track.name; $("builderSubtitle").value = pack.track.subtitle; $("builderDescription").value = pack.track.description;
+      $("builderJSON").value = JSON.stringify(pack, null, 2);
+      builderValidatedPack = null; $("downloadContent").disabled = true; $("validationSummary").textContent = "Canonical V7 curriculum loaded"; $("validationChips").innerHTML = '<span class="vchip neutral">V7 curriculum</span>'; $("validationErrors").textContent = ""; toast("Canonical curriculum loaded into the editor");
     });
     $("downloadContent")?.addEventListener("click", () => {
       if (!validateBuilderContent()) return;
-      downloadJSON(builderValidatedPack, `${builderValidatedPack.track.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-content.json`);
+      downloadJSON(builderValidatedPack, `${builderValidatedPack.track.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-curriculum-v7.FOLLOWTRACK`);
       toast("Validated track JSON downloaded");
     });
     function validateCurriculumV3(curriculum) {
