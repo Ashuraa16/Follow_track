@@ -7107,6 +7107,7 @@ input,select,textarea{min-width:0}
     rewards = defaultRewardsForTrack(DATA.modules, DATA.coding || [], DATA.machine || []);
     let state = { topics: [], completedTasks: [], taskReviews: {}, coding: [], machine: [], claimed: [], lastDay: null, streak: 0, topicMastery: {}, questionStates: {}, sessions: [], activeSession: null, workspaceSections: [], workspaceItems: [] };
     let view = "modules", phase = "all", query = "", activeReward = -1, activeModule = -1, recentTopic = -1;
+    let dashboardNextAction = null;
     let focusTimerInterval = null, focusSessionNaturalEnd = null, focusRadialOpen = false;
     let focusPanelModule = -1, focusPanelQuery = "";
     const $ = id => document.getElementById(id);
@@ -10364,10 +10365,30 @@ input,select,textarea{min-width:0}
       if (!next) {
         for (let mi = 0; mi < DATA.modules.length; mi++) { let q = DATA.modules[mi].questions.findIndex((x, qi) => !state.questionStates[qStarts[mi] + qi] || state.questionStates[qStarts[mi] + qi] === "new"); if (q >= 0) { next = { kind: "INTERVIEW PRACTICE", title: DATA.modules[mi].questions[q], module: mi, tab: "questions", detail: DATA.modules[mi].title, action: "Practise question" }; break } }
       }
+      if (!next) {
+        outer: for (let mi = 0; mi < DATA.modules.length; mi++) for (let ti = 0; ti < DATA.modules[mi].tasks.length; ti++) {
+          const taskIndex = taskStarts[mi] + ti;
+          if (!state.completedTasks.includes(taskIndex)) { next = { kind: "PRACTICAL TASK", title: DATA.modules[mi].tasks[ti], module: mi, tab: "practical", detail: DATA.modules[mi].title, action: "Open practical task" }; break outer; }
+        }
+      }
       if (!next) next = { kind: "SYLLABUS COMPLETE", title: "Your core checklist is complete. Use the revision queue and practice areas to sharpen recall.", module: 0, tab: "topics", detail: TRACK.name || "Learning track", action: "Review your progress" };
+      dashboardNextAction = next;
       const weekLabel = weekMs ? fmtMinutes(weekMs) : "No sessions yet";
-      host.innerHTML = `<div class="focus-card"><div class="focus-main"><div class="focus-eyebrow"><span class="focus-spark">✦</span> YOUR NEXT MOVE</div><div class="focus-kind">${next.kind}</div><h3>${esc(next.title)}</h3><p>${esc(next.detail)} <span>·</span> ${reviewedTopics.length + reviewedQuestions.length ? `${reviewedTopics.length + reviewedQuestions.length} item${reviewedTopics.length + reviewedQuestions.length === 1 ? "" : "s"} in your revision queue` : "Picked from your next unfinished step"}</p><button class="focus-cta" id="focusGo">${next.action}<span>↗</span></button></div><div class="week-panel"><div class="week-head"><div><small>STUDY RHYTHM</small><b>${weekLabel}</b></div><span>LAST 7 DAYS</span></div><div class="week-bars">${days.map((x, i) => `<div class="week-day" title="${x.d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}: ${fmtMinutes(x.ms)}"><div class="week-track"><i style="height:${x.ms ? Math.max(9, Math.round(x.ms / maxMs * 100)) : 3}%"></i></div><small>${["S", "M", "T", "W", "T", "F", "S"][x.d.getDay()]}</small></div>`).join("")}</div><div class="week-foot"><span>${state.sessions.filter(x => Date.now() - x.endedAt < 7 * 86400000).length} sessions logged</span><span>${days.filter(x => x.ms > 0).length}/7 active days</span></div></div></div>`;
-      $("focusGo")?.addEventListener("click", () => { setView("modules"); phase = "all"; document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x.dataset.phase === "all")); query = ""; $("search").value = ""; activeModule = next.module; render(); requestAnimationFrame(() => { let card = $("mod-" + next.module); card?.scrollIntoView({ behavior: "smooth", block: "center" }); if (card) { let tab = card.querySelector(`[data-tab="${next.tab}"]`); tab?.click() } }) });
+      host.innerHTML = `<div class="week-panel"><div class="week-head"><div><small>STUDY RHYTHM</small><b>${weekLabel}</b></div><span>LAST 7 DAYS</span></div><div class="week-bars">${days.map((x, i) => `<div class="week-day" title="${x.d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" })}: ${fmtMinutes(x.ms)}"><div class="week-track"><i style="height:${x.ms ? Math.max(9, Math.round(x.ms / maxMs * 100)) : 3}%"></i></div><small>${["S", "M", "T", "W", "T", "F", "S"][x.d.getDay()]}</small></div>`).join("")}</div><div class="week-foot"><span>${state.sessions.filter(x => Date.now() - x.endedAt < 7 * 86400000).length} sessions logged</span><span>${days.filter(x => x.ms > 0).length}/7 active days</span></div></div>`;
+      renderSession();
+    }
+
+    function goToNextLearningAction() {
+      const next = dashboardNextAction;
+      if (!next) return;
+      setView("modules"); phase = "all";
+      document.querySelectorAll("[data-phase]").forEach(x => x.classList.toggle("active", x.dataset.phase === "all"));
+      query = ""; $("search").value = ""; activeModule = next.module; render();
+      requestAnimationFrame(() => {
+        const card = $("mod-" + next.module);
+        card?.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (card) card.querySelector(`[data-tab="${next.tab}"]`)?.click();
+      });
     }
 
     function fmtMinutes(ms) { let n = Math.max(0, Math.round(ms / 60000)); return n < 60 ? `${n}m` : `${Math.floor(n / 60)}h ${n % 60}m` }
@@ -10452,7 +10473,9 @@ input,select,textarea{min-width:0}
     function openSessionModal() {
       if (!authUser || !activeTrackId) { setAuthMode("signin"); showAuthOverlay(); toast("Sign in to start a synced focus session"); return; }
       if (state.activeSession) { openFocusFullscreen(); return; }
-      $("sessionTitle").value = "Deep study session";
+      const next = dashboardNextAction;
+      if (next && Number.isInteger(next.module)) activeModule = next.module;
+      $("sessionTitle").value = next?.title ? `Study: ${next.title}`.slice(0, 80) : "Deep study session";
       $("sessionModule").innerHTML = DATA.modules.map((m, i) => `<option value="${i}" ${i === activeModule ? "selected" : ""}>${esc(m.title)}</option>`).join("");
       populateSessionTopics(activeModule >= 0 ? activeModule : 0);
       document.querySelectorAll("[data-duration]").forEach(b => b.classList.toggle("active", b.dataset.duration === "45"));
@@ -10630,17 +10653,19 @@ input,select,textarea{min-width:0}
       const status = active?.pausedAt ? "Session paused" : "Study session in progress";
       const sessionActions = active
         ? (active.pausedAt ? '<button class="session-btn session-primary" id="resumeSession">Resume session <span>▶</span></button>' : '<button class="session-btn session-primary" id="pauseSession">Pause session <span>Ⅱ</span></button>') + '<button class="session-btn" id="focusSessionOpen">Open timer</button><button class="session-btn session-cancel" id="cancelSession">End</button>'
-        : '<button class="session-btn session-primary" id="startSession">Start study session <span>→</span></button>';
-      const savedModule = DATA.modules[activeModule >= 0 ? activeModule : 0];
-      const savedTopic = recentTopic >= 0 ? DATA.modules.reduce((found, module, mi) => found || (recentTopic >= starts[mi] && recentTopic < starts[mi] + module.topics.length ? module.topics[recentTopic - starts[mi]] : null), null) : null;
+        : '<button class="session-btn session-primary" id="startSession">Start focused session <span>→</span></button><button class="session-btn" id="continueNextActivity">Continue learning</button>';
+      const next = dashboardNextAction;
+      const savedModule = DATA.modules[next?.module ?? (activeModule >= 0 ? activeModule : 0)];
+      const savedTopic = next?.title || (recentTopic >= 0 ? DATA.modules.reduce((found, module, mi) => found || (recentTopic >= starts[mi] && recentTopic < starts[mi] + module.topics.length ? module.topics[recentTopic - starts[mi]] : null), null) : null);
       const detail = active
         ? formatCountdown(Math.max(0, Number(active.configuredMs || 1800000) - elapsed)) + " remaining · " + getSessionContext(active)
-        : (savedTopic ? "Continue with " + savedTopic : savedModule ? "Continue " + savedModule.title + " from your saved position" : "Choose a module and start learning") + " · " + (state.sessions.length ? state.sessions.length + " sessions logged · " + fmtMinutes(totalMs) + " total study time" : "Your progress is saved as you go");
-      const kicker = active ? status.toUpperCase() : "YOUR NEXT STUDY SESSION";
-      const title = active ? (active.title || "Focus session") : "Ready to make progress?";
-      const sideLabel = active ? (active.pausedAt ? "Session paused" : "Session running") : "Pick up where you left off";
+        : (next ? `${next.detail} · ${next.kind.toLocaleLowerCase()}` : savedModule ? savedModule.title : "Choose a learning track") + " · " + (state.sessions.length ? state.sessions.length + " sessions logged · " + fmtMinutes(totalMs) + " total study time" : "Your progress is saved as you go");
+      const kicker = active ? status.toUpperCase() : "YOUR NEXT LEARNING STEP";
+      const title = active ? (active.title || "Focus session") : (savedTopic ? "Continue: " + savedTopic : "Choose your next learning step");
+      const sideLabel = active ? (active.pausedAt ? "Session paused" : "Session running") : next ? "NEXT IN YOUR LEARNING PATH" : "READY WHEN YOU ARE";
       $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + title + '</div><div class="session-feature-detail">' + detail + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + sideLabel + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.topicsCompleted || 0) + ' topics</b>').join("") + '</div></details>' : "");
       $("startSession")?.addEventListener("click", openSessionModal);
+      $("continueNextActivity")?.addEventListener("click", goToNextLearningAction);
       $("pauseSession")?.addEventListener("click", pauseOrResumeFocusSession);
       $("resumeSession")?.addEventListener("click", pauseOrResumeFocusSession);
       $("cancelSession")?.addEventListener("click", cancelFocusSession);
