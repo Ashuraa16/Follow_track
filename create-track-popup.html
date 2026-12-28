@@ -3883,7 +3883,7 @@ Rules enforced by the current database validator:
 - Keep module prerequisites pointing to module keys, section prerequisites to section keys, and topic dependencies to valid activity keys. Prefer earlier same-level prerequisites. Never create self-dependencies, parent/child dependency loops, or any dependency cycle.
 - `summary` and `description` must be strings.
 - `required` must be a boolean.
-- `type` must be one of: `lesson`, `concept`, `reading`, `video`, `exercise`, `drill`, `coding_task`, `research_task`, `project`, `quiz`, `reflection`, `simulation`, `field_practice`, `review`, `checkpoint`, `other`.
+- `type` must be one of: `topic`, `subtopic`, `lesson`, `concept`, `challenge`, `interview_question`, `question`, `exercise`, `drill`, `coding_task`, `project`, `simulation`, `research_task`, `checkpoint`, `reflection`, `practical_task`, `reading`, `video`, `quiz`, `field_practice`, `review`, `other`.
 - `content` must always be an object, even when no extra content is needed; use `{}` rather than null or an array.
 - `resources` and `completionCriteria` must always be arrays. A required topic must have at least one completion criterion.
 
