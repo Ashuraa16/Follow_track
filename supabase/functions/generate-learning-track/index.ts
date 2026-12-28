@@ -62,6 +62,7 @@ function validateCurriculum(value: unknown): string[] {
   const sectionKeys = new Set<string>();
   const topicKeys = new Set<string>();
   const graph = new Map<string, string[]>();
+  const sequenceRanks = new Map<string, number>();
   let totalSections = 0, totalTopics = 0;
   const types = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task"]);
   const addIdentity = (node: Record<string, unknown>, label: string) => {
@@ -76,6 +77,7 @@ function validateCurriculum(value: unknown): string[] {
     if (!isRecord(rawModule)) { errors.push("Module " + (mi + 1) + " must be an object."); continue; }
     const mk = addIdentity(rawModule, "Module " + (mi + 1));
     moduleKeys.add(mk);
+    sequenceRanks.set(mk, mi * 1_000_000_000_000);
     if (!String(rawModule.title ?? "").trim() || typeof rawModule.summary !== "string") errors.push("Module " + (mi + 1) + " needs a title and summary.");
     if (rawModule.position !== mi) errors.push("Module " + (mi + 1) + " has a non-contiguous position.");
     if (!validMinutes(rawModule.estimatedMinutes)) errors.push("Module " + (mi + 1) + " has invalid estimated minutes.");
@@ -91,6 +93,7 @@ function validateCurriculum(value: unknown): string[] {
       if (!isRecord(rawSection)) { errors.push("Section " + (mi + 1) + "." + (si + 1) + " must be an object."); continue; }
       const sk = addIdentity(rawSection, "Section " + (mi + 1) + "." + (si + 1));
       sectionKeys.add(sk);
+      sequenceRanks.set(sk, mi * 1_000_000_000_000 + si * 1_000_000);
       if (!String(rawSection.title ?? "").trim() || typeof rawSection.summary !== "string") errors.push("Section " + (mi + 1) + "." + (si + 1) + " needs a title and summary.");
       if (rawSection.position !== si) errors.push("Section " + (mi + 1) + "." + (si + 1) + " has a non-contiguous position.");
       if (!validMinutes(rawSection.estimatedMinutes)) errors.push("Section " + (mi + 1) + "." + (si + 1) + " has invalid estimated minutes.");
@@ -105,6 +108,7 @@ function validateCurriculum(value: unknown): string[] {
         if (!isRecord(rawTopic)) { errors.push("Topic " + (mi + 1) + "." + (si + 1) + "." + (ti + 1) + " must be an object."); continue; }
         const tk = addIdentity(rawTopic, "Topic " + (mi + 1) + "." + (si + 1) + "." + (ti + 1));
         topicKeys.add(tk);
+        sequenceRanks.set(tk, mi * 1_000_000_000_000 + si * 1_000_000 + ti);
         if (!String(rawTopic.title ?? "").trim() || typeof rawTopic.description !== "string") errors.push("Topic " + tk + " needs a title and description.");
         if (rawTopic.position !== ti) errors.push("Topic " + tk + " has a non-contiguous position.");
         if (!types.has(String(rawTopic.type))) errors.push("Topic " + tk + " has an unsupported type.");
@@ -164,6 +168,15 @@ function validateCurriculum(value: unknown): string[] {
         for (const dep of (Array.isArray(rawTopic.dependsOnKeys) ? rawTopic.dependsOnKeys : []).map(String)) {
           if (!keys.has(dep)) errors.push("Topic has an unresolved dependency: " + dep);
         }
+      }
+    }
+  }
+  for (const [sourceKey, dependencies] of graph.entries()) {
+    const sourceRank = sequenceRanks.get(sourceKey);
+    for (const dependencyKey of dependencies) {
+      const dependencyRank = sequenceRanks.get(dependencyKey);
+      if (sourceRank !== undefined && dependencyRank !== undefined && dependencyRank >= sourceRank) {
+        errors.push("Curriculum dependency " + dependencyKey + " must appear before " + sourceKey + ".");
       }
     }
   }
