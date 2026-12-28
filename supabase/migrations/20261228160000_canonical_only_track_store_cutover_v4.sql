@@ -13,8 +13,9 @@ drop function if exists public.finish_focus_session(uuid,integer);
 
 alter table public.focus_sessions
   drop constraint if exists focus_sessions_topic_track_fkey,
-  drop constraint if exists focus_sessions_module_track_fkey,
-  rename column topics_completed to activities_completed,
+  drop constraint if exists focus_sessions_module_track_fkey;
+alter table public.focus_sessions rename column topics_completed to activities_completed;
+alter table public.focus_sessions
   drop column if exists topic_id,
   drop column if exists module_id;
 
