@@ -7001,6 +7001,24 @@ input,select,textarea{min-width:0}
         number: module.number || moduleIndex + 1,
         title: String(module.title || "Untitled module"),
         summary: module.summary || "",
+        mainSection: module.mainSection ? {
+          id: String(module.mainSection.id || ""),
+          key: String(module.mainSection.key || ""),
+          title: String(module.mainSection.title || "Main Section"),
+          summary: module.mainSection.summary || "",
+          position: Number.isInteger(module.mainSection.position) ? module.mainSection.position : 0,
+          estimatedMinutes: Number(module.mainSection.estimatedMinutes || 0)
+        } : null,
+        taskSections: (module.taskSections || []).map(taskSection => ({
+          id: String(taskSection.id || ""),
+          key: String(taskSection.key || ""),
+          title: String(taskSection.title || "Task Section"),
+          summary: taskSection.summary || "",
+          position: Number.isInteger(taskSection.position) ? taskSection.position : 0,
+          estimatedMinutes: Number(taskSection.estimatedMinutes || 0),
+          activityIds: (taskSection.activities || []).map(activity => String(activity.id)),
+          activityKeys: (taskSection.activities || []).map(activity => String(activity.key))
+        })),
         activities: (module.activities || []).map(activity => {
           if (!activity.id || !activity.key) throw new Error("A canonical activity is missing its stable ID or key.");
           return {
@@ -7248,10 +7266,20 @@ input,select,textarea{min-width:0}
             const categoryIndex = counts[category]++;
             return { ...activity, id: String(activity.id), type, category, categoryIndex, title: String(activity.title || "Untitled activity") };
           });
+          const activityById = new Map(activities.map(activity => [String(activity.id), activity]));
+          const taskSections = (Array.isArray(module.taskSections) ? module.taskSections : []).map(taskSection => ({
+            ...taskSection,
+            activityIds: Array.isArray(taskSection.activityIds) ? taskSection.activityIds.map(String) : [],
+            activityKeys: Array.isArray(taskSection.activityKeys) ? taskSection.activityKeys.map(String) : [],
+            activities: (Array.isArray(taskSection.activityIds) ? taskSection.activityIds : [])
+              .map(id => activityById.get(String(id))).filter(Boolean)
+          }));
           return {
             id: String(module.id), key: String(module.key || module.id),
             number: module.number || moduleIndex + 1,
             title: String(module.title || "Untitled module"), summary: module.summary || "",
+            mainSection: module.mainSection || null,
+            taskSections,
             activities,
             topics: activities.filter(activity => activity.category === "topics").map(activity => activity.title),
             questions: activities.filter(activity => activity.category === "questions").map(activity => activity.title),
@@ -10937,6 +10965,13 @@ input,select,textarea{min-width:0}
             ? '<div class="reward-unlock"><div class="r-icon">🎁</div><div><b>' + esc(reward.title) + '</b><small>' + esc(rewardDescription(reward)) + '</small></div><button class="btn primary" data-reward="' + rewardIndex + '">' + (state.claimed.includes(rewardIndex) ? "View" : "Reveal") + '</button></div>'
             : '<span class="chip">🔒 Module reward waiting</span>')
           : "";
+        const taskSections = Array.isArray(module.taskSections) ? module.taskSections : [];
+        const taskSectionsHtml = taskSections.length
+          ? '<section class="task-sections-panel"><div class="task-sections-intro"><div><span class="module-section-kicker">FOCUSED LEARNING VIEWS</span><h4>Task Sections</h4><p>Each view reuses canonical Main Section activities. Progress is shared, never duplicated.</p></div><span class="module-section-count">' + taskSections.length + ' VIEWS</span></div><div class="task-sections-grid">' +
+            taskSections.map(taskSection => '<article class="task-section-card"><div class="task-section-head"><div><h5>' + esc(taskSection.title || "Task Section") + '</h5><p>' + esc(taskSection.summary || "") + '</p></div><span>' + (taskSection.activities || []).length + ' linked</span></div><div class="task-section-links">' +
+              (taskSection.activities || []).map((activity, index) => '<button type="button" class="task-section-link" data-task-jump="' + esc(activity.id) + '"><span>' + String(index + 1).padStart(2,"0") + '</span>' + esc(activity.title || "Open activity") + '</button>').join("") +
+            '</div></article>').join("") + '</div></section>'
+          : "";
         const done = Number(progress?.completed_required_items || 0);
         const pct = Number(progress?.module_progress || 0);
         card.innerHTML = '<div class="module-top"><div class="module-num">' + String(moduleIndex + 1).padStart(2,"0") + '</div>' +
@@ -10949,12 +10984,12 @@ input,select,textarea{min-width:0}
           (cleared ? '<span class="chip good">✓ Module cleared</span>' : '') + '</div>' +
           '<span class="module-completion-count"><b>' + done + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div>' +
           '<div class="module-tabs" role="tablist" aria-label="Filter the same learning route">' +
-          '<button class="mtab ' + (categoryFilter === "all" ? "active" : "") + '" data-route-filter="all" role="tab" aria-selected="' + (categoryFilter === "all") + '">Main Route <span class="tab-count">' + allActivities.length + '</span></button>' +
+          '<button class="mtab ' + (categoryFilter === "all" ? "active" : "") + '" data-route-filter="all" role="tab" aria-selected="' + (categoryFilter === "all") + '">Main Section <span class="tab-count">' + allActivities.length + '</span></button>' +
           '<button class="mtab ' + (categoryFilter === "topics" ? "active" : "") + '" data-route-filter="topics" role="tab" aria-selected="' + (categoryFilter === "topics") + '">Topics <span class="tab-count">' + categoryCounts.topics + '</span></button>' +
           '<button class="mtab ' + (categoryFilter === "questions" ? "active" : "") + '" data-route-filter="questions" role="tab" aria-selected="' + (categoryFilter === "questions") + '">Challenge Lab <span class="tab-count">' + categoryCounts.questions + '</span></button>' +
           '<button class="mtab ' + (categoryFilter === "practical" ? "active" : "") + '" data-route-filter="practical" role="tab" aria-selected="' + (categoryFilter === "practical") + '">Build &amp; Apply <span class="tab-count">' + categoryCounts.practical + '</span></button></div>' +
-          '<section class="module-route-section canonical-route-section"><div class="module-section-intro"><div><span class="module-section-kicker">ONE ORDERED LEARNING JOURNEY</span><h4>Main Route</h4><p>Topics, challenges and practical work in their saved sequence. The category tabs filter this same route.</p></div><span class="module-section-count">' + activities.length + ' STEPS</span></div>' +
-          '<div class="canonical-route-list">' + (activityMarkup || '<div class="section-empty">No activities match this view.</div>') + '</div></section>' +
+          '<section class="module-route-section canonical-route-section"><div class="module-section-intro"><div><span class="module-section-kicker">ONE ORDERED LEARNING JOURNEY</span><h4>Main Section</h4><p>The canonical learning journey. Task Sections below reference these same activities without duplicating progress.</p></div><span class="module-section-count">' + activities.length + ' STEPS</span></div>' +
+          '<div class="canonical-route-list">' + (activityMarkup || '<div class="section-empty">No activities match this view.</div>') + '</div></section>' + taskSectionsHtml +
           '<div class="module-bottom"><small class="' + (cleared ? "done-text" : "") + '">' + (cleared ? "✓ Module complete · XP recorded" : done + " / " + progress.total_required_items + " required activities complete") + '</small>' + rewardHtml + '</div></div>';
 
         root.appendChild(card);
@@ -10981,6 +11016,21 @@ input,select,textarea{min-width:0}
           card.querySelectorAll("[data-canonical-activity]").forEach(item => {
             item.hidden = filter !== "all" && item.dataset.category !== filter;
           });
+        }));
+        card.querySelectorAll("[data-task-jump]").forEach(button => button.addEventListener("click", () => {
+          const activityId = String(button.dataset.taskJump || "");
+          moduleTabSelection.set(moduleIndex, "all");
+          card.querySelectorAll("[data-route-filter]").forEach(item => {
+            const active = item.dataset.routeFilter === "all";
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-selected", String(active));
+          });
+          card.querySelectorAll("[data-canonical-activity]").forEach(item => { item.hidden = false; });
+          const target = [...card.querySelectorAll("[data-activity-id]")].find(item => item.dataset.activityId === activityId);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.classList.add("task-jump-target");
+          }
         }));
         card.querySelectorAll("[data-canonical-status]").forEach(select => select.addEventListener("change", () => {
           const activity = module.activities.find(item => String(item.id) === String(select.dataset.canonicalStatus));
@@ -12938,6 +12988,23 @@ input,select,textarea{min-width:0}
       .canonical-activity-status { grid-column: 2; max-width: none; width: 100%; }
       .canonical-activity-number { width: 27px; height: 27px; }
     }
+
+    .task-sections-panel { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .task-sections-intro { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:12px; }
+    .task-sections-intro h4 { margin:4px 0; color:var(--text,#edf2fa); font:800 14px/1.35 Manrope,sans-serif; }
+    .task-sections-intro p { margin:0; color:var(--muted); font-size:10px; line-height:1.5; }
+    .task-sections-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; }
+    .task-section-card { min-width:0; padding:12px; border:1px solid rgba(133,153,190,.24); border-radius:12px; background:linear-gradient(145deg,rgba(95,113,156,.10),rgba(255,255,255,.018)); }
+    .task-section-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+    .task-section-head h5 { margin:0; color:var(--text,#edf2fa); font:800 12px/1.4 Manrope,sans-serif; }
+    .task-section-head p { margin:5px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+    .task-section-head>span { flex:none; color:#a8d9dc; font-size:9px; font-weight:800; white-space:nowrap; }
+    .task-section-links { display:grid; gap:6px; margin-top:10px; }
+    .task-section-link { display:flex; align-items:center; gap:8px; width:100%; padding:7px 8px; border:1px solid var(--line); border-radius:8px; background:rgba(10,16,27,.45); color:var(--text,#edf2fa); text-align:left; font:600 10px/1.4 Manrope,sans-serif; cursor:pointer; }
+    .task-section-link span { flex:none; color:var(--muted); font-size:9px; }
+    .task-section-link:hover { border-color:#7e8cc2; background:rgba(126,140,194,.12); }
+    .task-jump-target { outline:2px solid rgba(128,164,230,.65); outline-offset:3px; }
+    @media(max-width:600px){ .task-sections-grid{grid-template-columns:1fr;} .task-sections-intro{align-items:flex-start;flex-direction:column;} }
 </style>
 <script type="text/plain" id="fp-mother">
 <!-- PACK:core -->
