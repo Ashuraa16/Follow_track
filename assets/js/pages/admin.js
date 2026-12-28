@@ -98,7 +98,7 @@
   async function loadAdminNotifications() {
     const { data, error } = await client.from("admin_notifications")
       .select("id,event_type,title,message,target_path,metadata,created_at,read_at")
-      .order("created_at", { ascending: false }).limit(40);
+      .in("event_type", ["signup_requested", "track_submitted"]).order("created_at", { ascending: false }).limit(4);
     if (error) throw error;
     adminNotificationItems = Array.isArray(data) ? data : [];
     renderAdminNotifications();
@@ -119,7 +119,8 @@
     adminNotificationChannel = client.channel("follow-track-admin-notifications")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "admin_notifications" }, payload => {
         const item = payload.new;
-        adminNotificationItems = [item, ...adminNotificationItems.filter(existing => existing.id !== item.id)].slice(0, 40);
+        if (!["signup_requested", "track_submitted"].includes(item.event_type)) return;
+        adminNotificationItems = [item, ...adminNotificationItems.filter(existing => existing.id !== item.id)].slice(0, 4);
         renderAdminNotifications();
         showAdminToast(item.title || "New admin activity");
         if (item.event_type === "signup_requested") {
@@ -388,7 +389,10 @@
     const data = await rpc("admin_get_overview");
     renderMetricCards(data);
     renderRecentUsers(Array.isArray(data.recent_registrations) ? data.recent_registrations : []);
-    renderRecentActivity(Array.isArray(data.recent_activity) ? data.recent_activity : []);
+    renderRecentActivity(Array.isArray(data.recent_activity) ? data.recent_activity.slice(0, 4) : []);
+    const summary = await rpc("admin_get_plain_summary");
+    const summaryNode = document.querySelector("[data-admin-plain-summary]");
+    if (summaryNode) summaryNode.textContent = summary?.summary || "No urgent admin work is waiting.";
   }
 
   function userLabel(user) {
@@ -398,7 +402,7 @@
 
   function fillAccessSelects() {
     const accountUsers = allActiveUsers.length ? allActiveUsers : users;
-    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"], [data-admin-import-track-form] select[name="user_id"]').forEach(select => {
+    document.querySelectorAll('[data-account-access-form] select[name="user_id"], [data-track-access-form] select[name="user_id"], [data-assign-track-form] select[name="user_id"], [data-admin-import-track-form] select[name="user_id"], [data-admin-popup-assign-user]').forEach(select => {
       const selected = select.value;
       select.replaceChildren(new Option("Choose a user", ""));
       accountUsers.forEach(user => select.add(new Option(userLabel(user), user.user_id)));
@@ -1035,15 +1039,16 @@
     try {
       const result = await rpc("admin_get_audit_logs", {
         p_search: filters.activity.search || null,
-        p_limit: pageSize,
-        p_offset: pages.activity * pageSize
+        p_limit: 4,
+        p_offset: 0
       });
       const items = Array.isArray(result) ? result : [];
       totals.activity = items.length;
       renderActivity(items);
       document.querySelector("[data-activity-page]").textContent = `Page ${pages.activity + 1}`;
       document.querySelector("[data-activity-prev]").disabled = pages.activity === 0;
-      document.querySelector("[data-activity-next]").disabled = items.length < pageSize;
+      document.querySelector("[data-activity-next]").disabled = true;
+      document.querySelector("[data-activity-prev]").disabled = true;
     } catch (error) {
       showRpcError("Could not load admin activity", error);
       setEmptyRow(body, 4, "Audit data could not be loaded.");
@@ -1337,12 +1342,22 @@
     showMessage("AI track creation prompt downloaded.", "success");
   });
 
-  document.querySelector("[data-create-track-form]").addEventListener("submit", async event => {
-    event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
-    const saved = await submitForm(form, "admin_create_track", { p_changes: { name: String(values.get("name") || "").trim(), subtitle: String(values.get("subtitle") || "").trim(),
-      description: String(values.get("description") || "").trim(), source: "admin", schema_version: 4 } }, "Track created.");
-    if (saved) { form.reset(); await Promise.all([loadTracks(), loadOverview()]); }
-  });
+  document.querySelector("[data-open-full-track-creator]").addEventListener("click", () => {
+if (!window.FollowPath?.open) { showMessage("The guided track creator could not be initialized. Refresh the page and try again.", "error"); return; }
+window.FollowPath.open();
+});
+document.addEventListener("followpath:import", async event => {
+const detail = event.detail || {};
+if (!detail.payload || typeof detail.resolve !== "function" || typeof detail.reject !== "function") return;
+try {
+const trackId = await rpc("create_my_ai_track_v7", { p_curriculum: detail.payload });
+const targetUser = document.querySelector("[data-admin-popup-assign-user]")?.value || "";
+if (targetUser && targetUser !== currentUserId) await rpc("admin_link_user_track", { p_user: targetUser, p_track: trackId });
+detail.resolve(trackId);
+showMessage(targetUser && targetUser !== currentUserId ? "Track validated, created, and assigned successfully." : "Track validated and created in your Super Admin library.", "success");
+await Promise.all([loadTracks(), loadPendingTracks(), loadOverview(), loadActivity()]);
+} catch (error) { detail.reject(error); showRpcError("Could not create the learning track", error); }
+});
   document.querySelector("[data-assign-track-form]").addEventListener("submit", async event => {
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
     const saved = await submitForm(form, "admin_link_user_track", { p_user: String(values.get("user_id") || ""), p_track: String(values.get("track_id") || "") }, "Track assigned to user.");
@@ -1744,6 +1759,28 @@
     window.location.replace(window.FollowTrackConfig.loginUrl);
   });
 
+let adminDataSyncChannel = null;
+function startAutomaticAdminSync() {
+if (adminDataSyncChannel) return;
+const refreshVisibleData = async () => {
+if (document.visibilityState === "hidden") return;
+try {
+await loadOverview();
+const active = document.querySelector("[data-panel].is-active")?.dataset.panel;
+if (active === "users") await loadUsers();
+if (active === "tracks") await Promise.all([loadTracks(), loadPendingTracks()]);
+if (active === "activity") await loadActivity();
+} catch (error) { console.warn("Automatic Super Admin refresh will retry:", error?.message || error); }
+};
+adminDataSyncChannel = client.channel("follow-path-admin-live-data")
+.on("postgres_changes", { event: "*", schema: "public", table: "learning_tracks" }, () => void refreshVisibleData())
+.on("postgres_changes", { event: "*", schema: "public", table: "user_tracks" }, () => void refreshVisibleData())
+.on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => void refreshVisibleData())
+.subscribe();
+window.setInterval(refreshVisibleData, 60000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void refreshVisibleData(); });
+}
+
   async function start() {
     try { 
       const { data: identity } = await window.FollowTrackAuth.getSession();
@@ -1755,6 +1792,7 @@
       const access = await window.FollowTrackAccess.getCurrentAccess();
       if (access.is_active !== true || access.role !== "super_admin") return;
       await Promise.all([loadOverview(), startAdminNotifications()]);
+      startAutomaticAdminSync();
       const params = new URLSearchParams(window.location.search);
       const requestedSection = params.get("section");
       const focusId = params.get("focus");
