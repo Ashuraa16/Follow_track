@@ -114,7 +114,7 @@ begin
     ) order by d.day),'[]'::jsonb)
     into v_activity
     from (
-      select (p.completed_at at time zone coalesce(nullif(v_profile.timezone,''),'UTC'))::date::text day,
+      select (p.completed_at at time zone coalesce(nullif(v_profile.timezone,''),'UTC'))::date::text as day,
         count(*) filter(where i.item_type in ('topic','subtopic','lesson','concept'))::integer topics_completed,
         count(*) filter(where i.item_type not in ('topic','subtopic','lesson','concept','challenge','interview_question','question'))::integer practice_completed,
         count(*) filter(where i.item_type in ('challenge','interview_question','question'))::integer interview_completed
