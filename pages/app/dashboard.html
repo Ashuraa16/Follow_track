@@ -10199,6 +10199,31 @@ input,select,textarea{min-width:0}
     });
     function idx(mi, ti) { return starts[mi] + ti }
     function moduleProgressData() {
+      if (DATA.schemaVersion >= 4) {
+        return DATA.modules.map((module, moduleIndex) => {
+          const activities = module.activities || [];
+          const items = activities.map(activity => {
+            const progress = getCanonicalActivityState(moduleIndex, activity);
+            return { status: progress.status, completed: progress.status === "completed", review: progress.status === "review" };
+          });
+          const byCategory = category => activities.filter(activity => activity.category === category).map(activity => {
+            const status = getCanonicalActivityState(moduleIndex, activity).status;
+            return { status, completed: status === "completed", review: status === "review" };
+          });
+          const topics = byCategory("topics");
+          const interviewQuestions = byCategory("questions");
+          const practicalTasks = byCategory("practical");
+          return {
+            id: activeTrackModuleIds[moduleIndex] || module.id,
+            position: moduleIndex + 1,
+            title: module.title,
+            topics,
+            interviewQuestions,
+            practicalTasks,
+            activities: items
+          };
+        });
+      }
       return window.FollowTrackModuleStatus.aggregateModuleProgress(DATA.modules.map((module, mi) => ({
         id: activeTrackModuleIds[mi] || null,
         position: mi + 1,
