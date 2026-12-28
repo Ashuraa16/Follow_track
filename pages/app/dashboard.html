@@ -10357,6 +10357,33 @@ input,select,textarea{min-width:0}
       const now = new Date(), dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
       const days = Array.from({ length: 7 }, (_, i) => { let d = new Date(dayStart); d.setDate(d.getDate() - 6 + i); let key = stamp(d); let ms = state.sessions.filter(x => stamp(new Date(x.endedAt)) === key).reduce((a, x) => a + x.durationMs, 0); return { d, key, ms } });
       const weekMs = days.reduce((a, x) => a + x.ms, 0), maxMs = Math.max(weekMs ? Math.max(...days.map(x => x.ms)) : 0, 1);
+      if (DATA.schemaVersion >= 4) {
+        let next = null;
+        outerReview: for (let mi = 0; mi < DATA.modules.length; mi++) {
+          for (const activity of DATA.modules[mi].activities || []) {
+            if (getCanonicalActivityState(mi, activity).status === "review") {
+              next = { kind: "ACTIVITY TO REVIEW", title: activity.title, module: mi, tab: activity.category, id: activity.id, detail: DATA.modules[mi].title, action: "Review activity" };
+              break outerReview;
+            }
+          }
+        }
+        if (!next) {
+          outerNext: for (let mi = 0; mi < DATA.modules.length; mi++) {
+            for (const activity of DATA.modules[mi].activities || []) {
+              if (getCanonicalActivityState(mi, activity).status !== "completed") {
+                next = { kind: String(activity.type || "NEXT ACTIVITY").replace(/_/g, " ").toUpperCase(), title: activity.title, module: mi, tab: activity.category, id: activity.id, detail: DATA.modules[mi].title, action: "Continue learning" };
+                break outerNext;
+              }
+            }
+          }
+        }
+        if (!next) next = { kind: "LEARNING PATH COMPLETE", title: "All required activities are complete.", module: 0, tab: "all", id: null, detail: TRACK.name || "Learning track", action: "Review your progress" };
+        dashboardNextAction = next;
+        const weekLabel = weekMs ? fmtMinutes(weekMs) : "No sessions yet";
+        host.innerHTML = '<div class="week-panel"><div class="week-head"><div><small>STUDY RHYTHM</small><b>' + weekLabel + '</b></div><span>LAST 7 DAYS</span></div><div class="week-bars">' + days.map(x => '<div class="week-day" title="' + esc(x.d.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" }) + ": " + fmtMinutes(x.ms)) + '"><div class="week-track"><i style="height:' + (x.ms ? Math.max(9, Math.round(x.ms / maxMs * 100)) : 3) + '%"></i></div><small>' + ["S","M","T","W","T","F","S"][x.d.getDay()] + '</small></div>').join("") + '</div><div class="week-foot"><span>' + state.sessions.filter(x => Date.now() - x.endedAt < 7 * 86400000).length + ' sessions logged</span><span>' + days.filter(x => x.ms > 0).length + '/7 active days</span></div></div>';
+        renderSession();
+        return;
+      }
       const reviewedTopics = Object.entries(state.topicMastery).filter(([, v]) => v === "review").map(([k]) => +k);
       const reviewedQuestions = Object.entries(state.questionStates).filter(([, v]) => v === "review").map(([k]) => +k);
       let next = null;
@@ -10390,7 +10417,10 @@ input,select,textarea{min-width:0}
       requestAnimationFrame(() => {
         const card = $("mod-" + next.module);
         card?.scrollIntoView({ behavior: "smooth", block: "center" });
-        if (card) card.querySelector(`[data-tab="${next.tab}"]`)?.click();
+        if (card && DATA.schemaVersion >= 4) {
+          if (next.tab && next.tab !== "all") card.querySelector('[data-route-filter="' + next.tab + '"]')?.click();
+          if (next.id) [...card.querySelectorAll("[data-activity-id]")].find(item => item.dataset.activityId === String(next.id))?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (card) card.querySelector('[data-tab="' + next.tab + '"]')?.click();
       });
     }
 
@@ -10512,7 +10542,7 @@ input,select,textarea{min-width:0}
       if (activeOption?.dataset.duration === "custom") minutes = Number($("sessionCustomMinutes").value);
       if (!Number.isInteger(minutes) || minutes < 30 || minutes > 180) { toast("Choose a duration from 30 to 180 minutes"); return; }
       const moduleIndex = Number($("sessionModule").value || 0);
-      const topicIndex = Number($("sessionTopic").value || -1);
+      const topicIndex = DATA.schemaVersion >= 4 ? -1 : Number($("sessionTopic").value || -1);
       const title = $("sessionTitle").value.trim() || "Focus session";
       $("sessionStartConfirmed").disabled = true;
       try {
@@ -10706,10 +10736,12 @@ input,select,textarea{min-width:0}
     toast.dismiss = () => { const t = $("toast"); if (t) t.classList.remove("show"); clearTimeout(toast.timer); };
     function stats(moduleProgress = moduleProgressData()) {
       const progress = progressTotals(moduleProgress);
-      const n = progress.completedTopics, p = progress.totalTopics ? Math.round(n / progress.totalTopics * 100) : 0;
-      const c = progress.completedModules;
+      const n = progress.completedTopics, c = progress.completedModules;
+      const allTotal = progress.totalTopics + progress.totalInterviewQuestions + progress.totalPracticalTasks;
+      const allDone = progress.completedTopics + progress.completedInterviewQuestions + progress.completedPracticalTasks;
+      const p = allTotal ? Math.round(allDone / allTotal * 100) : 0;
       $("pct").textContent = p + "%"; $("ring").style.setProperty("--pct", p); $("bar").style.width = p + "%";
-      $("topicCount").textContent = `${n} / ${progress.totalTopics} Learning Topics`;
+      $("topicCount").textContent = `${allDone} / ${allTotal} Learning Activities`;
       $("phaseCount").textContent = `${c} / ${DATA.modules.length} modules cleared`;
       $("categoryProgress").textContent = `${progress.completedInterviewQuestions} / ${progress.totalInterviewQuestions} Interview Questions · ${progress.completedPracticalTasks} / ${progress.totalPracticalTasks} Practical Tasks`;
       $("xp").innerHTML = `${Number(globalStats.lifetime_xp || 0).toLocaleString()} <em>XP</em>`;
@@ -10720,10 +10752,10 @@ input,select,textarea{min-width:0}
       if ($("achievementCount")) $("achievementCount").innerHTML = `${Number(globalStats.achievement_count || 0)} <em>earned</em>`;
       if ($("leagueName")) $("leagueName").innerHTML = `${globalStats.league_name || "Starter"} <em>${Number(globalStats.league_points || 0)} pts</em>`;
       if ($("navModuleCount")) $("navModuleCount").textContent = DATA.modules.length;
-      if ($("navCodingCount")) $("navCodingCount").textContent = (DATA.coding || []).length;
-      if ($("navBuildCount")) $("navBuildCount").textContent = (DATA.machine || []).length;
+      if ($("navCodingCount")) $("navCodingCount").textContent = DATA.schemaVersion >= 4 ? DATA.modules.reduce((n,m) => n + m.activities.filter(a => a.type === "coding_task").length,0) : (DATA.coding || []).length;
+      if ($("navBuildCount")) $("navBuildCount").textContent = DATA.schemaVersion >= 4 ? DATA.modules.reduce((n,m) => n + m.activities.filter(a => ["project","practical_task","simulation","research_task"].includes(a.type)).length,0) : (DATA.machine || []).length;
       $("progressTitle").textContent = p === 100 ? "Syllabus completed. Now prove it." : p >= 50 ? "You're building real momentum." : p > 0 ? "Good progress. Keep the streak alive." : "The first step is yours.";
-      $("progressDesc").textContent = p === 100 ? "Move to mock interviews and explain your work out loud." : `${total - n} topics left across ${DATA.modules.length - c} modules. Small consistent sessions win.`;
+      $("progressDesc").textContent = p === 100 ? "All required learning activities are complete. Review your work and keep practicing." : `${allTotal - allDone} learning activities left across ${DATA.modules.length - c} uncleared modules.`;
       $("reviewCount").textContent = moduleProgress.reduce((count, module) => count + module.review_info.total, 0);
     }
     function renderPhases() {
@@ -10786,7 +10818,7 @@ input,select,textarea{min-width:0}
       $("confirmReset").disabled = true;
       state = fresh;
       try {
-        const { error } = await supabaseClient.rpc("reset_track_progress", { p_track: activeTrackId });
+        const { error } = await supabaseClient.rpc("reset_track_item_progress_v4", { p_track: activeTrackId });
         if (error) throw error;
         await loadCloudData(activeTrackId);
         activeModule = -1; recentTopic = -1; query = ""; $("search").value = ""; phase = "all";
@@ -11211,17 +11243,26 @@ input,select,textarea{min-width:0}
       const scrollX = window.scrollX;
       const scrollY = window.scrollY;
       const focused = root.contains(document.activeElement) ? document.activeElement : null;
-      const focusSelector = focused?.matches("[data-topic]")
-        ? `[data-topic="${focused.dataset.topic}"]`
-        : focused?.matches("[data-qstate]")
-          ? `[data-qstate="${focused.dataset.qstate}"]`
-          : focused?.matches("[data-task-status]")
-            ? `[data-task-status="${focused.dataset.taskStatus}"]`
-            : focused?.matches("[data-mastery]")
-              ? `[data-mastery="${focused.dataset.mastery}"]`
-              : null;
+      const focusSelector = focused?.matches("[data-canonical-status]")
+        ? '[data-canonical-status="' + focused.dataset.canonicalStatus + '"]'
+        : focused?.matches("[data-topic]")
+          ? '[data-topic="' + focused.dataset.topic + '"]'
+          : focused?.matches("[data-qstate]")
+            ? '[data-qstate="' + focused.dataset.qstate + '"]'
+            : focused?.matches("[data-task-status]")
+              ? '[data-task-status="' + focused.dataset.taskStatus + '"]'
+              : focused?.matches("[data-mastery]")
+                ? '[data-mastery="' + focused.dataset.mastery + '"]'
+                : null;
       const moduleProgress = moduleProgressData();
-      stats(moduleProgress); updateViewHeader(); renderRewardTease(); renderFocus(); root.innerHTML = ""; if (view === "coding" || view === "machine") { renderTasks(root, view); return } if (view === "workspace") { renderWorkspace(root); return }
+      stats(moduleProgress); updateViewHeader(); renderRewardTease(); renderFocus(); root.innerHTML = "";
+      if (DATA.schemaVersion >= 4) {
+        if (view === "workspace") { renderWorkspace(root); return; }
+        renderCanonicalModules(root, moduleProgress, scrollX, scrollY, focusSelector);
+        return;
+      }
+      if (view === "coding" || view === "machine") { renderTasks(root, view); return }
+      if (view === "workspace") { renderWorkspace(root); return }
       let found = 0; const phaseCount = Math.min(4, DATA.modules.length); DATA.modules.forEach((m, mi) => {
         const progress = moduleProgress[mi];
         const done = progress.completed_required_items;
