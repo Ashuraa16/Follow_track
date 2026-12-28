@@ -749,12 +749,22 @@
         p_offset: pages.users * pageSize
       });
       users = Array.isArray(result?.items) ? result.items : [];
-      const [roster, activeUsers] = await Promise.all([
+      const [roster, firstActivePage] = await Promise.all([
         rpc("admin_list_users", { p_status: "active", p_role: "super_admin", p_limit: 100, p_offset: 0 }),
         rpc("admin_list_users", { p_status: "active", p_limit: 100, p_offset: 0 })
       ]);
       activeSuperAdminCount = Number(roster?.total || 0);
-      allActiveUsers = Array.isArray(activeUsers?.items) ? activeUsers.items : [];
+      const activeUserTotal = Number(firstActivePage?.total || 0);
+      const remainingPages = Math.ceil(activeUserTotal / 100) - 1;
+      const remainingActivePages = remainingPages > 0
+        ? await Promise.all(Array.from({ length: remainingPages }, (_, index) =>
+            rpc("admin_list_users", { p_status: "active", p_limit: 100, p_offset: (index + 1) * 100 })
+          ))
+        : [];
+      allActiveUsers = [
+        ...(Array.isArray(firstActivePage?.items) ? firstActivePage.items : []),
+        ...remainingActivePages.flatMap(page => Array.isArray(page?.items) ? page.items : [])
+      ];
       eligibleSuccessors = allActiveUsers.filter(item => item.role !== "super_admin" && item.user_id !== currentUserId);
       const rosterSummary = document.querySelector("[data-role-roster-count]");
       if (rosterSummary) rosterSummary.textContent = `${activeSuperAdminCount} active Super Admin${activeSuperAdminCount === 1 ? "" : "s"}.`;
