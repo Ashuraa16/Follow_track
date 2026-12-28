@@ -34,7 +34,11 @@ begin
     v_id:=v_topics[v_index];
     v_activity_status:=p_progress->'activityStatuses'->>v_id::text;
     v_completed:=coalesce((p_progress->'topics') @> to_jsonb(array[v_index-1]),false);
-    v_mastery:=coalesce(p_progress->'topicMastery'->>(v_index-1),'learning');
+    v_mastery:=coalesce(
+      case when jsonb_typeof(p_progress->'topicMastery')='array'
+        then p_progress->'topicMastery'->>(v_index-1)
+        else p_progress->'topicMastery'->>(v_index-1)::text end,
+      'learning');
     v_status:=case
       when v_activity_status='review' then 'in_progress'
       when v_activity_status is not null then v_activity_status
@@ -52,7 +56,11 @@ begin
   for v_index in 1..coalesce(array_length(v_questions,1),0) loop
     v_id:=v_questions[v_index];
     v_activity_status:=p_progress->'activityStatuses'->>v_id::text;
-    v_question_state:=coalesce(p_progress->'questionStates'->>(v_index-1),'new');
+    v_question_state:=coalesce(
+      case when jsonb_typeof(p_progress->'questionStates')='array'
+        then p_progress->'questionStates'->>(v_index-1)
+        else p_progress->'questionStates'->>(v_index-1)::text end,
+      'new');
     v_status:=case
       when v_activity_status='review' then 'in_progress'
       when v_activity_status is not null then v_activity_status
@@ -72,7 +80,11 @@ begin
     v_id:=v_tasks[v_index];
     v_activity_status:=p_progress->'activityStatuses'->>v_id::text;
     v_completed:=coalesce((p_progress->'completedTasks') @> to_jsonb(array[v_index-1]),false);
-    v_reviewed:=coalesce(p_progress->'taskReviews'->>(v_index-1),'false')='true';
+    v_reviewed:=coalesce(
+      case when jsonb_typeof(p_progress->'taskReviews')='array'
+        then p_progress->'taskReviews'->>(v_index-1)
+        else p_progress->'taskReviews'->>(v_index-1)::text end,
+      'false')='true';
     v_status:=case
       when v_activity_status='review' then 'in_progress'
       when v_activity_status is not null then v_activity_status
