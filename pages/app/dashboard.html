@@ -9741,7 +9741,7 @@ input,select,textarea{min-width:0}
     $("duplicateTrack")?.addEventListener("click", async () => {
       if (!authUser || !activeTrackId) return;
       try {
-        const { data: duplicateId, error } = await supabaseClient.rpc("duplicate_track_v4", {
+        const { data: duplicateId, error } = await supabaseClient.rpc("duplicate_track", {
           p_track: activeTrackId,
           p_idempotency_key: `ui-${authUser.id}-${activeTrackId}-${Date.now()}`
         });
