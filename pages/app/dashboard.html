@@ -10476,8 +10476,11 @@ input,select,textarea{min-width:0}
       if (!authUser || !activeTrackId) { setAuthMode("signin"); showAuthOverlay(); toast("Sign in to start a synced focus session"); return; }
       if (state.activeSession) { openFocusFullscreen(); return; }
       const next = dashboardNextAction;
-      if (next && Number.isInteger(next.module)) activeModule = next.module;
-      $("sessionTitle").value = next?.title ? `Study: ${next.title}`.slice(0, 80) : "Deep study session";
+      const pathComplete = next?.kind === "LEARNING PATH COMPLETE";
+      if (next && !pathComplete && Number.isInteger(next.module)) activeModule = next.module;
+      const suggestedTitle = next?.title && !pathComplete ? "Study: " + next.title
+        : state.lastActivity?.title ? "Review: " + state.lastActivity.title : "Deep study session";
+      $("sessionTitle").value = suggestedTitle.slice(0, 80);
       $("sessionModule").innerHTML = DATA.modules.map((m, i) => `<option value="${i}" ${i === activeModule ? "selected" : ""}>${esc(m.title)}</option>`).join("");
       populateSessionTopics(activeModule >= 0 ? activeModule : 0);
       document.querySelectorAll("[data-duration]").forEach(b => b.classList.toggle("active", b.dataset.duration === "45"));
