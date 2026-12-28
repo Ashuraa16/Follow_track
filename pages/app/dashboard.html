@@ -12019,7 +12019,7 @@ input,select,textarea{min-width:0}
         } else if (kind === "curriculum-v3") {
           if (localOnlyMode) throw new Error("Sign in to import a V7 curriculum. This track needs the canonical V4 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
-          const saveRequest = FollowPathApi.tracks.createFromCurriculum({ p_curriculum: x });
+          const saveRequest = FollowPathApi.tracks.createFromCurriculum(x);
           const { data: trackId, error: importError } = await Promise.race([
             saveRequest,
             new Promise((_, reject) => setTimeout(() => reject(new Error("Supabase did not respond within 45 seconds. Check My Tracks before retrying.")), 45000))
@@ -12131,9 +12131,7 @@ input,select,textarea{min-width:0}
         if (errors.length) throw new Error(errors[0]);
         if (localOnlyMode) throw new Error("Sign in with an approved account to import this curriculum.");
         if (!supabaseClient || !authUser) throw new Error("Your authenticated Supabase session is unavailable. Sign in again and retry.");
-        const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum({
-          p_curriculum: payload
-        });
+        const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum(payload);
         if (error) throw error;
         if (!trackId || typeof trackId !== "string") {
           throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
