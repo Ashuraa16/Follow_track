@@ -25,11 +25,11 @@
     }),
     tracks: Object.freeze({
       createFromCurriculum: (curriculum) =>
-        call("Create learning track from curriculum", "create_my_ai_track_v4", { p_curriculum: curriculum }),
+        call("Create learning track from curriculum", "create_my_ai_track_v7", { p_curriculum: curriculum }),
       getContent: (track) =>
-        call("Load canonical V4 learning track content", "export_track_v4", track),
+        call("Load canonical V7 learning track content", "export_track_v7", track),
       saveContent: (trackId, curriculum) =>
-        call("Save canonical V4 learning track content", "save_ai_track_v4", { p_track_id: trackId, p_curriculum: curriculum })
+        call("Save canonical V7 learning track content", "save_ai_track_v7", { p_track_id: trackId, p_curriculum: curriculum })
     })
   });
 })();
