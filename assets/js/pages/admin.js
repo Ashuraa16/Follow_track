@@ -1271,17 +1271,62 @@
 if (!window.FollowPath?.open) { showMessage("The guided track creator could not be initialized. Refresh the page and try again.", "error"); return; }
 window.FollowPath.open();
 });
+function normalizeAdminCurriculumV7(input) {
+  const curriculum=JSON.parse(JSON.stringify(input));
+  if(!Array.isArray(curriculum.modules)||!curriculum.modules.length)throw new Error("The curriculum has no modules.");
+  const makeId=()=>crypto.randomUUID();
+  curriculum.promptVersion="7.0";
+  curriculum.schemaVersion=3;
+  curriculum.modules.forEach((module,index)=>{
+    const sections=Array.isArray(module.sections)?module.sections:[];
+    if(sections.length===1&&String(sections[0].title||"").trim().toLowerCase()==="main section"){
+      module.taskSections=Array.isArray(module.taskSections)?module.taskSections:[];
+      return;
+    }
+    const sourceSections=sections.filter(section=>Array.isArray(section.topics));
+    const activities=sourceSections.flatMap(section=>section.topics);
+    if(!activities.length)throw new Error("Module "+(index+1)+" has no activities to place in its Main Section.");
+    const mainSource=sourceSections.find(section=>String(section.title||"").trim().toLowerCase()==="main section")||sourceSections[0]||{};
+    const mainKey=mainSource.key||module.key+"-main-section";
+    const oldSectionKeys=sourceSections.map(section=>section.key).filter(Boolean);
+    module.sections=[{
+      id:mainSource.id||makeId(),key:mainKey,title:"Main Section",
+      summary:mainSource.summary||module.summary||"Canonical activity journey",
+      position:0,estimatedMinutes:activities.reduce((sum,activity)=>sum+Number(activity.estimatedMinutes||0),0),
+      prerequisiteSectionKeys:[],
+      topics:activities.map((activity,activityIndex)=>({
+        ...activity,position:activityIndex,
+        dependsOnKeys:(Array.isArray(activity.dependsOnKeys)?activity.dependsOnKeys:[]).filter(key=>!oldSectionKeys.includes(key))
+      }))
+    }];
+    module.taskSections=sourceSections.map((section,sectionIndex)=>({
+      id:makeId(),
+      key:module.key+"-task-section-"+(sectionIndex+1),
+      title:String(section.title||"Learning sequence "+(sectionIndex+1)).trim(),
+      summary:section.summary||"A focused view of canonical activities.",
+      position:sectionIndex,
+      estimatedMinutes:Number(section.estimatedMinutes||section.topics.reduce((sum,activity)=>sum+Number(activity.estimatedMinutes||0),0)),
+      activityKeys:section.topics.map(activity=>activity.key).filter(Boolean)
+    })).filter(section=>section.activityKeys.length>0);
+  });
+  return curriculum;
+}
+let trackCreationInFlight=false;
 document.addEventListener("followpath:import", async event => {
 const detail = event.detail || {};
 if (!detail.payload || typeof detail.resolve !== "function" || typeof detail.reject !== "function") return;
 try {
-const trackId = await rpc("create_my_ai_track_v7", { p_curriculum: detail.payload });
+if(trackCreationInFlight) throw new Error("A track is already being created. Wait for that operation to finish.");
+trackCreationInFlight=true;
+const curriculum=normalizeAdminCurriculumV7(detail.payload);
+await rpc("validate_ai_curriculum_v7", { p_curriculum: curriculum });
+const trackId = await rpc("create_my_ai_track_v7", { p_curriculum: curriculum });
 const targetUser = document.querySelector("[data-admin-popup-assign-user]")?.value || "";
 if (targetUser && targetUser !== currentUserId) await rpc("admin_link_user_track", { p_user: targetUser, p_track: trackId });
 detail.resolve(trackId);
 showMessage(targetUser && targetUser !== currentUserId ? "Track validated, created, and assigned successfully." : "Track validated and created in your Super Admin library.", "success");
 await Promise.all([loadTracks(), loadPendingTracks(), loadOverview(), loadActivity()]);
-} catch (error) { detail.reject(error); showRpcError("Could not create the learning track", error); }
+} catch (error) { detail.reject(error); showRpcError("Could not create the learning track", error); } finally { trackCreationInFlight=false; }
 });
   document.querySelector("[data-assign-track-form]").addEventListener("submit", async event => {
     event.preventDefault(); const form = event.currentTarget, values = new FormData(form);
