@@ -320,8 +320,8 @@ insert into public.track_item_progress(
   user_id,item_id,status,progress_percent,notes,evidence,started_at,completed_at,revision,updated_at
 )
 select p.user_id,p.task_id,
-  case when p.completed_at is not null or p.reviewed_at is not null then 'completed' else 'not_started' end,
-  case when p.completed_at is not null or p.reviewed_at is not null then 100 else 0 end,
+  case when p.completed_at is not null then 'completed' when p.reviewed_at is not null then 'in_progress' else 'not_started' end,
+  case when p.completed_at is not null then 100 when p.reviewed_at is not null then 25 else 0 end,
   '',jsonb_build_object('legacySource','practice_task_progress','reviewed',p.reviewed_at is not null),
   p.updated_at,coalesce(p.completed_at,p.reviewed_at),1,coalesce(p.updated_at,now())
 from public.practice_task_progress p
