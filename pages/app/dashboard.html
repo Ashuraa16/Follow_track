@@ -11633,20 +11633,21 @@ input,select,textarea{min-width:0}
         const rawModuleKey = String(oldModule.key || module.key || "");
         const moduleKey = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(rawModuleKey) ? rawModuleKey : ("module-" + slug(module.title || "learning") + "-" + (mi + 1));
         const sourceActivities = Array.isArray(module.activities) && module.activities.length ? module.activities : null;
-        const categorySources = sourceActivities ? sourceActivities.map(activity => ({ ...activity })) : [
-          ...(module.topics || []).map((title,i) => ({ title, type: "topic", category: "topics", categoryIndex: i })),
-          ...(module.questions || []).map((title,i) => ({ title, type: "challenge", category: "questions", categoryIndex: i })),
-          ...(module.tasks || []).map((title,i) => ({ title, type: "practical_task", category: "practical", categoryIndex: i }))
-        ];
+        const categorySources = sourceActivities ? sourceActivities.map(activity => ({ ...activity })) : Array.from({
+          length: Math.max(module.topics?.length || 0, module.questions?.length || 0, module.tasks?.length || 0)
+        }, (_, index) => [
+          ...(module.topics?.[index] !== undefined ? [{ title: module.topics[index], type: "topic", category: "topics", categoryIndex: index }] : []),
+          ...(module.questions?.[index] !== undefined ? [{ title: module.questions[index], type: "challenge", category: "questions", categoryIndex: index }] : []),
+          ...(module.tasks?.[index] !== undefined ? [{ title: module.tasks[index], type: "practical_task", category: "practical", categoryIndex: index }] : [])
+        ]).flat();
         const groups = new Map();
         categorySources.forEach((activity, ai) => {
           const oldActivity = (oldModule.activities || []).find(item =>
             (activity.id && String(item.id) === String(activity.id))
             || (item.category === activity.category && item.categoryIndex === activity.categoryIndex)
           ) || activity;
-          const categoryTitle = activity.category === "questions" ? "Challenge Lab" : activity.category === "practical" ? "Build & Apply" : "Topics";
-          const sectionTitle = String(activity.sectionTitle || oldActivity.sectionTitle || categoryTitle || "Learning Route");
-          const groupKey = String(activity.sectionId || activity.category || sectionTitle);
+          const sectionTitle = String(activity.sectionTitle || oldActivity.sectionTitle || "Learning Route");
+          const groupKey = String(activity.sectionId || "learning-route");
           if (!groups.has(groupKey)) groups.set(groupKey, {
             id: uuid(activity.sectionId || oldActivity.sectionId),
             key: moduleKey + "-" + slug(sectionTitle) + "-" + (groups.size + 1),
