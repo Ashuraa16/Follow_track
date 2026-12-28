@@ -12178,66 +12178,46 @@ input,select,textarea{min-width:0}
       collectEditorFields();
       const name = editorDraft.name.trim();
       if (!name) { toast("Give your learning track a name"); $("editorTrackName").focus(); return }
-      if (!editorDraft.modules.length || editorDraft.modules.some(m => !m.title.trim() || !m.topics.length || m.topics.some(t => !(typeof t === "object" ? t.title : t).trim()))) { toast("Every module needs a title and at least one topic"); return }
-      if (editorDraft.modules.some(m => m.questions.some(q => !q.trim()) || m.tasks.some(t => !t.trim())) || editorDraft.coding.some(x => !x.trim()) || editorDraft.machine.some(x => !x.trim())) { toast("Remove empty blocks or add their content before saving"); return }
+      if (!editorDraft.modules.length || editorDraft.modules.some(module =>
+        !module.title.trim() || !(module.topics.length + module.questions.length + module.tasks.length)
+        || module.topics.some(topic => !(typeof topic === "object" ? topic.title : topic).trim())
+      )) { toast("Every module needs a title and at least one learning activity"); return }
+      if (editorDraft.modules.some(module => module.questions.some(question => !question.trim()) || module.tasks.some(task => !task.trim()) || module.coding.some?.(item => !item.trim()) || module.machine.some?.(item => !item.trim())) || editorDraft.coding.some(item => !item.trim()) || editorDraft.machine.some(item => !item.trim())) {
+        toast("Remove empty activities or add their content before saving"); return
+      }
       const oldData = DATA, oldState = state, oldTrack = { ...TRACK }, oldRewards = rewards;
-      const newData = { modules: editorDraft.modules.map((m, i) => ({
-        number: i + 1,
-        title: m.title.trim(),
-        topics: m.topics.map(t => typeof t === "string" ? t.trim() : t.title.trim()),
-        questions: m.questions.map(q => q.trim()),
-        tasks: m.tasks.map(t => t.trim())
-      })), coding: editorDraft.coding.map(x => x.trim()), machine: editorDraft.machine.map(x => x.trim()) };
-      const newTrack = { ownerName: editorDraft.ownerName || TRACK.ownerName || "Learner", name, subtitle: TRACK.subtitle || "", description: editorDraft.description };
-      const nextRewards = remapRewardsForEditedTrack(oldData, newData, rewards);
-      const oldClaimedIds = oldState.claimed.map(i => rewards[i]?.id).filter(Boolean);
-      const nextState = remapProgress(oldData, newData, oldState);
-      nextState.claimed = oldClaimedIds.map(id => nextRewards.findIndex(r => r.id === id)).filter(i => i >= 0);
+      const newData = {
+        schemaVersion: 4,
+        modules: editorDraft.modules.map((module, index) => ({
+          number: index + 1, title: module.title.trim(),
+          topics: module.topics.map(topic => typeof topic === "string" ? topic.trim() : topic.title.trim()),
+          questions: module.questions.map(question => question.trim()),
+          tasks: module.tasks.map(task => task.trim())
+        })),
+        coding: editorDraft.coding.map(item => item.trim()),
+        machine: editorDraft.machine.map(item => item.trim())
+      };
+      const newTrack = {
+        ownerName: editorDraft.ownerName || TRACK.ownerName || "Learner",
+        name, subtitle: TRACK.subtitle || "", description: editorDraft.description
+      };
+      const nextRewards = remapRewardsForEditedTrack(oldData,newData,rewards);
+      const oldClaimedIds = oldState.claimed.map(index => rewards[index]?.id).filter(Boolean);
+      const nextState = remapProgress(oldData,newData,oldState);
+      nextState.claimed = oldClaimedIds.map(id => nextRewards.findIndex(reward => reward.id === id)).filter(index => index >= 0);
       try {
         TRACK = newTrack; DATA = newData; rewards = nextRewards; state = nextState; rebuildIndexes();
         if (activeTrackId) {
-          const packToSave = {
-            format: "learning-quest-content",
-            schemaVersion: 1,
-            track: {
-              ownerName: newTrack.ownerName,
-              name: newTrack.name,
-              subtitle: newTrack.subtitle || "",
-              description: newTrack.description || ""
-            },
-            modules: newData.modules.map((m, mi) => ({
-              ...m,
-              id: editorDraft.modules[mi]?.id || null,
-              topics: m.topics.map((title, ti) => {
-                const topic = editorDraft.modules[mi]?.topics?.[ti];
-                return { id: typeof topic === "object" ? topic.id || null : null, title };
-              }),
-              questions: m.questions.map((title, qi) => ({
-                id: activeTrackQuestionIds[(qStarts[mi] || 0) + qi] || null,
-                title
-              })),
-              tasks: m.tasks.map((title, ti) => ({
-                id: activeTrackTaskIds[(taskStarts[mi] || 0) + ti] || null,
-                title
-              }))
-            })),
-            coding: newData.coding,
-            machine: newData.machine,
-            rewards: serializeRewards(nextRewards)
-          };
           if (localOnlyMode) {
-            saveLocalOnlySnapshot(packToSave);
+            saveLocalOnlySnapshot();
           } else {
-            const { error } = await supabaseClient.rpc("update_track", {
-              p_track: activeTrackId,
-              p_changes: { name: newTrack.name, owner_display_name: newTrack.ownerName,
-                subtitle: newTrack.subtitle || "", description: newTrack.description || "" }
-            });
-            if (error) throw error;
-            const { error: contentError } = await FollowPathApi.tracks.saveContent({
-              p_track: activeTrackId, p_pack: packToSave
-            });
+            const curriculum = buildCurriculumV3FromData(newData,newTrack,oldData);
+            const validation = validateCurriculumV3(curriculum);
+            if (validation.length) throw new Error(validation[0]);
+            const { error: contentError } = await FollowPathApi.tracks.saveContent(activeTrackId,curriculum);
             if (contentError) throw contentError;
+            const { error: rewardError } = await supabaseClient.rpc("ensure_track_rewards_v4",{p_track:activeTrackId});
+            if (rewardError) throw rewardError;
           }
         }
         if (localOnlyMode) {
@@ -12249,9 +12229,10 @@ input,select,textarea{min-width:0}
         if (!(await loadCloudData(activeTrackId))) throw new Error("The updated learning track could not be reloaded.");
         notifyShareProgressUpdate();
         closeTrackEditor(true); toast("Learning track updated. Matching progress was kept.");
-      } catch (e) {
+      } catch (error) {
         TRACK = oldTrack; DATA = oldData; rewards = oldRewards; state = oldState; rebuildIndexes();
-        toast("Could not save changes. Your previous track is still active."); console.error("Track editor save failed", e)
+        toast("Could not save changes. Your previous track is still active.");
+        console.error("Track editor save failed",error);
       }
     }
     $("editTrack")?.addEventListener("click", openTrackEditor);
