@@ -5504,8 +5504,12 @@ const FPValidator = (() => {
  function parse(raw) {
   const source=String(raw).replace(/^\uFEFF/,'');
   try { return normalizeV7(JSON.parse(source)); } catch(first) {
+   const fence=String.fromCharCode(96);
+   const fenced=new RegExp('^[ \\t]*'+fence+'{3}[^\\n]*\\n([\\s\\S]*?)^[ \\t]*'+fence+'{3}','gm');
+   const candidates=[...source.matchAll(fenced)].map(match=>match[1]);
    const start=source.indexOf('{'),end=source.lastIndexOf('}');
-   if(start>=0&&end>start){try{return normalizeV7(JSON.parse(source.slice(start,end+1)));}catch{}}
+   if(start>=0&&end>start)candidates.push(source.slice(start,end+1));
+   for(const candidate of candidates){try{return normalizeV7(JSON.parse(candidate));}catch{}}
    throw first;
   }
  }
