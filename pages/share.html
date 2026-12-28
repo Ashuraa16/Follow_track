@@ -1199,8 +1199,6 @@ window.SHARE_CONFIG = {
   const CFG = window.SHARE_CONFIG || {};
   const CODE_RE = /^[0-9A-Za-z]{8}$/;
   const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
-  let taskReviewsRpcMissing = false;
-
   /* ---------- 1. fetching ---------- */
   function getClient() {
     const client = typeof CFG.getClient === 'function' ? CFG.getClient() : null;
@@ -1212,33 +1210,8 @@ window.SHARE_CONFIG = {
     const sb = getClient();
     const { data, error } = await sb.rpc(CFG.rpcName || 'get_track_share', { p_code: code });
     if (error) throw fail('error', error.message);
-    if (!data) throw fail('not_found', 'link revoked, inactive or unknown');   // function returns NULL for those
-    const taskReviewsRpcName = CFG.taskReviewsRpcName || 'get_track_share_task_reviews';
-    let reviewRows = [];
-    if (!taskReviewsRpcMissing) {
-      const { data: rows, error: reviewError } = await sb.rpc(taskReviewsRpcName, { p_code: code });
-      if (reviewError) {
-        const errorText = `${reviewError.code || ''} ${reviewError.message || ''}`;
-        const missingRpc = errorText.includes('PGRST202')
-          || (errorText.includes(taskReviewsRpcName) && /could not find the function/i.test(errorText) && /schema cache/i.test(errorText));
-        if (!missingRpc) throw fail('error', reviewError.message);
-        taskReviewsRpcMissing = true;
-      } else {
-        if (!rows) throw fail('not_found', 'link revoked, inactive or unknown');
-        reviewRows = rows;
-      }
-    }
-    const reviews = new Map(reviewRows.map((row) => [String(row.id), row.reviewedAt || null]));
-    return {
-      ...data,
-      modules: (data.modules || []).map((module) => ({
-        ...module,
-        tasks: (module.tasks || []).map((task) => ({
-          ...task,
-          reviewedAt: reviews.get(String(task.id)) || task.reviewedAt || null
-        }))
-      }))
-    };
+    if (!data) throw fail('not_found', 'link revoked, inactive or unknown');
+    return data;
   }
 
   /* ---------- helpers ---------- */
