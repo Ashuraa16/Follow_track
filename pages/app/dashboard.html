@@ -7033,6 +7033,7 @@ input,select,textarea{min-width:0}
     let activeTrackTopicIds = [];
     let activeTrackQuestionIds = [];
     let activeTrackTaskIds = [];
+    let activeTrackActivityIds = [];
     let activeTrackModuleIds = [];
     let activeSessionId = null;
     let globalStats = { lifetime_xp: 0, current_streak: 0, longest_streak: 0, active_days: 0, rank_name: "Rookie" };
@@ -7104,16 +7105,8 @@ input,select,textarea{min-width:0}
     let cropOffsetY = 0;
     let cropDrag = null;
 
-    let DATA = { modules: [], coding: [], machine: [] };
-    let rewards;
-    function defaultRewardsForTrack(modules, coding = [], machine = []) {
-      const out = []; const safe = (v) => String(v || "learning milestone").replace(/[<>]/g, "").slice(0, 90);
-      (modules || []).forEach((m, i) => out.push({ id: `fallback-module-${i + 1}`, source: "fallback", type: "surprise", triggerType: "module", triggerIndex: i, icon: ["☕", "🎧", "🌿", "🎮", "✨"][i % 5], title: "A little something for you", description: `Take a guilt-free 20–30 minute break after completing ${safe(m.title)}. Choose something relaxing you genuinely enjoy.`, reason: "You completed this module." }));
-      (coding || []).forEach((t, i) => out.push({ id: `fallback-coding-${i + 1}`, source: "fallback", type: "mini", triggerType: "coding", triggerIndex: i, icon: "🍪", title: "Quick reset unlocked", description: "Step away for a few minutes, enjoy a favourite drink or stretch before the next challenge.", reason: "You finished a coding challenge." }));
-      (machine || []).forEach((t, i) => out.push({ id: `fallback-machine-${i + 1}`, source: "fallback", type: "mini", triggerType: "machine", triggerIndex: i, icon: "🎵", title: "Builder's break", description: "Take a short screen break and enjoy a song or another small no-cost treat.", reason: "You completed a hands-on build." }));
-      out.push({ id: "fallback-track-complete", source: "fallback", type: "grand", triggerType: "track", icon: "🏆", title: "Your finish-line surprise", description: "Celebrate completing the entire learning track with a meaningful reward that fits your preferences and budget.", reason: "You completed the full learning track." }); return out;
-    }
-    rewards = defaultRewardsForTrack(DATA.modules, DATA.coding || [], DATA.machine || []);
+    let DATA = { schemaVersion: 4, modules: [], coding: [], machine: [] };
+    let rewards = [];
     let state = { topics: [], completedTasks: [], taskReviews: {}, coding: [], machine: [], claimed: [], lastDay: null, streak: 0, topicMastery: {}, questionStates: {}, sessions: [], activeSession: null, workspaceSections: [], workspaceItems: [] };
     let view = "modules", phase = "all", query = "", activeReward = -1, activeModule = -1, recentTopic = -1;
     let dashboardNextAction = null;
@@ -7250,22 +7243,58 @@ input,select,textarea{min-width:0}
         probe.src = imageUrl;
       }
     }
+    function canonicalActivityCategory(type) {
+      const value = String(type || "").toLowerCase();
+      if (["topic", "subtopic", "lesson", "concept"].includes(value)) return "topics";
+      if (["challenge", "interview_question", "question"].includes(value)) return "questions";
+      return "practical";
+    }
     function restoreTrackContent(savedTrack) {
-      const restoredTrack = savedTrack && savedTrack.format === "learning-quest-content"
-        ? (Array.isArray(savedTrack.rewards) && savedTrack.rewards.length
-            ? savedTrack
-            : { ...savedTrack, rewards: defaultRewardsForTrack(savedTrack.modules || [], savedTrack.coding || [], savedTrack.machine || []) })
-        : null;
-      if (!restoredTrack || validateContentPack(restoredTrack).length) throw new Error("The saved track is invalid.");
-      TRACK = { ownerName: restoredTrack.track.ownerName || "Learner", name: restoredTrack.track.name, subtitle: restoredTrack.track.subtitle || "", description: restoredTrack.track.description || "" };
-      DATA = { modules: restoredTrack.modules.map((m, i) => ({
-        number: i + 1,
-        title: m.title.trim(),
-        topics: flattenTopics(m.topics),
-        questions: m.questions || [],
-        tasks: m.tasks || []
-      })), coding: restoredTrack.coding || [], machine: restoredTrack.machine || [] };
-      rewards = restoredTrack.rewards;
+      const isCanonical = savedTrack && savedTrack.format === "learning-quest-content"
+        && Number(savedTrack.schemaVersion) >= 4
+        && Array.isArray(savedTrack.modules)
+        && savedTrack.modules.every(module => Array.isArray(module.activities));
+      const restoredTrack = savedTrack && savedTrack.format === "learning-quest-content" ? savedTrack : null;
+      if (!restoredTrack || (!isCanonical && validateContentPack(restoredTrack).length)) {
+        throw new Error("The saved track is invalid or has not been migrated to canonical storage V4.");
+      }
+      TRACK = { ownerName: restoredTrack.track?.ownerName || "Learner", name: restoredTrack.track?.name || "Learning track", subtitle: restoredTrack.track?.subtitle || "", description: restoredTrack.track?.description || "" };
+      if (isCanonical) {
+        DATA = {
+          schemaVersion: 4,
+          modules: restoredTrack.modules.map((module, moduleIndex) => {
+            const counts = { topics: 0, questions: 0, practical: 0 };
+            const activities = (module.activities || []).map(activity => {
+              const category = canonicalActivityCategory(activity.type);
+              const categoryIndex = counts[category]++;
+              return { ...activity, id: String(activity.id), category, categoryIndex, title: String(activity.title || "Untitled activity") };
+            });
+            return {
+              id: String(module.id), number: module.number || moduleIndex + 1,
+              title: String(module.title || "Untitled module"), summary: module.summary || "",
+              activities,
+              topics: activities.filter(a => a.category === "topics").map(a => a.title),
+              questions: activities.filter(a => a.category === "questions").map(a => a.title),
+              tasks: activities.filter(a => a.category === "practical").map(a => a.title),
+              topicActivityIds: activities.filter(a => a.category === "topics").map(a => a.id),
+              questionActivityIds: activities.filter(a => a.category === "questions").map(a => a.id),
+              taskActivityIds: activities.filter(a => a.category === "practical").map(a => a.id)
+            };
+          }),
+          coding: [], machine: []
+        };
+        activeTrackModuleIds = DATA.modules.map(module => module.id);
+        activeTrackTopicIds = DATA.modules.flatMap(module => module.topicActivityIds);
+        activeTrackQuestionIds = DATA.modules.flatMap(module => module.questionActivityIds);
+        activeTrackTaskIds = DATA.modules.flatMap(module => module.taskActivityIds);
+        activeTrackActivityIds = DATA.modules.flatMap(module => module.activities.map(activity => activity.id));
+      } else {
+        DATA = { schemaVersion: 1, modules: restoredTrack.modules.map((m, i) => ({
+          number: i + 1, title: m.title.trim(), topics: flattenTopics(m.topics),
+          questions: m.questions || [], tasks: m.tasks || [], activities: []
+        })), coding: restoredTrack.coding || [], machine: restoredTrack.machine || [] };
+      }
+      rewards = Array.isArray(restoredTrack.rewards) ? restoredTrack.rewards : [];
       rebuildIndexes();
     }
     function clearActiveTrack() {
@@ -7273,6 +7302,7 @@ input,select,textarea{min-width:0}
       activeTrackTopicIds = [];
       activeTrackQuestionIds = [];
       activeTrackTaskIds = [];
+      activeTrackActivityIds = [];
       activeTrackModuleIds = [];
       activeSessionId = null;
       TRACK = {
@@ -7281,7 +7311,7 @@ input,select,textarea{min-width:0}
         subtitle: "Your personal learning space",
         description: "Choose a track to continue, or create one around your goals."
       };
-      DATA = { modules: [], coding: [], machine: [] };
+      DATA = { schemaVersion: 4, modules: [], coding: [], machine: [] };
       rewards = [];
       state = normalizeProgressState(null, DATA);
       rebuildIndexes();
@@ -8687,31 +8717,20 @@ input,select,textarea{min-width:0}
         moduleTabSelection.clear();
       }
 
+      const { error: rewardEnsureError } = await supabaseClient.rpc("ensure_track_rewards_v4", { p_track: activeTrackId });
+      if (rewardEnsureError) throw rewardEnsureError;
       const { data: pack, error: exportError } = await FollowPathApi.tracks.getContent({ p_track: activeTrackId });
       if (exportError) throw exportError;
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       if (!pack) throw new Error("The active learning track could not be loaded.");
       restoreTrackContent(pack);
+      if (DATA.schemaVersion !== 4) throw new Error("This track is not using canonical storage V4 yet.");
       restoreLearningPosition(expectedUserId, activeTrackId);
       renderPhases();
       updateViewHeader();
-      if (Array.isArray(pack.rewards) && pack.rewards.length) {
-        const { error: rewardSyncError } = await supabaseClient.rpc("sync_track_rewards", { p_track: activeTrackId, p_rewards: pack.rewards });
-        if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
-        if (rewardSyncError) {
-          console.error("Could not sync this track's rewards:", rewardSyncError);
-          toast("Your track is ready, but its rewards haven’t synced yet. Try again in a moment.");
-        }
-      }
 
-      const [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult] = await Promise.all([
-        supabaseClient.from("track_modules").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("track_topics").select("*").eq("track_id", activeTrackId).is("parent_topic_id", null).order("position"),
-        supabaseClient.from("interview_questions").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("practice_tasks").select("*").eq("track_id", activeTrackId).order("position"),
-        supabaseClient.from("topic_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("interview_question_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
-        supabaseClient.from("practice_task_progress").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId),
+      const [itemProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult] = await Promise.all([
+        supabaseClient.rpc("get_track_item_progress", { p_track: activeTrackId }),
         supabaseClient.from("focus_sessions").select("*").eq("user_id", expectedUserId).eq("track_id", activeTrackId).order("started_at"),
         supabaseClient.from("workspace_sections").select("*").eq("track_id", activeTrackId).order("position"),
         supabaseClient.from("workspace_items").select("*").eq("track_id", activeTrackId).order("position"),
@@ -8719,41 +8738,40 @@ input,select,textarea{min-width:0}
         supabaseClient.from("reward_claims").select("reward_id,reward:rewards!reward_claims_reward_id_fkey(title,track_id)").eq("user_id", expectedUserId).eq("track_id", activeTrackId)
       ]);
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
-      for (const result of [modulesResult, topicsResult, questionsResult, tasksResult, topicProgressResult, questionProgressResult, taskProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult]) {
+      for (const result of [itemProgressResult, sessionsResult, workspaceSectionsResult, workspaceItemsResult, workspaceItemProgressResult, rewardClaimsResult]) {
         if (result.error) throw result.error;
       }
 
-      activeTrackModuleIds = (modulesResult.data || []).map(row => row.id);
-      const orderRowsByModule = (rows) => {
-        const rowsByModule = new Map(activeTrackModuleIds.map(moduleId => [moduleId, []]));
-        (rows || []).forEach(row => {
-          const moduleRows = rowsByModule.get(row.module_id);
-          if (moduleRows) moduleRows.push(row);
-        });
-        rowsByModule.forEach(moduleRows => moduleRows.sort((a, b) => a.position - b.position));
-        return activeTrackModuleIds.flatMap(moduleId => rowsByModule.get(moduleId) || []);
-      };
-      activeTrackTopicIds = orderRowsByModule(topicsResult.data).map(row => row.id);
-      activeTrackQuestionIds = orderRowsByModule(questionsResult.data).map(row => row.id);
-      activeTrackTaskIds = orderRowsByModule(tasksResult.data).map(row => row.id);
+      activeTrackModuleIds = DATA.modules.map(module => module.id);
+      activeTrackTopicIds = DATA.modules.flatMap(module => module.topicActivityIds);
+      activeTrackQuestionIds = DATA.modules.flatMap(module => module.questionActivityIds);
+      activeTrackTaskIds = DATA.modules.flatMap(module => module.taskActivityIds);
+      activeTrackActivityIds = DATA.modules.flatMap(module => module.activities.map(activity => activity.id));
 
-      const completedTopicIds = new Set((topicProgressResult.data || []).filter(row => row.completed_at).map(row => row.topic_id));
-      state.topics = activeTrackTopicIds.flatMap((id, index) => completedTopicIds.has(id) ? [index] : []);
-      state.topicMastery = Object.fromEntries((topicProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTopicIds.indexOf(row.topic_id);
-        return index >= 0 && row.mastery ? [[index, row.mastery]] : [];
+      const itemProgressById = new Map((itemProgressResult.data || []).map(row => [String(row.item_id), row]));
+      state.topics = activeTrackTopicIds.flatMap((id, index) =>
+        itemProgressById.get(String(id))?.status === "completed" ? [index] : []
+      );
+      state.topicMastery = Object.fromEntries(activeTrackTopicIds.flatMap((id, index) => {
+        const row = itemProgressById.get(String(id));
+        if (!row) return [];
+        const mastery = row.evidence?.mastery || row.evidence?.legacyMastery
+          || (row.status === "in_progress" ? "review" : "learning");
+        return [[index, mastery]];
       }));
-      state.questionStates = Object.fromEntries((questionProgressResult.data || []).flatMap(row => {
-        const index = activeTrackQuestionIds.indexOf(row.question_id);
-        return index >= 0 && row.state ? [[index, row.state]] : [];
+      state.questionStates = Object.fromEntries(activeTrackQuestionIds.flatMap((id, index) => {
+        const row = itemProgressById.get(String(id));
+        if (!row) return [];
+        const value = row.evidence?.questionState
+          || (row.status === "completed" ? "practised" : row.status === "in_progress" ? "review" : "new");
+        return [[index, value]];
       }));
-      state.completedTasks = (taskProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTaskIds.indexOf(row.task_id);
-        return row.completed_at && index >= 0 ? [index] : [];
-      });
-      state.taskReviews = Object.fromEntries((taskProgressResult.data || []).flatMap(row => {
-        const index = activeTrackTaskIds.indexOf(row.task_id);
-        return index >= 0 && row.reviewed_at ? [[index, true]] : [];
+      state.completedTasks = activeTrackTaskIds.flatMap((id, index) =>
+        itemProgressById.get(String(id))?.status === "completed" ? [index] : []
+      );
+      state.taskReviews = Object.fromEntries(activeTrackTaskIds.flatMap((id, index) => {
+        const row = itemProgressById.get(String(id));
+        return row?.evidence?.reviewed ? [[index, true]] : [];
       }));
 
       const claimedTitles = new Set(
@@ -8772,6 +8790,7 @@ input,select,textarea{min-width:0}
       const activeSession = (sessionsResult.data || []).find(row => row.status === "active");
       activeSessionId = activeSession?.id || null;
       state.sessions = finishedSessions;
+      const savedActivityId = activeSession?.activity_item_id || activeSession?.topic_id || null;
       state.activeSession = activeSession ? {
         startedAt: new Date(activeSession.started_at).getTime(),
         topicsAtStart: Number(activeSession.topics_completed || 0),
@@ -8779,8 +8798,9 @@ input,select,textarea{min-width:0}
         pausedMs: Number(activeSession.accumulated_paused_seconds || 0) * 1000,
         configuredMs: Number(activeSession.configured_duration_seconds || activeSession.duration_seconds || 1800) * 1000,
         title: activeSession.title || "Focus session",
-        moduleIndex: activeSession.module_id ? activeTrackModuleIds.indexOf(activeSession.module_id) : activeModule,
-        topicIndex: activeSession.topic_id ? activeTrackTopicIds.indexOf(activeSession.topic_id) : recentTopic
+        moduleIndex: activeTrackModuleIds.indexOf(activeSession.module_item_id || activeSession.module_id),
+        topicIndex: activeTrackTopicIds.indexOf(savedActivityId),
+        activityId: savedActivityId
       } : null;
       state.workspaceSections = workspaceSectionsResult.data || [];
       const workspaceProgressByItem = new Map(
