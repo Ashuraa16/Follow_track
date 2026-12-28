@@ -6791,19 +6791,6 @@ input,select,textarea{min-width:0}
             <input id="authPasswordConfirm" type="password" autocomplete="new-password">
           </label>
           <button class="btn subtle" id="authForgotPassword" type="button">Forgot your password?</button>
-          <details class="auth-legacy-recovery" id="authLegacyRecovery">
-            <summary>Recover browser-only data</summary>
-            <p>Old browser data is not linked to an account and will never be imported automatically. Only review or download it if you recognize it as yours.</p>
-            <label class="auth-legacy-confirm">
-              <input id="authLegacyConfirm" type="checkbox">
-              <span>I recognize this device's old browser-only data and want to review its backups.</span>
-            </label>
-            <div class="auth-migration-tools" id="authMigrationTools" hidden>
-              <button class="btn subtle" id="authExportTrack" type="button" hidden>Download track file</button>
-              <button class="btn subtle" id="authExportProgress" type="button" hidden>Download progress backup</button>
-              <p id="authLegacyMessage" role="status" aria-live="polite"></p>
-            </div>
-          </details>
           <p class="auth-error" id="authError" role="alert" aria-live="polite" hidden></p>
           <button class="btn primary auth-submit" id="authSubmit" type="submit">Sign in</button>
         </form>
@@ -7231,9 +7218,6 @@ input,select,textarea{min-width:0}
       el.classList.toggle("storage-saved", status === "saved");
       el.setAttribute("aria-label", labelText + ". " + detail);
       el.title = detail;
-    }
-    function legacyStorageGet(key) {
-      try { return window.localStorage.getItem(key) } catch (e) { console.warn("Legacy browser data is unavailable:", e); return null }
     }
     function rebuildIndexes() {
       starts = []; qStarts = []; taskStarts = []; let sum = 0, qSum = 0, taskSum = 0;
@@ -7830,12 +7814,6 @@ input,select,textarea{min-width:0}
     function clearAuthMessage() {
       authMessageType = "error";
       showAuthMessage("");
-    }
-    function readLegacyJson(key) {
-      const raw = legacyStorageGet(key);
-      if (!raw) return null;
-      try { return JSON.parse(raw) }
-      catch (e) { console.warn(`Legacy data "${key}" could not be parsed:`, e); return null }
     }
     function shareLinkUrl(code) {
       const shareUrl = new URL("https://followpath.vercel.app/follow-path");
@@ -8825,7 +8803,6 @@ input,select,textarea{min-width:0}
       $("authOverlay").hidden = false;
       $("authModeTabs").hidden = true;
       $("authForm").hidden = true;
-      $("authLegacyRecovery").hidden = true;
       $("authPrivacyNote").hidden = true;
       $("authStatusActions").hidden = !retryAction && !allowSignOut;
       $("authStatusRetry").hidden = !retryAction;
@@ -9171,7 +9148,6 @@ input,select,textarea{min-width:0}
       $("authModeTabs").hidden = true;
       $("authForm").hidden = false;
       $("authStatusActions").hidden = true;
-      $("authLegacyRecovery").hidden = true;
       $("authPrivacyNote").hidden = true;
       setAuthMode("recovery");
     }
@@ -9221,12 +9197,6 @@ input,select,textarea{min-width:0}
       $("authStatusActions").hidden = true;
       $("authPrivacyNote").hidden = isRecovery;
       $("authForgotPassword").hidden = mode !== "signin";
-      $("authLegacyRecovery").hidden = mode !== "signin";
-      if (mode !== "signin") {
-        $("authLegacyRecovery").open = false;
-        $("authLegacyConfirm").checked = false;
-        $("authMigrationTools").hidden = true;
-      }
       $("authSigninTab").classList.toggle("active", mode === "signin");
       $("authSignupTab").classList.toggle("active", mode === "signup");
       $("authSigninTab").setAttribute("aria-pressed", String(mode === "signin"));
@@ -9364,43 +9334,6 @@ input,select,textarea{min-width:0}
     $("authSignupTab")?.addEventListener("click", () => setAuthMode("signup"));
     $("authNavButton")?.addEventListener("click", () => {
       window.location.assign("/pages/auth/login.html?return=" + encodeURIComponent("/pages/app/dashboard.html"));
-    });
-    $("authLegacyConfirm")?.addEventListener("change", () => {
-      const confirmed = $("authLegacyConfirm").checked;
-      $("authMigrationTools").hidden = !confirmed;
-      $("authExportTrack").hidden = true;
-      $("authExportProgress").hidden = true;
-      $("authLegacyMessage").textContent = "";
-      if (!confirmed) return;
-      const legacyTrack = readLegacyJson("learningQuestTrackContent");
-      const legacyProgress = readLegacyJson("devAngularQuestPremium_v3");
-      $("authExportTrack").hidden = !legacyTrack;
-      $("authExportProgress").hidden = !legacyProgress;
-      $("authLegacyMessage").textContent = legacyTrack || legacyProgress
-        ? "Found unlinked browser data. It has not been loaded into Follow Path."
-        : "No legacy browser-only backup was found.";
-    });
-    $("authExportTrack")?.addEventListener("click", () => {
-      const legacyTrack = readLegacyJson("learningQuestTrackContent");
-      if (!legacyTrack) {
-        $("authLegacyMessage").textContent = "The browser-only track backup is no longer available.";
-        return;
-      }
-      const trackName = legacyTrack.track?.name || "Follow Path";
-      downloadJSON(legacyTrack, `${trackName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.followtrack`);
-    });
-    $("authExportProgress")?.addEventListener("click", () => {
-      const legacyProgress = readLegacyJson("devAngularQuestPremium_v3");
-      if (!legacyProgress) {
-        $("authLegacyMessage").textContent = "The browser-only progress backup is no longer available.";
-        return;
-      }
-      const legacyTrack = readLegacyJson("learningQuestTrackContent");
-      const trackName = legacyTrack?.track?.name || "Follow Path";
-      downloadJSON(
-        { format: "learning-quest-progress", schemaVersion: 1, trackName, state: legacyProgress },
-        `${trackName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-progress.questbackup`
-      );
     });
     $("authStatusRetry")?.addEventListener("click", async () => {
       const retry = authLifecycle.retryAction;
