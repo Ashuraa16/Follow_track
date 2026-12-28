@@ -729,7 +729,13 @@
       if (user.user_id === currentUserId) deleteButton.disabled = true;
       dangerGroup.append(deleteButton);
 
-      grid.append(profileGroup, emailGroup, trackGroup, roleGroup, specialGroup, securityGroup, dangerGroup);
+      const cloneGroup=createAdminGroup("Clone account","Copy profile defaults into a new account; unique login details are required.");
+      const cloneButton=createAdminButton("Clone this user","admin-button secondary");
+      cloneButton.dataset.cloneUser=user.user_id;
+      cloneButton.dataset.cloneName=user.display_name||"";
+      cloneButton.dataset.cloneSpecial=user.is_special_user?"true":"false";
+      cloneGroup.append(cloneButton);
+      grid.append(profileGroup, emailGroup, trackGroup, roleGroup, specialGroup, securityGroup, cloneGroup, dangerGroup);
       details.append(grid);
       card.append(header, meta, details);
       list.append(card);
@@ -1121,6 +1127,10 @@
   document.querySelector("[data-activity-prev]").addEventListener("click", () => { pages.activity = Math.max(0, pages.activity - 1); void loadActivity(); });
   document.querySelector("[data-activity-next]").addEventListener("click", () => { pages.activity += 1; void loadActivity(); });
 
+  document.querySelector("[data-users-table]").addEventListener("click",event=>{
+    const button=event.target.closest("[data-clone-user]");
+    if(button)openUserDialog({display_name:button.dataset.cloneName,is_special_user:button.dataset.cloneSpecial==="true"});
+  });
   document.querySelector("[data-users-table]").addEventListener("submit", async event => {
     event.preventDefault();
     const profileForm = event.target.closest("[data-profile-form]");
