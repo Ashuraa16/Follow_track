@@ -458,8 +458,8 @@
 # FOLLOW TRACK: MOTHER PROMPT V7.0
 ## Dynamic AI Learning Architect
 
-Library release: V7.0 (Supabase V3-compatible revision). This is the application prompt baseline; promptVersion remains 6.0 for the currently deployed database validator.
-The runtime must inject PROMPT_VERSION as "6.0". The curriculum schemaVersion remains independently controlled by the application schema.
+Library release: V7.0 (dynamic V4 curriculum contract). The test prompt emits schemaVersion 4 and promptVersion 7.0.
+The runtime must inject PROMPT_VERSION as "7.0". The curriculum schemaVersion is 4 for this V4 contract.
 
 This library is assembled per request. You receive the core pack plus the packs that apply.
 
@@ -5001,7 +5001,7 @@ const FPValidator = (() => {
   // 2. Format
   const v3 = d.format === 'follow-track-curriculum', v1 = d.format === 'learning-quest-content';
   R.format = typeof d.format === 'string' ? d.format : null; R.schemaVersion = d.schemaVersion ?? null;
-  const want = 'Use follow-track-curriculum (schemaVersion 3, promptVersion "6.0") or learning-quest-content (schemaVersion 1).';
+  const want = 'Use follow-track-curriculum (schemaVersion 4, promptVersion "7.0").';
   if (d.format === 'follow-track-error') E('format','GENERATION_ERROR','format',String(d.message || 'ChatGPT could not build a track.'),'Adjust your goal and generate the file again.');
   else if (!v3 && !v1) E('format','UNKNOWN_FORMAT','format','The format is missing or not recognised.',want);
   else if (d.schemaVersion !== (v3 ? 3 : 1)) E('format','UNSUPPORTED_SCHEMA_VERSION','schemaVersion',`Version ${JSON.stringify(d.schemaVersion)} is not supported for ${d.format}.`,want);
