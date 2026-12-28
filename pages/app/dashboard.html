@@ -18104,7 +18104,7 @@ if (window.FollowPath) return; // initialise once
 const FPValidator = (() => {
  const CFG = { maxBytes: 5*1024*1024 };
  const STAGES = [['file','File integrity'],['format','Format detection'],['schema','Schema validation'],['integrity','Curriculum integrity'],['quality','Quality assessment']];
- const TYPES = 'lesson concept reading video exercise drill coding_task research_task project quiz reflection simulation field_practice review checkpoint other'.split(' ');
+ const TYPES = 'topic subtopic lesson concept challenge interview_question question exercise drill coding_task project simulation research_task checkpoint reflection practical_task reading video quiz field_practice review other'.split(' ');
  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), text = v => typeof v === 'string' && v.trim() !== '', int = v => Number.isInteger(v) && v >= 0;
  const list = v => Array.isArray(v) ? v : [], norm = v => String(v).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
@@ -18152,13 +18152,13 @@ const FPValidator = (() => {
   reached = 1;
 
   // 2. Format
-  const v3 = d.format === 'follow-track-curriculum', v1 = d.format === 'learning-quest-content';
+  const v3 = d.format === 'follow-track-curriculum', v4 = d.format === 'learning-quest-content';
   R.format = typeof d.format === 'string' ? d.format : null; R.schemaVersion = d.schemaVersion ?? null;
-  const want = 'Use follow-track-curriculum (schemaVersion 3, promptVersion "6.0") or learning-quest-content (schemaVersion 1).';
+  const want = 'Use follow-track-curriculum (schemaVersion 3, promptVersion "7.0") or learning-quest-content (schemaVersion 4).';
   if (d.format === 'follow-track-error') E('format','GENERATION_ERROR','format',String(d.message || 'ChatGPT could not build a track.'),'Adjust your goal and generate the file again.');
-  else if (!v3 && !v1) E('format','UNKNOWN_FORMAT','format','The format is missing or not recognised.',want);
-  else if (d.schemaVersion !== (v3 ? 3 : 1)) E('format','UNSUPPORTED_SCHEMA_VERSION','schemaVersion',`Version ${JSON.stringify(d.schemaVersion)} is not supported for ${d.format}.`,want);
-  else if (v3 && d.promptVersion !== '6.0') E('format','UNSUPPORTED_PROMPT_VERSION','promptVersion','promptVersion must be "6.0".',want);
+  else if (!v3 && !v4) E('format','UNKNOWN_FORMAT','format','The format is missing or not recognised.',want);
+  else if (d.schemaVersion !== (v3 ? 3 : 4)) E('format','UNSUPPORTED_SCHEMA_VERSION','schemaVersion',`Version ${JSON.stringify(d.schemaVersion)} is not supported for ${d.format}.`,want);
+  else if (v3 && d.promptVersion !== '7.0') E('format','UNSUPPORTED_PROMPT_VERSION','promptVersion','promptVersion must be "7.0".',want);
   if (R.errors.length) return done();
   reached = 5;
 
@@ -18278,34 +18278,27 @@ const FPValidator = (() => {
     if (int(t.estimatedDurationMinutes) && (t.estimatedDurationMinutes < 60 || t.estimatedDurationMinutes > 60000)) W('UNUSUAL_TRACK_DURATION','track.estimatedDurationMinutes','Total duration is unusually short or long.');
    }
   } else {
-   need(d,'',{track:'object',modules:'list',rewards:'array'});
-   if (isObj(d.track)) { need(d.track,'track',{name:'text'}); need(d.track,'track',{subtitle:'string',description:'string',domain:'string',goal:'string',level:'string'},true); short(d.track.description,'track.description'); }
-   const strings = (v,p) => { if (v === undefined) return; if (!Array.isArray(v)) return E('schema','INVALID_FIELD',p,'This must be an array.','Use an array of strings.'); v.forEach((s,i) => text(s) || E('schema','INVALID_ITEM',`${p}[${i}]`,'This must be a non-empty string.','Add text or remove it.')); };
-   const titled = (x,p) => text(x) || (isObj(x) && text(x.title)) || E('schema','MISSING_TITLE',p,'This needs a title.','Use a non-empty string or an object with a title.');
+   need(d,'',{track:'object',modules:'list'});
+   if (isObj(d.track)) need(d.track,'track',{name:'text',subtitle:'string',description:'string'},true);
    each(d.modules,'modules',(m,p) => {
-    need(m,p,{title:'text',topics:'array'}); strings(m.questions,`${p}.questions`); strings(m.tasks,`${p}.tasks`);
-    list(m.topics).forEach((x,i) => { S.topics++; titled(x,`${p}.topics[${i}]`); if (isObj(x)) strings(x.subtopics,`${p}.topics[${i}].subtopics`); });
-    repeats(list(m.topics),'REPEATED_TOPIC',`${p}.topics`); shape(list(m.topics).length,p);
+    need(m,p,{title:'text',activities:'list'});
+    const items = list(m.activities);
+    S.topics += items.length;
+    items.forEach((activity,i) => {
+     const at = `${p}.activities[${i}]`;
+     need(activity,at,{title:'text',position:'int'},true);
+     const type = activity.type || activity.itemType;
+     if (!TYPES.includes(type)) E('schema','UNSUPPORTED_ACTIVITY_TYPE',`${at}.type`,`"${type}" is not a supported activity type.`,`Use one of: ${TYPES.join(', ')}.`);
+     if (activity.required !== undefined && typeof activity.required !== 'boolean') E('schema','INVALID_FIELD',`${at}.required`,'required must be a boolean.','Use true or false.');
+     if (activity.content !== undefined && !isObj(activity.content)) E('schema','INVALID_FIELD',`${at}.content`,'content must be an object.','Use an object.');
+     if (activity.resources !== undefined && !Array.isArray(activity.resources)) E('schema','INVALID_FIELD',`${at}.resources`,'resources must be an array.','Use an array.');
+     if (activity.completionCriteria !== undefined && !Array.isArray(activity.completionCriteria)) E('schema','INVALID_FIELD',`${at}.completionCriteria`,'completionCriteria must be an array.','Use an array.');
+     if (activity.dependencies !== undefined && !Array.isArray(activity.dependencies)) E('schema','INVALID_FIELD',`${at}.dependencies`,'dependencies must be an array.','Use an array.');
+     if (text(activity.title) && typeof activity.title === 'string') short(activity.description || '',`${at}.description`);
+    });
+    repeats(items,'REPEATED_ACTIVITY',`${p}.activities`);
+    shape(items.length,p);
    });
-   for (const k of ['coding','machine']) if (d[k] !== undefined) { if (!Array.isArray(d[k])) E('schema','INVALID_FIELD',k,`"${k}" must be an array.`,'Use an array of tasks.'); else d[k].forEach((x,i) => titled(x,`${k}[${i}]`)); }
-   const size = {module:list(d.modules).length, coding:list(d.coding).length, machine:list(d.machine).length}, ids = new Set(), used = new Set();
-   let finals = 0;
-   const R_ = (c,p,m,s) => E('integrity',c,p,m,s);
-   each(d.rewards,'rewards',(r,p) => {
-    need(r,p,{id:'text',type:'text',title:'text',description:'text',icon:'text',triggerType:'text'});
-    if (text(r.id)) { if (ids.has(r.id)) R_('DUPLICATE_REWARD_ID',`${p}.id`,`Reward ID "${r.id}" is repeated.`,'Use unique IDs.'); ids.add(r.id); }
-    if (r.triggerType === 'track') { finals++; if ('triggerIndex' in r) R_('UNEXPECTED_TRIGGER_INDEX',`${p}.triggerIndex`,'Track rewards must not have triggerIndex.','Remove triggerIndex.'); }
-    else if (['module','coding','machine'].includes(r.triggerType)) {
-     const slot = `${r.triggerType}:${r.triggerIndex}`;
-     if (!int(r.triggerIndex) || r.triggerIndex >= size[r.triggerType]) R_('INVALID_TRIGGER_INDEX',`${p}.triggerIndex`,`triggerIndex must point to an existing ${r.triggerType} item.`,'Use a zero-based index.');
-     else if (used.has(slot)) R_('DUPLICATE_REWARD',p,`A second reward targets ${r.triggerType} ${r.triggerIndex}.`,'Keep one.');
-     used.add(slot);
-    } else if (text(r.triggerType)) R_('INVALID_TRIGGER_TYPE',`${p}.triggerType`,'Use module, coding, machine or track.','Correct triggerType.');
-   });
-   if (Array.isArray(d.rewards)) {
-    for (const [k,n] of Object.entries(size)) for (let i=0;i<n;i++) if (!used.has(`${k}:${i}`)) R_('MISSING_REWARD',`${k==='module'?'modules':k}[${i}]`,`No reward for this ${k} item.`,`Add a reward with triggerType "${k}" and triggerIndex ${i}.`);
-    if (finals !== 1) R_('TRACK_REWARD_COUNT','rewards',`Found ${finals} track rewards. Exactly one is required.`,'Keep one reward with triggerType "track".');
-   }
   }
   const tr = isObj(d.track) ? d.track : {};
   for (const [k,words,chars,code] of [['name',4,30,'LONG_TRACK_NAME'],['subtitle',6,40,'LONG_SUBTITLE']]) {
