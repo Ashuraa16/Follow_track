@@ -2,7 +2,7 @@
   "use strict";
 
   // Readable frontend API. Database RPC names are isolated in this adapter.
-  // Keep database contracts unchanged until a separately tested migration.
+  // All track content and activity progress use canonical Supabase storage V4.
   const client = () => {
     const value = window.FollowTrackSupabase?.client;
     if (!value) throw new Error("The Follow Path data service is not ready.");
