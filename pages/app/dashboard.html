@@ -10139,7 +10139,7 @@ input,select,textarea{min-width:0}
           });
           const byCategory = category => activities.filter(activity => activity.category === category).map(activity => {
             const status = getCanonicalActivityState(moduleIndex, activity).status;
-            return { status, completed: status === "completed", review: status === "review" };
+            return { status, completed: status === "completed", review: status === "review", required: activity.required !== false };
           });
           const topics = byCategory("topics");
           const interviewQuestions = byCategory("questions");
