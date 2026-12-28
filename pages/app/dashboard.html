@@ -7238,8 +7238,8 @@ input,select,textarea{min-width:0}
     }
     function canonicalActivityCategory(type) {
       const value = String(type || "").toLowerCase();
-      if (["topic", "subtopic", "lesson", "concept"].includes(value)) return "topics";
-      if (["challenge", "interview_question", "question"].includes(value)) return "questions";
+      if (["topic", "subtopic", "lesson", "concept", "reading", "video"].includes(value)) return "topics";
+      if (["challenge", "interview_question", "question", "quiz"].includes(value)) return "questions";
       return "practical";
     }
     function restoreTrackContent(savedTrack) {
@@ -7247,7 +7247,7 @@ input,select,textarea{min-width:0}
         && Number(savedTrack.schemaVersion) >= 4
         && Array.isArray(savedTrack.modules)
         && savedTrack.modules.every(module => Array.isArray(module.activities));
-      if (!isCanonical) throw new Error("Only canonical V4 learning track packs can be opened.");
+      if (!isCanonical) throw new Error("Only canonical Supabase learning track packs can be opened.");
       const validation = validateCanonicalContentPackV4(savedTrack);
       if (validation.length) throw new Error(validation[0]);
       TRACK = {
@@ -8581,7 +8581,7 @@ input,select,textarea{min-width:0}
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       if (!pack) throw new Error("The active learning track could not be loaded.");
       restoreTrackContent(pack);
-      if (DATA.schemaVersion !== 4) throw new Error("This track is not using canonical storage V4 yet.");
+      if (DATA.schemaVersion !== 4) throw new Error("This track is not using the canonical Supabase content format yet.");
       restoreLearningPosition(expectedUserId, activeTrackId);
       renderPhases();
       updateViewHeader();
@@ -11806,7 +11806,7 @@ input,select,textarea{min-width:0}
       if (Number(pack?.schemaVersion) < 4) errors.push("Legacy track files are no longer accepted. Export the track again using the V4 format.");
       if (!pack?.track || typeof pack.track.name !== "string" || !pack.track.name.trim()) errors.push("A track name is required.");
       if (!Array.isArray(pack?.modules) || !pack.modules.length) errors.push("At least one module is required.");
-      const allowed = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task"]);
+      const allowed = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task","reading","video","quiz","field_practice","review","other"]);
       (pack?.modules || []).forEach((module, moduleIndex) => {
         if (!Array.isArray(module.activities) || !module.activities.length) errors.push("Module " + (moduleIndex + 1) + " needs at least one ordered activity.");
         (module.activities || []).forEach((activity, activityIndex) => {
