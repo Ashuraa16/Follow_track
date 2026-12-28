@@ -1309,7 +1309,7 @@ window.SHARE_CONFIG = {
       const sectionActivities = sections.flatMap((section) => Array.isArray(section.topics) ? section.topics : []);
       return {
         ...module,
-        topics: sections.length ? sectionActivities : (module.topics || []),
+        topics: sections.length ? ((Array.isArray(module.topics) && module.topics.length) ? module.topics : sectionActivities) : (module.topics || []),
         interviewQuestions: sections.length ? [] : (Array.isArray(module.interviewQuestions) ? module.interviewQuestions : (module.challenges || [])),
         practicalTasks: sections.length ? [] : (Array.isArray(module.practicalTasks) ? module.practicalTasks : (module.tasks || []))
       };
@@ -1363,13 +1363,13 @@ window.SHARE_CONFIG = {
         })),
         mainActivities: (() => {
           const sections = Array.isArray(sortedModules[i].sections) ? sortedModules[i].sections : [];
-          const all = sections.flatMap((section) => Array.isArray(section.topics) ? section.topics : []);
+          const all = (Array.isArray(sortedModules[i].topics) && sortedModules[i].topics.length) ? sortedModules[i].topics : sections.flatMap((section) => Array.isArray(section.topics) ? section.topics : []);
           const byId = new Map(all.map((activity) => [String(activity.id), activity]));
           return Array.isArray(sortedModules[i].mainSequence) && sortedModules[i].mainSequence.length
             ? sortedModules[i].mainSequence.map((entry) => byId.get(String(typeof entry === 'object' ? entry.activityId || entry.id || entry.key : entry))).filter(Boolean)
             : all;
         })(),
-        activityCount: (Array.isArray(sortedModules[i].sections) ? sortedModules[i].sections : []).reduce((n, section) => n + (Array.isArray(section.topics) ? section.topics.length : 0), 0),
+        activityCount: (Array.isArray(sortedModules[i].topics) && sortedModules[i].topics.length) ? sortedModules[i].topics.length : (Array.isArray(sortedModules[i].sections) ? sortedModules[i].sections : []).reduce((n, section) => n + (Array.isArray(section.topics) ? section.topics.length : 0), 0),
         items: { topics: T, interviewQuestions: Q, tasks: K },
         study: m.studySeconds > 0 ? fmtDur(m.studySeconds) : '—', days: '—' };
     });
