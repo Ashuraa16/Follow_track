@@ -5565,7 +5565,7 @@ const FPValidator = (() => {
     nodes[kind].push({o,p});
    };
    each(d.modules,'modules',(m,mp,i) => {
-    node(m,mp,i,'module',{summary:'string',prerequisiteModuleKeys:'array',sections:'list'});
+    node(m,mp,i,'module',{summary:'string',prerequisiteModuleKeys:'array',sections:'list',taskSections:'array'});
     let count = 0, mins = 0;
     each(m.sections,`${mp}.sections`,(s,sp,j) => {
      S.sections++;
