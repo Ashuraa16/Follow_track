@@ -12151,10 +12151,11 @@ Begin: greet me in one line about my goal above and ask your first useful questi
           if (!authUser) throw new Error("Sign in to save a local track.");
           restoreTrackContent(x);
           activeTrackId = `local-${authUser.id}`;
-          activeTrackModuleIds = DATA.modules.map((_, index) => `local-module-${index}`);
-          activeTrackTopicIds = DATA.modules.flatMap((module, mi) => module.topics.map((_, ti) => `local-topic-${mi}-${ti}`));
-          activeTrackQuestionIds = DATA.modules.flatMap((module, mi) => (module.questions || []).map((_, i) => `local-question-${mi}-${i}`));
-          activeTrackTaskIds = DATA.modules.flatMap((module, mi) => (module.tasks || []).map((_, i) => `local-task-${mi}-${i}`));
+          activeTrackModuleIds = DATA.modules.map((module, index) => String(module.id || "local-module-" + index));
+          activeTrackTopicIds = DATA.modules.flatMap(module => module.topicActivityIds || []);
+          activeTrackQuestionIds = DATA.modules.flatMap(module => module.questionActivityIds || []);
+          activeTrackTaskIds = DATA.modules.flatMap(module => module.taskActivityIds || []);
+          activeTrackActivityIds = DATA.modules.flatMap(module => (module.activities || []).map(activity => String(activity.id)));
           state = normalizeProgressState(null, DATA);
           availableTracks = [{ track_id: activeTrackId, role: "owner", track: { id: activeTrackId, ...TRACK } }];
           saveLocalOnlySnapshot(x);
