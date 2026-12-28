@@ -7199,10 +7199,7 @@ input,select,textarea{min-width:0}
       el.dataset.status = status;
       const hasPending = [...pendingProgressSnapshots.values()].some(snapshot => snapshot.userId === authUser?.id && snapshot.trackId === activeTrackId);
       const pendingAccount = accountSessionState === "pending";
-      const rejectedOffline = offlineAccessState === "rejected";
-      const deviceOnlyDetail = rejectedOffline
-        ? "Your account access was not approved. Your learning is still available on this device."
-        : "Your progress stays on this device and will not sync across devices until you sign in to an approved account.";
+      const deviceOnlyDetail = "Guest progress is saved in this browser until you sign in and import it into your account.";
       const pendingDetail = "Your account is waiting for review. Your learning is saved on this device until access is approved.";
       const copy = {
         connecting: ["Checking progress…", "Checking whether your latest learning progress is up to date."],
@@ -8298,7 +8295,7 @@ input,select,textarea{min-width:0}
       $("trackHomePage").hidden = false;
       document.querySelector(".shell").classList.add("track-home-active");
       syncMoreMenuActions();
-      if (!offlineMode) void refreshAvailableTracks().catch(error => {
+      void refreshAvailableTracks().catch(error => {
         console.error("Could not refresh the assigned track list:", error);
         $("questLibraryNote").textContent = "Could not refresh your library. Check your connection and try again.";
       });
@@ -10840,7 +10837,7 @@ input,select,textarea{min-width:0}
         if (isSuperAdmin) window.location.assign("/pages/admin/index.html");
       } else if (action === "signIn" || action === "signUp") {
         const target = action === "signUp" ? "/pages/auth/signup.html" : "/pages/auth/login.html";
-        window.location.assign(target + (offlineMode ? "?return=" + encodeURIComponent("/pages/app/dashboard.html?offline=1") : ""));
+        window.location.assign(target);
       } else if (action === "questLibrary") {
         openTrackHome();
       } else if (action === "returnToTrack") {
