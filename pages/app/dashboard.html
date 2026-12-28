@@ -7153,7 +7153,7 @@ input,select,textarea{min-width:0}
 
     let DATA = { schemaVersion: 4, modules: [], coding: [], machine: [] };
     let rewards = [];
-    let state = { topics: [], completedTasks: [], taskReviews: {}, activityStatuses: {}, coding: [], machine: [], claimed: [], lastDay: null, streak: 0, topicMastery: {}, questionStates: {}, sessions: [], activeSession: null, workspaceSections: [], workspaceItems: [] };
+    let state = { topics: [], completedTasks: [], taskReviews: {}, activityStatuses: {}, lastActivity: null, coding: [], machine: [], claimed: [], lastDay: null, streak: 0, topicMastery: {}, questionStates: {}, sessions: [], activeSession: null, workspaceSections: [], workspaceItems: [] };
     let view = "modules", phase = "all", query = "", activeReward = -1, activeModule = -1, recentTopic = -1;
     let dashboardNextAction = null;
     let focusTimerInterval = null, focusSessionNaturalEnd = null, focusRadialOpen = false;
@@ -7412,6 +7412,9 @@ input,select,textarea{min-width:0}
         topicMastery: mapValues(source.topicMastery, topicTotal, ["learning", "in_progress", "review", "confident"]),
         questionStates: mapValues(source.questionStates, questionTotal, ["new", "in_progress", "practised", "review"]),
         activityStatuses: mapActivityStatuses(source.activityStatuses),
+        lastActivity: source.lastActivity && typeof source.lastActivity === "object" && typeof source.lastActivity.title === "string"
+          ? { id: String(source.lastActivity.id || ""), title: source.lastActivity.title, moduleTitle: String(source.lastActivity.moduleTitle || ""), status: String(source.lastActivity.status || ""), updatedAt: Number(source.lastActivity.updatedAt || 0) }
+          : null,
         lastDay: typeof source.lastDay === "string" ? source.lastDay : null,
         streak: Number.isFinite(source.streak) ? Math.max(0, Math.floor(source.streak)) : 0,
         sessions, activeSession: active
@@ -8672,6 +8675,19 @@ input,select,textarea{min-width:0}
         const status = row.status === "in_progress" && reviewEvidence ? "review" : row.status;
         return status && status !== "not_started" ? [[String(id), status]] : [];
       }));
+      const latestActivity = DATA.modules.flatMap(module =>
+        (module.activities || []).map(activity => ({
+          activity, module, row: itemProgressById.get(String(activity.id))
+        }))
+      ).filter(entry => entry.row?.updated_at)
+        .sort((a,b) => new Date(b.row.updated_at).getTime() - new Date(a.row.updated_at).getTime())[0];
+      state.lastActivity = latestActivity ? {
+        id: String(latestActivity.activity.id),
+        title: latestActivity.activity.title,
+        moduleTitle: latestActivity.module.title,
+        status: state.activityStatuses[String(latestActivity.activity.id)] || latestActivity.row.status,
+        updatedAt: new Date(latestActivity.row.updated_at).getTime()
+      } : null;
       state.topicMastery = Object.fromEntries(activeTrackTopicIds.flatMap((id, index) => {
         const row = itemProgressById.get(String(id));
         if (!row || row.status === "not_started") return [];
@@ -10645,23 +10661,45 @@ input,select,textarea{min-width:0}
     function renderSession() {
       const active = state.activeSession;
       const elapsed = sessionElapsedMs(active);
+      const allActivities = DATA.modules.flatMap(module => module.activities || []);
+      const completedActivities = DATA.modules.reduce((count, module, moduleIndex) =>
+        count + (module.activities || []).filter(activity => getCanonicalActivityState(moduleIndex, activity).status === "completed").length, 0);
+      const totalActivities = allActivities.length;
+      const progressLabel = totalActivities ? completedActivities + "/" + totalActivities + " activities complete" : "No activities loaded";
+      const next = dashboardNextAction;
+      const pathComplete = next?.kind === "LEARNING PATH COMPLETE";
       const totalMs = state.sessions.reduce((a, x) => a + x.durationMs, 0);
       const status = active?.pausedAt ? "Session paused" : "Study session in progress";
       const sessionActions = active
         ? (active.pausedAt ? '<button class="session-btn session-primary" id="resumeSession">Resume session <span>▶</span></button>' : '<button class="session-btn session-primary" id="pauseSession">Pause session <span>Ⅱ</span></button>') + '<button class="session-btn" id="focusSessionOpen">Open timer</button><button class="session-btn session-cancel" id="cancelSession">End</button>'
-        : '<button class="session-btn session-primary" id="startSession">Start focused session <span>→</span></button><button class="session-btn" id="continueNextActivity">Continue learning</button>';
-      const next = dashboardNextAction;
+        : pathComplete
+          ? '<button class="session-btn session-primary" id="continueNextActivity">Review learning route <span>→</span></button>'
+          : '<button class="session-btn session-primary" id="startSession">Start focused session <span>→</span></button><button class="session-btn" id="continueNextActivity">Open next activity</button>';
       const savedModule = DATA.modules[next?.module ?? (activeModule >= 0 ? activeModule : 0)];
       const savedTopic = next?.title || (recentTopic >= 0 ? DATA.modules.reduce((found, module, mi) => found || (recentTopic >= starts[mi] && recentTopic < starts[mi] + module.topics.length ? module.topics[recentTopic - starts[mi]] : null), null) : null);
+      const lastActivity = state.lastActivity;
       const detail = active
         ? formatCountdown(Math.max(0, Number(active.configuredMs || 1800000) - elapsed)) + " remaining · " + getSessionContext(active)
-        : (next ? `${next.detail} · ${next.kind.toLocaleLowerCase()}` : savedModule ? savedModule.title : "Choose a learning track") + " · " + (state.sessions.length ? state.sessions.length + " sessions logged · " + fmtMinutes(totalMs) + " total study time" : "Your progress is saved as you go");
+        : pathComplete
+          ? progressLabel + " · Your required learning route is complete."
+          : (next ? next.detail + " · " + next.kind.toLocaleLowerCase() : savedModule ? savedModule.title : "Choose a learning track")
+            + " · " + progressLabel
+            + (lastActivity ? " · Last activity: " + lastActivity.title : " · No activity completed yet");
       const kicker = active ? status.toUpperCase() : "YOUR NEXT LEARNING STEP";
-      const title = active ? (active.title || "Focus session") : (savedTopic ? "Continue: " + savedTopic : "Choose your next learning step");
-      const sideLabel = active ? (active.pausedAt ? "Session paused" : "Session running") : next ? "NEXT IN YOUR LEARNING PATH" : "READY WHEN YOU ARE";
-      $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + title + '</div><div class="session-feature-detail">' + detail + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + sideLabel + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.activitiesCompleted || 0) + ' activities</b>').join("") + '</div></details>' : "");
+      const title = active ? (active.title || "Focus session")
+        : pathComplete ? "Learning path complete"
+        : (savedTopic ? "Continue: " + savedTopic : "Choose your next learning step");
+      const sideLabel = active ? (active.pausedAt ? "SESSION PAUSED" : "SESSION RUNNING")
+        : pathComplete ? "ALL REQUIRED ACTIVITIES COMPLETE"
+        : "NEXT ACTIVITY · " + progressLabel.toUpperCase();
+      $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + esc(title) + '</div><div class="session-feature-detail">' + esc(detail) + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + esc(sideLabel) + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.activitiesCompleted || 0) + ' activities</b>').join("") + '</div></details>' : "");
       $("startSession")?.addEventListener("click", openSessionModal);
-      $("continueNextActivity")?.addEventListener("click", goToNextLearningAction);
+      $("continueNextActivity")?.addEventListener("click", () => {
+        if (pathComplete) {
+          setView("modules"); phase = "all"; query = ""; $("search").value = ""; render();
+          $("modules")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else goToNextLearningAction();
+      });
       $("pauseSession")?.addEventListener("click", pauseOrResumeFocusSession);
       $("resumeSession")?.addEventListener("click", pauseOrResumeFocusSession);
       $("cancelSession")?.addEventListener("click", cancelFocusSession);
@@ -11023,6 +11061,10 @@ input,select,textarea{min-width:0}
       if (status === "not_started") delete statuses[id];
       else statuses[id] = status;
       state.activityStatuses = statuses;
+      state.lastActivity = {
+        id, title: activity.title, moduleTitle: DATA.modules[moduleIndex]?.title || "",
+        status, updatedAt: Date.now()
+      };
 
       if (category === "topics") {
         const index = starts[moduleIndex] + activity.categoryIndex;
