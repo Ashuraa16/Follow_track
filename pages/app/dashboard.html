@@ -7619,7 +7619,6 @@ input,select,textarea{min-width:0}
         && JSON.stringify(left.activityStatuses || []) === JSON.stringify(right.activityStatuses || []);
     }
     async function reconcileProgressAfterSaveFailure(snapshot) {
-    async function reconcileProgressAfterSaveFailure(snapshot) {
       if (!snapshot || !isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)
         || activeTrackId !== snapshot.trackId
         || !hasSameProgressValues(captureProgressSnapshot(), snapshot)) return;
@@ -7716,7 +7715,6 @@ input,select,textarea{min-width:0}
       rememberPersistedProgress(normalizedSnapshot);
       return changed;
     }
-    function settleProgressSave(success) {
     function settleProgressSave(success) {
       const resolve = progressSaveResolve;
       progressSavePromise = null;
