@@ -8741,11 +8741,9 @@ input,select,textarea{min-width:0}
         return row?.evidence?.reviewed ? [[index, true]] : [];
       }));
 
-      const claimedTitles = new Set(
-        (rewardClaimsResult.data || []).flatMap(row => row.reward?.title ? [row.reward.title] : [])
-      );
+      const claimedRewardIds = new Set((rewardClaimsResult.data || []).map(row => String(row.reward_id)));
       state.claimed = (rewards || []).flatMap((reward, index) =>
-        claimedTitles.has(reward.title) ? [index] : []
+        reward.id && claimedRewardIds.has(String(reward.id)) ? [index] : []
       );
 
       const finishedSessions = (sessionsResult.data || []).filter(row => row.status === "finished" && row.ended_at).map(row => ({
@@ -8756,7 +8754,7 @@ input,select,textarea{min-width:0}
       })).slice(-100);
       const activeSession = (sessionsResult.data || []).find(row => row.status === "active");
       activeSessionId = activeSession?.id || null;
-      state.sessions = finishedSessions;
+      state.sessions = finishedSessions.map(session => ({ ...session, activitiesCompleted: session.topicsCompleted }));
       const savedActivityId = activeSession?.activity_item_id || activeSession?.topic_id || null;
       state.activeSession = activeSession ? {
         startedAt: new Date(activeSession.started_at).getTime(),
@@ -10417,6 +10415,11 @@ input,select,textarea{min-width:0}
       });
     }
 
+    function completedLearningActivityCount() {
+      return state.topics.length
+        + Object.values(state.questionStates || {}).filter(value => value === "practised").length
+        + state.completedTasks.length;
+    }
     function fmtMinutes(ms) { let n = Math.max(0, Math.round(ms / 60000)); return n < 60 ? `${n}m` : `${Math.floor(n / 60)}h ${n % 60}m` }
     function sessionElapsedMs(active = state.activeSession) {
       if (!active) return 0;
@@ -10552,7 +10555,7 @@ input,select,textarea{min-width:0}
         activeSessionId = row.id || null;
         state.activeSession = {
           startedAt: row.started_at ? new Date(row.started_at).getTime() : Date.now(),
-          topicsAtStart: state.topics.length,
+          topicsAtStart: completedLearningActivityCount(),
           pausedAt: null,
           pausedMs: 0,
           configuredMs: minutes * 60000,
@@ -10606,7 +10609,7 @@ input,select,textarea{min-width:0}
       const active = state.activeSession;
       const elapsed = sessionElapsedMs(active);
       if (elapsed < 60000 && !naturalEnd) toast("Session logged only after one minute");
-      const topicsCompleted = Math.max(0, state.topics.length - Number(active.topicsAtStart || 0));
+      const topicsCompleted = Math.max(0, completedLearningActivityCount() - Number(active.topicsAtStart || 0));
       if (activeSessionId) {
         const { error } = await supabaseClient.rpc("finish_focus_session", { p_session: activeSessionId, p_topics_completed: topicsCompleted });
         if (error) { toast("Could not save the session. It remains active locally."); console.error(error); return; }
@@ -10703,7 +10706,7 @@ input,select,textarea{min-width:0}
       const kicker = active ? status.toUpperCase() : "YOUR NEXT LEARNING STEP";
       const title = active ? (active.title || "Focus session") : (savedTopic ? "Continue: " + savedTopic : "Choose your next learning step");
       const sideLabel = active ? (active.pausedAt ? "Session paused" : "Session running") : next ? "NEXT IN YOUR LEARNING PATH" : "READY WHEN YOU ARE";
-      $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + title + '</div><div class="session-feature-detail">' + detail + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + sideLabel + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.topicsCompleted || 0) + ' topics</b>').join("") + '</div></details>' : "");
+      $("sessionStrip").innerHTML = '<div class="session-card session-card-featured ' + (active ? "session-card-live" : "") + '"><div class="session-feature-copy"><div class="session-feature-kicker"><span class="session-pulse ' + (active && !active.pausedAt ? "live" : "") + '"></span>' + kicker + '</div><div class="session-feature-title">' + title + '</div><div class="session-feature-detail">' + detail + '</div></div><div class="session-feature-side"><div class="session-feature-meta"><span class="session-feature-icon">◷</span><span>' + sideLabel + '</span></div><div class="session-actions">' + sessionActions + '</div></div></div>' + (state.sessions.length ? '<details class="session-history"><summary>Recent sessions <span>' + state.sessions.length + '</span></summary><div>' + state.sessions.slice(-4).reverse().map(x => '<span>' + new Date(x.endedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) + '</span><b>' + fmtMinutes(x.durationMs) + ' · ' + (x.topicsCompleted || 0) + ' activities</b>').join("") + '</div></details>' : "");
       $("startSession")?.addEventListener("click", openSessionModal);
       $("continueNextActivity")?.addEventListener("click", goToNextLearningAction);
       $("pauseSession")?.addEventListener("click", pauseOrResumeFocusSession);
