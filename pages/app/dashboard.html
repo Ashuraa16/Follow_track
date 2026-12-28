@@ -12070,6 +12070,38 @@ input,select,textarea{min-width:0}
     // Save V3 imports directly from the popup handoff. Do not route through a synthetic
     // button click: that can leave the popup waiting without ever issuing the RPC.
     let pendingCreateTrackImport = false;
+    function normalizeIncomingCurriculumV7(input) {
+      const curriculum=JSON.parse(JSON.stringify(input));
+      if(!Array.isArray(curriculum.modules)||!curriculum.modules.length)throw new Error("The curriculum has no modules.");
+      const makeId=()=>crypto.randomUUID();
+      curriculum.promptVersion="7.0";curriculum.schemaVersion=3;
+      curriculum.modules.forEach((module,index)=>{
+        const sections=Array.isArray(module.sections)?module.sections:[];
+        if(sections.length===1&&String(sections[0].title||"").trim().toLowerCase()==="main section"){
+          module.taskSections=Array.isArray(module.taskSections)?module.taskSections:[];return;
+        }
+        const source=sections.filter(section=>Array.isArray(section.topics));
+        const topics=source.flatMap(section=>section.topics);
+        if(!topics.length)throw new Error("Module "+(index+1)+" has no activities for its Main Section.");
+        const main=source.find(section=>String(section.title||"").trim().toLowerCase()==="main section")||source[0]||{};
+        const oldKeys=source.map(section=>section.key).filter(Boolean);
+        module.sections=[{
+          id:main.id||makeId(),key:main.key||module.key+"-main-section",title:"Main Section",
+          summary:main.summary||module.summary||"Canonical activity journey",position:0,
+          estimatedMinutes:topics.reduce((sum,item)=>sum+Number(item.estimatedMinutes||0),0),prerequisiteSectionKeys:[],
+          topics:topics.map((item,position)=>({...item,position,dependsOnKeys:(Array.isArray(item.dependsOnKeys)?item.dependsOnKeys:[]).filter(key=>!oldKeys.includes(key))}))
+        }];
+        module.taskSections=source.map((section,position)=>({
+          id:makeId(),key:module.key+"-task-section-"+(position+1),
+          title:String(section.title||"Learning sequence "+(position+1)).trim(),
+          summary:section.summary||"A focused view of canonical activities.",position,
+          estimatedMinutes:Number(section.estimatedMinutes||section.topics.reduce((sum,item)=>sum+Number(item.estimatedMinutes||0),0)),
+          activityKeys:section.topics.map(item=>item.key).filter(Boolean)
+        })).filter(section=>section.activityKeys.length);
+      });
+      return curriculum;
+    }
+
     window.addEventListener("followpath:import", async event => {
       const detail = event.detail || {};
       const payload = detail.payload;
@@ -12085,11 +12117,14 @@ input,select,textarea{min-width:0}
       }
       pendingCreateTrackImport = true;
       try {
-        const errors = validateCurriculumV3(payload);
+        const curriculum=normalizeIncomingCurriculumV7(payload);
+        const errors = validateCurriculumV3(curriculum);
         if (errors.length) throw new Error(errors[0]);
         if (guestMode) throw new Error("Sign in with an approved account to import this curriculum.");
         if (!supabaseClient || !authUser) throw new Error("Your authenticated Supabase session is unavailable. Sign in again and retry.");
-        const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum(payload);
+        const { error: validationError } = await supabaseClient.rpc("validate_ai_curriculum_v7", { p_curriculum: curriculum });
+        if (validationError) throw validationError;
+        const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum(curriculum);
         if (error) throw error;
         if (!trackId || typeof trackId !== "string") {
           throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
