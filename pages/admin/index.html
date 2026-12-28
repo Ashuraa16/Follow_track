@@ -29,7 +29,7 @@
         <button type="button" class="is-active" data-section="overview"><span aria-hidden="true">◈</span>Overview</button>
         <button type="button" data-section="users"><span aria-hidden="true">◎</span>Users</button>
         <button type="button" data-section="tracks"><span aria-hidden="true">▱</span>Tracks</button>
-        <button type="button" data-section="access"><span aria-hidden="true">⌑</span>Access</button>
+        <button type="button" data-section="access"><span aria-hidden="true">⌑</span>Permissions</button>
         <button type="button" data-section="activity"><span aria-hidden="true">◷</span>Admin activity</button>
       </nav>
       <div class="admin-sidebar-footer">
@@ -79,10 +79,6 @@
             <div class="admin-panel-heading"><div><h3>Recent registrations</h3><p>Newest accounts from the auth database</p></div><button type="button" class="admin-text-button" data-open-section="users">View users →</button></div>
             <div class="admin-list" data-recent-users></div>
           </article>
-          <article class="admin-panel">
-            <div class="admin-panel-heading"><div><h3>Recent admin activity</h3><p>Recorded administrative actions</p></div><button type="button" class="admin-text-button" data-open-section="activity">View activity →</button></div>
-            <div class="admin-list" data-recent-activity></div>
-          </article>
         </div>
       </section>
 
@@ -91,18 +87,10 @@
           <div><h2>User directory</h2><p>Manage identity, access, learning assignments, and administrator privileges.</p></div>
           <button type="button" class="admin-button primary" data-focus-create-user>Add user</button>
         </div>
-        <details class="admin-panel admin-create-panel" data-create-user-panel>
-          <summary>Create a user account</summary>
-          <form class="admin-create-grid" data-create-user-form>
-            <label>Display name<input name="display_name" maxlength="100" required placeholder="Learner name"></label>
-            <label>Username<input name="username" maxlength="30" required placeholder="unique_username"></label>
-            <label>Email<input name="email" type="email" autocomplete="off" required placeholder="name@example.com"></label>
-            <label>Temporary password<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
-            <label>Account type<select name="account_type"><option value="user">Regular User</option><option value="special_user">Special User</option></select></label>
-            <label>Assign a learning track <span class="admin-optional">Optional</span><select name="track_id"><option value="">Do not assign now</option></select></label>
-            <div class="admin-create-actions"><button type="submit" class="admin-button primary">Create account</button><small>Creates a confirmed account. The temporary password should be shared securely.</small></div>
-          </form>
-        </details>
+        <div class="admin-create-user-cta">
+          <div><strong>Create and manage accounts</strong><p>Add one account, clone an existing learner's non-unique settings, or upload a CSV for bulk creation.</p></div>
+          <button type="button" class="admin-button primary" data-focus-create-user>Add user</button>
+        </div>
         <article class="admin-panel admin-role-summary">
           <div><h3>Super Admin roster</h3><p data-role-roster-count>Loading active administrators…</p></div>
           <small>Role changes are audited. When you are the only active Super Admin, the system requires an explicit handover to another active user before your access can be removed.</small>
@@ -129,18 +117,6 @@
         <div class="admin-section-heading">
           <div><h2>Track directory</h2><p>Create, edit, assign, archive, restore, and inspect canonical learning tracks.</p></div>
         </div>
-        <article class="admin-panel admin-import-panel">
-          <div class="admin-panel-heading"><div><h3>Import a learning track</h3><p>Upload a validated Follow Path file. Optionally assign it to a learner immediately.</p></div></div>
-          <form class="admin-create-grid" data-admin-import-track-form>
-            <label class="admin-field-wide">Track file<input name="track_file" type="file" accept=".followtrack,.learningtrack,.learningquest,.json,application/json" required></label>
-            <label>Assign to learner <span class="admin-optional">Optional</span><select name="user_id"><option value="">Keep in admin library</option></select></label>
-            <div class="admin-create-actions"><button type="submit" class="admin-button primary">Validate and import</button><small>The file is checked before it is saved. If a learner is selected, they receive a new-track notice at their next login.</small></div>
-          </form>
-          <div class="admin-form-actions">
-            <button type="button" class="admin-button secondary" data-copy-track-prompt>Copy AI track prompt</button>
-            <button type="button" class="admin-button secondary" data-download-track-prompt>Download AI track prompt</button>
-          </div>
-        </article>
         <article class="admin-panel admin-create-panel admin-create-track-launcher">
 <div class="admin-panel-heading"><div><h3>Create a learning track</h3><p>Use the same guided Follow Path creator, validation, and upload workflow as the learning workspace.</p></div><button type="button" class="admin-button primary" data-open-full-track-creator>Create track</button></div>
 <label>Optionally assign the new track to a learner <select data-admin-popup-assign-user><option value="">Keep in my admin library</option></select></label>
@@ -167,7 +143,7 @@
 
       <section class="admin-section" data-panel="access" hidden>
         <div class="admin-section-heading">
-          <div><h2>Access management</h2><p>Account restrictions and per-track access are independent.</p></div>
+          <div><h2>Permissions & restrictions</h2><p>Use this area only when you need to change what an account can access. Account status controls sign-in; track access controls one learning track.</p></div>
         </div>
         <div class="admin-access-grid">
           <form class="admin-panel admin-action-form" data-account-access-form>
@@ -218,6 +194,31 @@
           <div class="admin-pagination"><button type="button" class="admin-button secondary" data-activity-prev>Previous</button><span data-activity-page>Page 1</span><button type="button" class="admin-button secondary" data-activity-next>Next</button></div>
         </div>
       </section>
+    <dialog class="admin-modal admin-user-modal" data-user-create-dialog aria-labelledby="admin-user-modal-title">
+      <form class="admin-modal-card" data-create-user-form>
+        <header class="admin-modal-heading"><div><span class="admin-eyebrow">USER MANAGEMENT</span><h2 id="admin-user-modal-title">Create user accounts</h2><p>Create one account or bulk upload a CSV. Clone copies profile defaults, never email or username.</p></div><button type="button" class="admin-icon-button" data-close-user-modal aria-label="Close">×</button></header>
+        <div class="admin-modal-body">
+          <section class="admin-modal-section">
+            <div class="admin-panel-heading"><div><h3>Single account</h3><p>Use this for one new learner.</p></div></div>
+            <div class="admin-create-grid">
+              <label>Display name<input name="display_name" maxlength="100" required placeholder="Learner name"></label>
+              <label>Username<input name="username" maxlength="30" required placeholder="unique_username"></label>
+              <label>Email<input name="email" type="email" autocomplete="off" required placeholder="name@example.com"></label>
+              <label>Temporary password<input name="password" type="password" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters"></label>
+              <label>Account type<select name="account_type"><option value="user">Regular User</option><option value="special_user">Special User</option></select></label>
+              <label>Assign track <span class="admin-optional">Optional</span><select name="track_id"><option value="">Do not assign now</option></select></label>
+            </div>
+            <div class="admin-modal-actions"><button type="submit" class="admin-button primary">Create account</button><button type="button" class="admin-button secondary" data-reset-user-form>Clear</button></div>
+          </section>
+          <section class="admin-modal-section">
+            <div class="admin-panel-heading"><div><h3>Bulk upload users</h3><p>CSV columns: display_name, username, email, password, account_type, track_id. account_type is user or special_user.</p></div></div>
+            <label class="admin-upload-drop">Choose CSV file<input type="file" accept=".csv,text/csv" data-user-csv-file></label>
+            <div class="admin-modal-actions"><button type="button" class="admin-button secondary" data-download-user-csv-template>Download CSV template</button><button type="button" class="admin-button primary" data-bulk-create-users disabled>Create users from CSV</button></div>
+            <p class="admin-help" data-user-bulk-status>Each row is validated and created separately. Duplicate emails/usernames are reported without stopping other rows.</p>
+          </section>
+        </div>
+      </form>
+    </dialog>
     </main>
   </div>
 <meta charset="UTF-8">
