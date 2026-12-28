@@ -12182,7 +12182,7 @@ input,select,textarea{min-width:0}
         !module.title.trim() || !(module.topics.length + module.questions.length + module.tasks.length)
         || module.topics.some(topic => !(typeof topic === "object" ? topic.title : topic).trim())
       )) { toast("Every module needs a title and at least one learning activity"); return }
-      if (editorDraft.modules.some(module => module.questions.some(question => !question.trim()) || module.tasks.some(task => !task.trim()) || module.coding.some?.(item => !item.trim()) || module.machine.some?.(item => !item.trim())) || editorDraft.coding.some(item => !item.trim()) || editorDraft.machine.some(item => !item.trim())) {
+      if (editorDraft.modules.some(module => module.questions.some(question => !question.trim()) || module.tasks.some(task => !task.trim())) || editorDraft.coding.some(item => !item.trim()) || editorDraft.machine.some(item => !item.trim())) {
         toast("Remove empty activities or add their content before saving"); return
       }
       const oldData = DATA, oldState = state, oldTrack = { ...TRACK }, oldRewards = rewards;
