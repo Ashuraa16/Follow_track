@@ -11523,11 +11523,11 @@ input,select,textarea{min-width:0}
         OUTPUT_SCHEMA: 'The output schema is the "Supabase V3 compatibility contract" in this prompt.'
       };
       const mother = promptNode.textContent.replace(
-        /\\{\\{(MODE|TODAY|PROMPT_VERSION|OUTPUT_SCHEMA|PLAYBOOKS|AGE_GROUPS)\\}\\}/g,
+        /\{\{(MODE|TODAY|PROMPT_VERSION|OUTPUT_SCHEMA|PLAYBOOKS|AGE_GROUPS)\}\}/g,
         (_, key) => values[key]
       );
       const brief = {
-        goal,
+        goal: idea,
         currentLevel: level,
         desiredOutcome: goal ? [goal] : [],
         context: context || undefined,
@@ -11536,7 +11536,7 @@ input,select,textarea{min-width:0}
           rewardPreference && `Reward preference: ${rewardPreference}`
         ].filter(Boolean).join("; ") || undefined
       };
-      const learnerBlock = `<learner_brief>\\n${JSON.stringify(brief, null, 1).replace(/</g, "\\\\u003c")}\\n</learner_brief>`;
+      const learnerBlock = `<learner_brief>\n${JSON.stringify(brief, null, 1).replace(/</g, '\\u003c')}\n</learner_brief>`;
       return `OUTPUT FILE RULE: the finished track must be ONE file ending in .FOLLOWTRACK (one word, all capitals). Never .md, .json, .txt or any other type.
 
 Start CHAT_BUILD mode now. My brief is below; the instructions follow it.
