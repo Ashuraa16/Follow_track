@@ -390,9 +390,14 @@
     renderMetricCards(data);
     renderRecentUsers(Array.isArray(data.recent_registrations) ? data.recent_registrations : []);
     renderRecentActivity(Array.isArray(data.recent_activity) ? data.recent_activity.slice(0, 4) : []);
-    const summary = await rpc("admin_get_plain_summary");
     const summaryNode = document.querySelector("[data-admin-plain-summary]");
-    if (summaryNode) summaryNode.textContent = summary?.summary || "No urgent admin work is waiting.";
+    try {
+      const summary = await rpc("admin_get_plain_summary");
+      if (summaryNode) summaryNode.textContent = summary?.summary || "No urgent admin work is waiting.";
+    } catch (summaryError) {
+      if (summaryNode) summaryNode.textContent = "Your account and track lists are available. Approval summary will retry automatically.";
+      console.warn("Could not load the plain-language admin summary:", summaryError);
+    }
   }
 
   function userLabel(user) {
