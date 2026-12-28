@@ -5984,10 +5984,10 @@ input,select,textarea{min-width:0}
 #moduleList .course-activity-controls input[type=checkbox]{flex:0 0 17px}
 #moduleList .course-task-sections{display:grid;gap:10px;margin-top:18px}
 #moduleList .course-task-heading{margin:0 0 2px}
-#moduleList .course-task-section{overflow:hidden;border:1px solid #263448;border-radius:12px;background:#0b1420}
+#moduleList .course-task-section{overflow:hidden;border:1px solid rgba(92,166,184,.34);border-left:3px solid #4fa8b5;border-radius:12px;background:linear-gradient(105deg,rgba(45,119,135,.10),rgba(11,20,32,.96) 42%)}
 #moduleList .course-task-section>summary{display:grid;grid-template-columns:30px minmax(0,1fr) auto 18px;gap:11px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}
 #moduleList .course-task-section>summary::-webkit-details-marker{display:none}
-#moduleList .course-section-number{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#17243a;color:#9db5d6;font-size:10px;font-weight:800}
+#moduleList .course-section-number{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:rgba(67,151,166,.20);color:#8fd7df;font-size:10px;font-weight:800}
 #moduleList .course-section-copy{display:grid;gap:3px;min-width:0}
 #moduleList .course-section-copy b{font-size:12px;color:#e5edf8}
 #moduleList .course-section-copy small{font-size:10px;color:var(--muted);line-height:1.4}
@@ -10968,6 +10968,32 @@ input,select,textarea{min-width:0}
     function renderRewardTease() { const el = $("rewardTeaseCopy"); if (!el) return; const aiCount = rewards.filter(r => r.source !== "fallback").length; const starterCount = rewards.length - aiCount; if (aiCount && starterCount) el.textContent = `${aiCount} AI-created surprise rewards and ${starterCount} starter rewards are linked to your milestones. Earn them by completing modules and practical tasks.`; else if (aiCount) el.textContent = `${aiCount} AI-created surprise rewards are linked to your learning milestones. Earn them by completing modules and practical tasks.`; else el.textContent = `${rewards.length} starter rewards are linked to your milestones. Import an AI-created track for personalised surprises. Earn them by completing modules and practical tasks.`; el.dataset.rewardCount = String(rewards.length) }
     
     function getModuleCourseModel(module) {
+      // V4: Main Section owns each canonical activity exactly once.
+      // Task Sections are views that resolve activityKeys back to those same objects.
+      if (module && module.mainSection && Array.isArray(module.mainSection.activities)) {
+        const activities = module.mainSection.activities.map((item, index) => ({
+          ...item,
+          id: String(item.id || item.key || "activity-" + index),
+          key: String(item.key || item.id || "activity-" + index),
+          type: String(item.type || "other"),
+          title: String(item.title || "Learning activity"),
+          description: String(item.description || ""),
+          legacyType: item.legacyType || item.type || "other",
+          legacyIndex: Number.isInteger(item.legacyIndex) ? item.legacyIndex : -1
+        }));
+        const byKey = new Map();
+        activities.forEach(item => { byKey.set(item.key, item); byKey.set(item.id, item); });
+        const sections = (Array.isArray(module.taskSections) ? module.taskSections : []).map((section, si) => ({
+          id: String(section.id || section.key || "task-section-" + si),
+          title: String(section.title || "Task Section " + (si + 1)),
+          summary: String(section.summary || ""),
+          activities: (Array.isArray(section.activityKeys) ? section.activityKeys : [])
+            .map(key => byKey.get(String(key))).filter(Boolean)
+        })).filter(section => section.activities.length);
+        return {sections, sequence: activities, activities, version: 4};
+      }
+
+      // Compatibility reader for existing V3 and legacy tracks.
       const sections = [];
       const make = (kind, values) => (values || []).map((value, index) => ({
         id: kind + "-" + index, type: kind,
@@ -10999,25 +11025,8 @@ input,select,textarea{min-width:0}
       let sequence = Array.isArray(module.mainSequence)
         ? module.mainSequence.map(entry => byId.get(String(typeof entry === "object" ? entry.activityId || entry.id || entry.key : entry))).filter(Boolean)
         : [];
-      if (!sequence.length) {
-        if (sections.length > 1 && !module.taskSections) {
-          const groups = sections.map(section => section.activities.slice()), positions = groups.map(() => 0);
-          const pattern = [{group:0,take:2},{group:1,take:2},{group:0,take:2},{group:2,take:1}];
-          let guard = 0;
-          while (groups.some((group, i) => positions[i] < group.length) && guard++ < 1000) {
-            let moved = false;
-            pattern.forEach(step => {
-              const group = groups[step.group];
-              if (!group) return;
-              for (let n = 0; n < step.take && positions[step.group] < group.length; n++) {
-                sequence.push(group[positions[step.group]++]); moved = true;
-              }
-            });
-            if (!moved) break;
-          }
-        } else sequence = all.slice();
-      }
-      return {sections, sequence};
+      if (!sequence.length) sequence = all.slice();
+      return {sections, sequence, activities: all, version: 3};
     }
     function renderCourseActivity(activity, mi, surface, ordinal) {
       const title = esc(activity.title || "Learning activity"), description = esc(activity.description || "");
@@ -11041,7 +11050,7 @@ input,select,textarea{min-width:0}
       } else control = '<span class="course-activity-status">Activity</span>';
       const copy = kind === "topic" && Number.isInteger(index) && index >= 0
         ? '<button type="button" class="topic-copy-icon" data-copy-topic="' + mi + ':' + index + '" aria-label="Copy topic: ' + title + '" title="Copy activity">⧉</button>' : "";
-      return '<article class="course-activity course-activity-' + esc(kind) + '"><span class="course-activity-index">' + String(ordinal + 1).padStart(2,"0") + '</span><div class="course-activity-copy"><span class="course-activity-type">' + esc(typeLabel) + '</span><b>' + title + '</b>' + (description ? '<small>' + description + '</small>' : '') + '</div><div class="course-activity-controls">' + control + copy + '</div></article>';
+      return '<article data-activity-id="' + esc(activity.id || activity.key || '') + '" data-activity-key="' + esc(activity.key || '') + '" class="course-activity course-activity-' + esc(kind) + '"><span class="course-activity-index">' + String(ordinal + 1).padStart(2,"0") + '</span><div class="course-activity-copy"><span class="course-activity-type">' + esc(typeLabel) + '</span><b>' + title + '</b>' + (description ? '<small>' + description + '</small>' : '') + '</div><div class="course-activity-controls">' + control + copy + '</div></article>';
     }
     function renderDynamicModuleCard(module, mi, progress, options) {
       const model = getModuleCourseModel(module), sections = model.sections;
@@ -11055,7 +11064,7 @@ input,select,textarea{min-width:0}
         return false;
       };
       const sequence = model.sequence.filter(visible);
-      const total = sections.reduce((n, section) => n + section.activities.length, 0);
+      const total = model.activities.length;
       const sectionMarkup = sections.map((section, si) => {
         const activities = section.activities.filter(visible);
         if (!activities.length) return "";
@@ -11070,7 +11079,7 @@ input,select,textarea{min-width:0}
       }).join("");
       const rewardIndex = findReward("module",mi), reward = rewardIndex >= 0, pct = progress.module_progress;
       const mainMarkup = sequence.length ? sequence.map((activity, ai) => renderCourseActivity(activity,mi,"main",ai)).join("") : '<div class="section-empty">No activities match this view. Try another filter.</div>';
-      return '<div class="module-top"><div class="module-num">' + String(mi + 1).padStart(2,"0") + '</div><div class="module-title"><h3>' + esc(module.title) + '</h3><small>' + total + ' learning activities · ' + sections.length + ' task sections</small></div><div class="module-right"><div class="module-pct">' + pct + '%</div><div class="mini-track"><span style="width:' + pct + '%"></span></div></div><div class="module-arrow">⌄</div></div><div class="module-body"><div class="module-summary"><div class="summary-chips"><span class="chip">' + progress.completed_topics + '/' + progress.total_topics + ' Learning Topics</span><span class="chip">' + progress.completed_interview_questions + '/' + progress.total_interview_questions + ' Interview Questions</span><span class="chip" data-progress-category="practical">' + progress.completed_practical_tasks + '/' + progress.total_practical_tasks + ' Practical Tasks</span>' + (progress.module_completed ? '<span class="chip good">✓ Completed</span>' : '') + '</div><span class="module-completion-count"><b>' + progress.completed_required_items + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div><section class="course-main-section"><header class="course-main-heading"><div><span class="course-eyebrow">YOUR MODULE ROADMAP</span><h4>Main Section</h4><p>One continuous learning journey, combining activities from every task section in the order you should complete them.</p></div><span class="course-main-progress">' + sequence.length + ' steps</span></header><div class="course-journey-list">' + mainMarkup + '</div></section><section class="course-task-sections"><header class="course-task-heading"><div><span class="course-eyebrow">ORGANIZED LEARNING MATERIAL</span><h4>Task Sections</h4><p>Open a section to revisit its activities. Completion is shared with the Main Section.</p></div></header>' + (sectionMarkup || '<div class="section-empty">No task sections in this module.</div>') + '</section><div class="module-bottom"><small class="' + (progress.module_completed ? "done-text" : "") + '">' + (progress.module_completed ? "✓ Module complete · 50 XP earned" : progress.completed_required_items + "/" + progress.total_required_items + " required activities completed") + '</small>' + (reward ? '<span class="chip">' + (progress.module_completed ? "🎁 Reward unlocked" : "🔒 Surprise reward waiting") + '</span>' : '') + '</div>' + (reward && progress.module_completed ? '<div class="reward-unlock"><div class="r-icon">🎁</div><div><b>' + esc(rewards[rewardIndex].title) + '</b><small>' + esc(rewardDescription(rewards[rewardIndex])) + '</small></div><button class="btn primary" data-reward="' + rewardIndex + '">' + (state.claimed.includes(rewardIndex) ? "View" : "Reveal") + '</button></div>' : '') + '</div>';
+      return '<div class="module-top"><div class="module-num">' + String(mi + 1).padStart(2,"0") + '</div><div class="module-title"><h3>' + esc(module.title) + '</h3><small>' + total + ' learning activities · ' + sections.length + ' task sections</small></div><div class="module-right"><div class="module-pct">' + pct + '%</div><div class="mini-track"><span style="width:' + pct + '%"></span></div></div><div class="module-arrow">⌄</div></div><div class="module-body"><div class="module-summary"><div class="summary-chips"><span class="chip">' + progress.completed_topics + '/' + progress.total_topics + ' Learning Topics</span><span class="chip">' + progress.completed_interview_questions + '/' + progress.total_interview_questions + ' Interview Questions</span><span class="chip" data-progress-category="practical">' + progress.completed_practical_tasks + '/' + progress.total_practical_tasks + ' Practical Tasks</span>' + (progress.module_completed ? '<span class="chip good">✓ Completed</span>' : '') + '</div><span class="module-completion-count"><b>' + progress.completed_required_items + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div><section class="course-main-section"><header class="course-main-heading"><div><span class="course-eyebrow">YOUR MODULE ROADMAP</span><h4>Main Section</h4><p>Your complete learning route, in the exact order to follow. Every activity is tracked once.</p></div><span class="course-main-progress">' + sequence.length + ' steps</span></header><div class="course-journey-list">' + mainMarkup + '</div></section><section class="course-task-sections"><header class="course-task-heading"><div><span class="course-eyebrow">ALTERNATE ACTIVITY VIEWS</span><h4>Task Sections</h4><p>AI-organized collections of the same activities. Your progress is shared with the Main Section.</p></div></header>' + (sectionMarkup || '<div class="section-empty">No task sections in this module.</div>') + '</section><div class="module-bottom"><small class="' + (progress.module_completed ? "done-text" : "") + '">' + (progress.module_completed ? "✓ Module complete · 50 XP earned" : progress.completed_required_items + "/" + progress.total_required_items + " required activities completed") + '</small>' + (reward ? '<span class="chip">' + (progress.module_completed ? "🎁 Reward unlocked" : "🔒 Surprise reward waiting") + '</span>' : '') + '</div>' + (reward && progress.module_completed ? '<div class="reward-unlock"><div class="r-icon">🎁</div><div><b>' + esc(rewards[rewardIndex].title) + '</b><small>' + esc(rewardDescription(rewards[rewardIndex])) + '</small></div><button class="btn primary" data-reward="' + rewardIndex + '">' + (state.claimed.includes(rewardIndex) ? "View" : "Reveal") + '</button></div>' : '') + '</div>';
     }
 function render() {
       if (!activeTrackId) {
