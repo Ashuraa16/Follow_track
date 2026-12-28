@@ -11120,8 +11120,11 @@ input,select,textarea{min-width:0}
             '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
             '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
             '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
+            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
             '<option value="review"' + (status === "review" ? " selected" : "") + '>Needs review</option>' +
             '<option value="completed"' + (status === "completed" ? " selected" : "") + '>Completed</option>' +
+            '<option value="skipped"' + (status === "skipped" ? " selected" : "") + '>Skipped</option>' +
+            '<option value="blocked"' + (status === "blocked" ? " selected" : "") + '>Blocked</option>' +
             '</select></article>';
         }).join("");
 
