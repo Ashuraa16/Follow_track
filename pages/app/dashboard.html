@@ -12468,7 +12468,7 @@ Begin: greet me in one line about my goal above and ask your first useful questi
         const mapped = maps[type]?.get(rewardTriggerIndex(r)); return mapped === undefined ? [] : [{ ...r, triggerIndex: mapped }];
       });
       const covered = { module: new Set(), coding: new Set(), machine: new Set() }; next.forEach(r => { if (covered[r.triggerType]) covered[r.triggerType].add(r.triggerIndex) });
-      const fallback = defaultRewardsForTrack(newData.modules, newData.coding || [], newData.machine || []);
+      const fallback = [];
       fallback.forEach(r => { if (r.triggerType === "track") { if (!next.some(x => x.triggerType === "track")) next.push(r) } else if (!covered[r.triggerType].has(r.triggerIndex)) { next.push(r); covered[r.triggerType].add(r.triggerIndex) } });
       return next;
     }
