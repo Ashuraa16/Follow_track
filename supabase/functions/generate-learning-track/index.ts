@@ -64,7 +64,7 @@ function validateCurriculum(value: unknown): string[] {
   const graph = new Map<string, string[]>();
   const sequenceRanks = new Map<string, number>();
   let totalSections = 0, totalTopics = 0;
-  const types = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task"]);
+  const types = new Set(["topic","subtopic","lesson","concept","challenge","interview_question","question","exercise","drill","coding_task","project","simulation","research_task","checkpoint","reflection","practical_task","reading","video","quiz","field_practice","review","other"]);
   const addIdentity = (node: Record<string, unknown>, label: string) => {
     const id = node.id, key = String(node.key ?? "");
     if (!isUuid(id) || ids.has(String(id))) errors.push(label + " has an invalid or duplicate UUID.");
