@@ -7591,75 +7591,49 @@ input,select,textarea{min-width:0}
         taskReviewed: snapshot.taskReviewed.map(() => false)
       };
       let changed = false;
+      const saveCanonicalItem = async (itemId, status, progressPercent, evidence) => {
+        if (!itemId) return;
+        if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) throw new Error("The signed-in account changed before progress could be saved.");
+        const { data, error } = await supabaseClient.rpc("set_track_item_progress", {
+          p_track: snapshot.trackId,
+          p_item: itemId,
+          p_status: status,
+          p_progress_percent: progressPercent,
+          p_evidence: evidence
+        });
+        if (error) throw error;
+        if (!data || String(data.item_id) !== String(itemId) || data.status !== status) {
+          throw new Error("Supabase returned an unexpected canonical activity-progress row.");
+        }
+        changed = true;
+      };
+
       for (let index = 0; index < snapshot.topicIds.length; index += 1) {
         if (previous.topicCompleted[index] === snapshot.topicCompleted[index]
           && previous.topicMastery[index] === snapshot.topicMastery[index]) continue;
-        if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
-        const { data, error } = await supabaseClient.rpc("set_topic_progress", {
-          p_track: snapshot.trackId,
-          p_topic: snapshot.topicIds[index],
-          p_completed: snapshot.topicCompleted[index],
-          p_mastery: snapshot.topicMastery[index]
-        });
-        if (error) throw error;
-        if (!data || data.topic_id !== snapshot.topicIds[index] || data.track_id !== snapshot.trackId
-          || Boolean(data.completed_at) !== snapshot.topicCompleted[index]
-          || data.mastery !== snapshot.topicMastery[index]) {
-          throw new Error("Supabase returned an unexpected saved learning-topic progress row.");
-        }
-        changed = true;
+        const mastery = snapshot.topicMastery[index] || "learning";
+        const status = snapshot.topicCompleted[index] ? "completed" : mastery === "learning" ? "not_started" : "in_progress";
+        await saveCanonicalItem(snapshot.topicIds[index], status,
+          status === "completed" ? 100 : status === "in_progress" ? 25 : 0,
+          { category: "topic", mastery });
       }
 
       for (let index = 0; index < snapshot.questionIds.length; index += 1) {
         if (previous.questionStates[index] === snapshot.questionStates[index]) continue;
-        if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
-        const { data, error } = await supabaseClient.rpc("set_interview_question_progress", {
-          p_track: snapshot.trackId,
-          p_question: snapshot.questionIds[index],
-          p_state: snapshot.questionStates[index]
-        });
-        if (error) throw error;
-        if (!data || data.question_id !== snapshot.questionIds[index] || data.track_id !== snapshot.trackId
-          || data.state !== snapshot.questionStates[index]) {
-          throw new Error("Supabase returned an unexpected saved interview-question progress row.");
-        }
-        changed = true;
+        const questionState = snapshot.questionStates[index] || "new";
+        const status = questionState === "practised" ? "completed" : questionState === "review" ? "in_progress" : "not_started";
+        await saveCanonicalItem(snapshot.questionIds[index], status,
+          status === "completed" ? 100 : status === "in_progress" ? 25 : 0,
+          { category: "challenge", questionState });
       }
 
       for (let index = 0; index < snapshot.taskIds.length; index += 1) {
         if (previous.taskCompleted[index] === snapshot.taskCompleted[index]
           && previous.taskReviewed[index] === snapshot.taskReviewed[index]) continue;
-        if (!isCurrentAuthGeneration(snapshot.userId, snapshot.authGeneration)) return false;
-        const taskArguments = {
-          p_track: snapshot.trackId,
-          p_task: snapshot.taskIds[index],
-          p_completed: snapshot.taskCompleted[index],
-          p_reviewed: snapshot.taskReviewed[index]
-        };
-        let { data, error } = await supabaseClient.rpc("set_practice_task_progress", taskArguments);
-        if (error && isMissingTaskReviewRpcError(error)) {
-          const legacyResult = await supabaseClient.rpc("set_practice_task_progress", {
-            p_track: snapshot.trackId,
-            p_task: snapshot.taskIds[index],
-            p_completed: snapshot.taskCompleted[index] || snapshot.taskReviewed[index]
-          });
-          if (legacyResult.error) throw legacyResult.error;
-          data = legacyResult.data;
-          if (snapshot.taskReviewed[index]) {
-            const reviewError = new Error("Task completion was saved on this device, but its review status is still waiting to sync.");
-            reviewError.code = "TASK_REVIEW_UNAVAILABLE";
-            throw reviewError;
-          }
-          error = null;
-        }
-        if (error) throw error;
-        const shouldBeCompleted = snapshot.taskCompleted[index] || snapshot.taskReviewed[index];
-        if (!data || data.task_id !== snapshot.taskIds[index] || data.track_id !== snapshot.trackId
-          || Boolean(data.completed_at) !== shouldBeCompleted
-          || Boolean(data.reviewed_at) !== snapshot.taskReviewed[index]) {
-          throw new Error("Supabase returned an unexpected saved task-progress row.");
-        }
-        changed = true;
+        const completed = snapshot.taskCompleted[index] || snapshot.taskReviewed[index];
+        const status = completed ? "completed" : "not_started";
+        await saveCanonicalItem(snapshot.taskIds[index], status, completed ? 100 : 0,
+          { category: "practical", reviewed: Boolean(snapshot.taskReviewed[index]) });
       }
 
       if (snapshot.finishSessionId && !finishedProgressSessions.has(snapshot.finishSessionId)) {
