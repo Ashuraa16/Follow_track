@@ -1623,9 +1623,14 @@
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
     } else if (content) {
       let pack; try { pack = JSON.parse(String(new FormData(content).get("content_json") || "")); } catch { showMessage("Content JSON is invalid.", "error"); return; }
-      if (pack?.format !== "learning-quest-content" || !Array.isArray(pack.modules)) { showMessage('Expected a learning-quest-content JSON object with a "modules" array.', "error"); return; }
-      if (!window.confirm("Save the full content pack? Items omitted from the JSON may be deleted.")) return;
-      const saved = await submitForm(content, "admin_save_track_content", { p_track: content.dataset.trackContentForm, p_pack: pack }, "Full track content saved.");
+      if (pack?.format !== "follow-track-curriculum" || Number(pack.schemaVersion) !== 3 || !Array.isArray(pack.modules)) {
+        showMessage('Expected a validated Follow Path curriculum (schemaVersion 3, canonical storage V4).', "error"); return;
+      }
+      if (!window.confirm("Save this canonical curriculum? Activities omitted from the JSON will be removed from the track.")) return;
+      const saved = await submitForm(content, "save_ai_track_v4", {
+        p_track_id: content.dataset.trackContentForm,
+        p_curriculum: pack
+      }, "Canonical V4 track content saved.");
       if (saved) await Promise.all([loadTracks(), loadOverview()]);
     }
   });
