@@ -11695,23 +11695,19 @@ input,select,textarea{min-width:0}
     $("claim")?.addEventListener("click", async () => {
       if (activeReward < 0 || state.claimed.includes(activeReward)) return;
       const reward = rewards[activeReward];
-      if (!guestMode && authUser && activeTrackId && reward) {
-        const { data: rewardRows } = await supabaseClient
-          .from("rewards")
-          .select("id")
-          .eq("track_id", activeTrackId)
-          .eq("title", reward.title)
-          .limit(1);
-        const rewardId = rewardRows?.[0]?.id;
-        if (rewardId) {
-          await supabaseClient.from("reward_claims").upsert({
-            user_id: authUser.id,
-            reward_id: rewardId,
-            track_id: activeTrackId,
-            claimed_at: new Date().toISOString()
-          }, { onConflict: "user_id,reward_id", ignoreDuplicates: true });
-          recordLearningEvent("reward_claimed", `reward:${activeTrackId}:${reward.id || activeReward}:claimed`, 0, reward.title);
+      if (!guestMode && authUser && activeTrackId && reward?.id) {
+        const { error } = await supabaseClient.rpc("claim_track_reward_v4", {
+          p_track: activeTrackId,
+          p_reward: reward.id
+        });
+        if (error) {
+          toast(error.message || "This reward is still locked.");
+          console.error("Reward claim failed:", error);
+          return;
         }
+      } else if (!guestMode) {
+        toast("This reward is not connected to the canonical reward store.");
+        return;
       }
       state.claimed.push(activeReward);
       save(); stats(); closeReward();
