@@ -6995,7 +6995,7 @@ input,select,textarea{min-width:0}
       return guestMode && activeTrackId ? `followTrack_guest_v1:${activeTrackId}` : null;
     }
     function buildCanonicalLocalPack() {
-      if (DATA.schemaVersion !== 4) throw new Error("Only Supabase canonical V4 track content can be exported.");
+      if (DATA.schemaVersion !== 4) throw new Error("Only canonical Supabase track content can be exported.");
       const modules = DATA.modules.map((module, moduleIndex) => ({
         id: String(module.id),
         number: module.number || moduleIndex + 1,
@@ -7042,7 +7042,7 @@ input,select,textarea{min-width:0}
       }));
       return {
         format: "learning-quest-content",
-        schemaVersion: 4,
+        schemaVersion: 7,
         track: {
           ownerName: TRACK.ownerName || "Learner",
           name: TRACK.name || "Learning track",
