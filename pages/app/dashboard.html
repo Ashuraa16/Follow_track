@@ -7050,51 +7050,45 @@ input,select,textarea{min-width:0}
       return userId ? `followTrack_localOnly_v1:${userId}` : null;
     }
     function buildCanonicalLocalPack() {
-      const modules = DATA.modules.map((module, moduleIndex) => {
-        const sourceActivities = Array.isArray(module.activities) ? module.activities : [];
-        let activityPosition = 0;
-        const activities = sourceActivities.length
-          ? sourceActivities.map(activity => ({
-              id: String(activity.id || "local-activity-" + moduleIndex + "-" + activityPosition),
-              key: activity.key || "activity-" + moduleIndex + "-" + activityPosition,
-              parentId: activity.parentId || null,
-              type: activity.type || "topic",
-              title: activity.title || "Untitled activity",
-              description: activity.description || "",
-              position: Number.isInteger(activity.position) ? activity.position : activityPosition,
-              estimatedMinutes: Number(activity.estimatedMinutes || 0),
-              required: activity.required !== false,
-              completionCriteria: activity.completionCriteria || [],
-              content: activity.content || {},
-              resources: activity.resources || [],
-              dependencies: activity.dependencies || [],
-              sectionId: activity.sectionId || null,
-              sectionTitle: activity.sectionTitle || null
-            , activityPosition: activityPosition++}))
-          : [
-              ...(module.topics || []).map(title => ({ type: "topic", title })),
-              ...(module.questions || []).map(title => ({ type: "challenge", title })),
-              ...(module.tasks || []).map(title => ({ type: "practical_task", title }))
-            ].map(activity => ({
-              id: "local-activity-" + moduleIndex + "-" + activityPosition,
-              key: "local-activity-" + moduleIndex + "-" + activityPosition,
-              parentId: null, type: activity.type, title: String(activity.title || "Untitled activity"),
-              description: "", position: activityPosition++, estimatedMinutes: 0,
-              required: true, completionCriteria: [], content: {}, resources: [], dependencies: [],
-              sectionId: null, sectionTitle: null
-            }));
-        return {
-          id: String(module.id || "local-module-" + moduleIndex),
-          number: module.number || moduleIndex + 1,
-          title: module.title || ("Module " + (moduleIndex + 1)),
-          summary: module.summary || "",
-          activities
-        };
-      });
+      if (DATA.schemaVersion !== 4) throw new Error("Only Supabase canonical V4 track content can be exported.");
+      const modules = DATA.modules.map((module, moduleIndex) => ({
+        id: String(module.id),
+        number: module.number || moduleIndex + 1,
+        title: String(module.title || "Untitled module"),
+        summary: module.summary || "",
+        activities: (module.activities || []).map(activity => {
+          if (!activity.id || !activity.key) throw new Error("A canonical activity is missing its stable ID or key.");
+          return {
+            id: String(activity.id),
+            key: String(activity.key),
+            parentId: activity.parentId || null,
+            type: activity.type,
+            title: String(activity.title || "Untitled activity"),
+            description: activity.description || "",
+            position: Number.isInteger(activity.position) ? activity.position : 0,
+            estimatedMinutes: Number(activity.estimatedMinutes || 0),
+            required: activity.required !== false,
+            completionCriteria: activity.completionCriteria || [],
+            content: activity.content || {},
+            resources: activity.resources || [],
+            dependencies: activity.dependencies || [],
+            sectionId: activity.sectionId || null,
+            sectionTitle: activity.sectionTitle || null
+          };
+        })
+      }));
       return {
-        format: "learning-quest-content", schemaVersion: 4,
-        track: { ownerName: TRACK.ownerName || "Learner", name: TRACK.name || "Learning track", subtitle: TRACK.subtitle || "", description: TRACK.description || "" },
-        modules, coding: [], machine: [],
+        format: "learning-quest-content",
+        schemaVersion: 4,
+        track: {
+          ownerName: TRACK.ownerName || "Learner",
+          name: TRACK.name || "Learning track",
+          subtitle: TRACK.subtitle || "",
+          description: TRACK.description || ""
+        },
+        modules,
+        coding: [],
+        machine: [],
         rewards: typeof serializeRewards === "function" ? serializeRewards(rewards) : (rewards || [])
       };
     }
