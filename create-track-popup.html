@@ -3961,11 +3961,13 @@ Root fields: format, schemaVersion, promptVersion, track, modules, globalResourc
 
 track: name, subtitle, description, domain, goal, desiredOutcome, startingLevel, assumptions, estimatedDurationMinutes, recommendedWeeklyMinutes, successCriteria, examTargets.
 
-module: id, key, title, summary, position, estimatedMinutes, prerequisiteModuleKeys, sections.
+module: id, key, title, summary, position, estimatedMinutes, prerequisiteModuleKeys, sections (exactly one Main Section), taskSections.
 
-section: id, key, title, summary, position, estimatedMinutes, prerequisiteSectionKeys, topics.
+Main Section: id, key, title, summary, position, estimatedMinutes, prerequisiteSectionKeys, topics (the canonical ordered activity stream).
 
-topic: id, key, type, title, description, position, estimatedMinutes, required, completionCriteria, content, resources, dependsOnKeys.
+Task Section: id, key, title, summary, position, estimatedMinutes, activityKeys (references only to activities in this module Main Section).
+
+Activity: id, key, type, title, description, position, estimatedMinutes, required, completionCriteria, content, resources, dependsOnKeys.
 
 resource: title, url, provider, resourceType, access, verification, whyRelevant.
 
@@ -3975,7 +3977,7 @@ generationNotes: structureRationale, coverageChecks, limitations.
 
 The file must be 5 MB or smaller. If you can create files, name it `follow-path-<track-slug>.FOLLOWTRACK`; otherwise return only the JSON.
 
-The schema below is authoritative for types, allowed values and nesting. Add no fields.
+The schema below is authoritative for types, allowed values and nesting. Add no fields. Every module must have exactly one Main Section and a taskSections array, which may be empty.
 
 The output contains the canonical track, modules, one Main Section per module, Task Section references and canonical activities. Do not add collection arrays or duplicate collection items unless the injected schema explicitly requires them. The application derives Task Section views and category collections from the canonical activity records. Keep Learning, Review and Confidence criteria inside the allowed activity content/completion-criteria representation; do not add undeclared progress fields.
 
