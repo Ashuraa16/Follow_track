@@ -3860,9 +3860,13 @@ Return one JSON object with these root fields only: `format`, `schemaVersion`, `
 - `estimatedDurationMinutes` and `recommendedWeeklyMinutes` must be non-negative integers.
 - Each `examTargets` item must be an object with non-empty `name`, non-empty `jurisdictionOrBody`, an `officialUrl` property (either null or an HTTPS URL), `verification` equal to `verified` or `unverified`, and a `notes` string. If there are no relevant exam targets, use an empty array. Do not invent exam targets or official URLs.
 
-### Module, section and topic contract
+### Module, section and ordered Main Route contract
 
-The hierarchy is exactly `modules[] -> sections[] -> topics[]`. Topics are the canonical activities.
+The hierarchy is exactly `modules[] -> sections[] -> topics[]`. The `topics[]` array is the canonical ordered activity stream for that section, not a topics-only category. Every learning activity—teaching topic, challenge, coding exercise, practical task, project, simulation, quiz, reflection, or review—must be represented as one item in this same stream using its accurate `type`.
+
+**Main Route is one coherent learning journey.** Design the order pedagogically: introduce a concept, add a check/challenge when useful, then apply it through a practical activity or project. Interleave activity types where the learning sequence calls for it. Do not place all topics first, all challenges second, and all practical tasks last. Do not create separate sections named only for categories such as "Topics", "Challenge Lab", or "Build & Apply". Use sections for meaningful learning phases or themes. Preserve the exact activity sequence through zero-based `position` values.
+
+The UI may offer category filters, but those filters are views of this same ordered activity stream. Never duplicate an activity into multiple arrays or create separate category-specific progress records.
 
 Every module must contain: `id`, `key`, `title`, `summary`, `position`, `estimatedMinutes`, `prerequisiteModuleKeys`, `sections`.
 
