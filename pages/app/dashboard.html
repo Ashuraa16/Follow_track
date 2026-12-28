@@ -9929,7 +9929,7 @@ input,select,textarea{min-width:0}
     function idx(mi, ti) { return starts[mi] + ti }
     function moduleProgressData() {
       if (DATA.schemaVersion >= 4) {
-        return DATA.modules.map((module, moduleIndex) => {
+        return window.FollowTrackModuleStatus.aggregateModuleProgress(DATA.modules.map((module, moduleIndex) => {
           const activities = module.activities || [];
           const items = activities.map(activity => {
             const progress = getCanonicalActivityState(moduleIndex, activity);
@@ -9951,7 +9951,7 @@ input,select,textarea{min-width:0}
             practicalTasks,
             activities: items
           };
-        });
+        }));
       }
       return window.FollowTrackModuleStatus.aggregateModuleProgress(DATA.modules.map((module, mi) => ({
         id: activeTrackModuleIds[mi] || null,
