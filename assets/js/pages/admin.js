@@ -1186,25 +1186,76 @@
     if (saved) event.currentTarget.reset();
   });
 
-  document.querySelector("[data-create-user-form]").addEventListener("submit", async event => {
-    event.preventDefault(); const form = event.currentTarget, values = new FormData(form), button = form.querySelector('[type="submit"]');
-    setButtonBusy(button, true, "Creating…");
-    try {
-      await authAction("create_user", { display_name: String(values.get("display_name") || "").trim(), username: String(values.get("username") || "").trim(),
-        email: String(values.get("email") || "").trim().toLowerCase(), password: String(values.get("password") || ""), track_id: String(values.get("track_id") || "") || undefined, special_user: String(values.get("account_type") || "user") === "special_user" });
-      form.reset(); document.querySelector("[data-create-user-panel]").open = false; showMessage(String(values.get("account_type") || "user") === "special_user" ? "Special User account created." : "User account created.", "success"); await loadUsers();
-    } catch (error) {
-      const message = String(error?.message || "");
-      if (/already (?:been )?registered|already exists|duplicate key/i.test(message)) {
-        showMessage("This email is already registered in Supabase Authentication. Search the Users directory; accounts missing an app profile appear under Status: Needs setup.", "error");
-      } else {
-        showRpcError("Could not create user", error);
-      }
+  const userDialog = document.querySelector("[data-user-create-dialog]");
+  const userForm = document.querySelector("[data-create-user-form]");
+  let bulkUserRows = [];
+  function openUserDialog(seed) {
+    userForm.reset();
+    if (seed) {
+      userForm.elements.display_name.value = seed.display_name || "";
+      userForm.elements.account_type.value = seed.is_special_user ? "special_user" : "user";
+      userForm.elements.username.value = "";
+      userForm.elements.email.value = "";
+      userForm.elements.password.value = "";
     }
-    finally { setButtonBusy(button, false); }
+    userDialog.showModal();
+    userForm.elements.display_name.focus();
+  }
+  function parseUserCsv(source) {
+    const rows=[]; let row=[], cell="", quoted=false;
+    for(let i=0;i<source.length;i++){
+      const ch=source[i], next=source[i+1];
+      if(ch==='"'&&quoted&&next==='"'){cell+='"';i++;}
+      else if(ch==='"')quoted=!quoted;
+      else if(ch===','&&!quoted){row.push(cell.trim());cell="";}
+      else if((ch==='\n'||ch==='\r')&&!quoted){if(ch==='\r'&&next==='\n')i++;row.push(cell.trim());cell="";if(row.some(Boolean))rows.push(row);row=[];}
+      else cell+=ch;
+    }
+    row.push(cell.trim());if(row.some(Boolean))rows.push(row);
+    if(!rows.length)return [];
+    const headers=rows.shift().map(v=>v.toLowerCase().replace(/^\uFEFF/,""));
+    ["display_name","username","email","password"].forEach(key=>{if(!headers.includes(key))throw new Error("CSV requires columns: display_name, username, email, password.");});
+    return rows.map((values,index)=>{const item=Object.fromEntries(headers.map((key,i)=>[key,values[i]||""]));item.account_type=item.account_type||"user";item._row=index+2;return item;});
+  }
+  function validateUserInput(row) {
+    if(!row.display_name?.trim()||!row.username?.trim()||!row.email?.trim()||String(row.password||"").length<8)throw new Error("Display name, unique username, unique email, and password (8+ characters) are required.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email))throw new Error("Invalid email address.");
+    if(!/^[a-z0-9_.-]{3,30}$/i.test(row.username))throw new Error("Username must be 3–30 letters, numbers, dots, underscores or hyphens.");
+    if(!["user","special_user"].includes(row.account_type||"user"))throw new Error("Account type must be user or special_user.");
+  }
+  async function createAdminUser(row) {
+    validateUserInput(row);
+    return authAction("create_user",{display_name:row.display_name.trim(),username:row.username.trim().toLowerCase(),email:row.email.trim().toLowerCase(),password:row.password,track_id:row.track_id||undefined,special_user:row.account_type==="special_user"});
+  }
+  userForm.addEventListener("submit",async event=>{
+    event.preventDefault();const row=Object.fromEntries(new FormData(userForm).entries());row.account_type=row.account_type||"user";
+    const button=userForm.querySelector('[type="submit"]');setButtonBusy(button,true,"Creating…");
+    try{await createAdminUser(row);userDialog.close();showMessage("User account created.","success");await Promise.all([loadUsers(),loadOverview(),loadActivity()]);}
+    catch(error){showRpcError("Could not create user",error);}
+    finally{setButtonBusy(button,false);}
   });
-  document.querySelector("[data-focus-create-user]").addEventListener("click", () => {
-    const panel = document.querySelector("[data-create-user-panel]"); panel.open = true; panel.scrollIntoView({ behavior: "smooth", block: "center" }); panel.querySelector('input[name="display_name"]').focus();
+  document.querySelector("[data-focus-create-user]").addEventListener("click",()=>openUserDialog());
+  document.querySelector("[data-close-user-modal]").addEventListener("click",()=>userDialog.close());
+  document.querySelector("[data-reset-user-form]").addEventListener("click",()=>userForm.reset());
+  document.querySelector("[data-user-csv-file]").addEventListener("change",async event=>{
+    bulkUserRows=[];const button=document.querySelector("[data-bulk-create-users]");button.disabled=true;
+    const file=event.target.files?.[0];if(!file)return;
+    try{if(file.size>2*1024*1024)throw new Error("CSV must be under 2 MB.");bulkUserRows=parseUserCsv(await file.text());bulkUserRows.forEach(validateUserInput);if(!bulkUserRows.length)throw new Error("CSV has no user rows.");button.disabled=false;document.querySelector("[data-user-bulk-status]").textContent=bulkUserRows.length+" valid rows ready.";}
+    catch(error){bulkUserRows=[];document.querySelector("[data-user-bulk-status]").textContent=error.message;showMessage("CSV validation failed: "+error.message,"error");}
+  });
+  document.querySelector("[data-bulk-create-users]").addEventListener("click",async event=>{
+    if(!bulkUserRows.length)return;const button=event.currentTarget;setButtonBusy(button,true,"Creating users…");
+    const failed=[];let created=0;
+    try{for(const row of bulkUserRows){try{await createAdminUser(row);created++;}catch(error){failed.push("Row "+row._row+" ("+row.email+"): "+(error.message||"failed"));}}
+      document.querySelector("[data-user-bulk-status]").textContent=created+" created; "+failed.length+" failed. "+failed.join(" | ");
+      showMessage("Bulk upload: "+created+" created, "+failed.length+" failed.",failed.length?"error":"success");
+      if(created)await Promise.all([loadUsers(),loadOverview(),loadActivity()]);
+      if(!failed.length){bulkUserRows=[];document.querySelector("[data-user-csv-file]").value="";button.disabled=true;}
+    }finally{setButtonBusy(button,false);}
+  });
+  document.querySelector("[data-download-user-csv-template]").addEventListener("click",()=>{
+    const blob=new Blob(["display_name,username,email,password,account_type,track_id\nExample Learner,example_learner,learner@example.com,ChangeMe123,user,\n"],{type:"text/csv"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="follow-path-users-template.csv";a.click();URL.revokeObjectURL(url);
   });
   document.querySelector("[data-open-full-track-creator]").addEventListener("click", () => {
 if (!window.FollowPath?.open) { showMessage("The guided track creator could not be initialized. Refresh the page and try again.", "error"); return; }
