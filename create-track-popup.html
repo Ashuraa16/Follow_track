@@ -3860,36 +3860,42 @@ Return one JSON object with these root fields only: `format`, `schemaVersion`, `
 - `estimatedDurationMinutes` and `recommendedWeeklyMinutes` must be non-negative integers.
 - Each `examTargets` item must be an object with non-empty `name`, non-empty `jurisdictionOrBody`, an `officialUrl` property (either null or an HTTPS URL), `verification` equal to `verified` or `unverified`, and a `notes` string. If there are no relevant exam targets, use an empty array. Do not invent exam targets or official URLs.
 
-### Module, section and ordered Main Route contract
+### Module, Main Section, canonical activities and Task Sections
 
-The hierarchy is exactly `modules[] -> sections[] -> topics[]`. The `topics[]` array is the canonical ordered activity stream for that section, not a topics-only category. Every learning activity—teaching topic, challenge, coding exercise, practical task, project, simulation, quiz, reflection, or review—must be represented as one item in this same stream using its accurate `type`.
+Each module has exactly one **Main Section**. Its `topics[]` array is the canonical ordered activity stream. The field name `topics` is retained for compatibility, but its records are activities of every kind: concepts, lessons, challenges, coding exercises, projects, practical work, quizzes, reflections and reviews.
 
-**Main Route is one coherent learning journey.** Design the order pedagogically: introduce a concept, add a check/challenge when useful, then apply it through a practical activity or project. Interleave activity types where the learning sequence calls for it. Do not place all topics first, all challenges second, and all practical tasks last. Do not create separate sections named only for categories such as "Topics", "Challenge Lab", or "Build & Apply". Use sections for meaningful learning phases or themes. Preserve the exact activity sequence through zero-based `position` values.
+**The Main Section is the only place where activity content is authored and stored.** Design its `topics[]` in the exact pedagogical order the learner should follow. Interleave teaching, practice, checks and applied work where appropriate. Positions are zero-based and contiguous.
 
-The UI may offer category filters, but those filters are views of this same ordered activity stream. Never duplicate an activity into multiple arrays or create separate category-specific progress records.
+Each module also has a `taskSections[]` array. A Task Section is a focused view or plan that groups and reorders existing Main Section activities for a specific purpose, such as interview preparation, revision, portfolio work or a practical sprint.
 
-Every module must contain: `id`, `key`, `title`, `summary`, `position`, `estimatedMinutes`, `prerequisiteModuleKeys`, `sections`.
+A Task Section contains references only. It must never copy an activity object, create a new activity, or create its own progress state. Use `activityKeys` to reference the stable `key` of an activity in the same module's Main Section. The same canonical activity may appear in more than one Task Section. Its content, identity, completion state and progress remain singular.
 
-Every section must contain: `id`, `key`, `title`, `summary`, `position`, `estimatedMinutes`, `prerequisiteSectionKeys`, `topics`.
+Every module must contain: `id`, `key`, `title`, `summary`, `position`, `estimatedMinutes`, `prerequisiteModuleKeys`, `sections`, `taskSections`.
 
-Every topic must contain: `id`, `key`, `type`, `title`, `description`, `position`, `estimatedMinutes`, `required`, `completionCriteria`, `content`, `resources`, `dependsOnKeys`.
+- `sections` must contain exactly one object, titled exactly `Main Section`.
+- The Main Section must contain: `id`, `key`, `title`, `summary`, `position`, `estimatedMinutes`, `prerequisiteSectionKeys`, `topics`.
+- The Main Section's `topics` array is the canonical activity journey; every activity appears exactly once there.
+- `taskSections` may be empty. Each Task Section must contain: `id`, `key`, `title`, `summary`, `position`, `estimatedMinutes`, `activityKeys`.
+- `activityKeys` must contain one or more keys from that same module's Main Section. Preserve the intended order within each Task Section.
+- Do not put `activities`, `topics`, `progress`, or duplicated content objects inside a Task Section.
 
-Rules enforced by the current database validator:
+Every canonical activity in Main Section must contain: `id`, `key`, `type`, `title`, `description`, `position`, `estimatedMinutes`, `required`, `completionCriteria`, `content`, `resources`, `dependsOnKeys`.
 
-- Every module, section and topic ID must be a valid UUID. Generate a distinct UUID for every item. Never reuse an ID within one curriculum.
-- Every module, section and topic key must be globally unique across the entire curriculum and match `^[a-z0-9]+(-[a-z0-9]+)*$`. Keys are semantic and stable; never derive them from array positions.
-- Positions are zero-based and contiguous within their own array: first item `0`, next `1`, and so on.
-- Every module must have at least one section; maximum 60 sections per module.
-- Every section must have at least one topic; maximum 100 topics per section.
-- Maximum 600 sections and 2,000 topics across the curriculum.
-- `estimatedMinutes` is a non-negative integer at each hierarchy level.
-- `prerequisiteModuleKeys`, `prerequisiteSectionKeys`, and `dependsOnKeys` are arrays of strings. Every reference must resolve to a key in the curriculum.
-- Keep module prerequisites pointing to module keys, section prerequisites to section keys, and topic dependencies to valid activity keys. Prefer earlier same-level prerequisites. Never create self-dependencies, parent/child dependency loops, or any dependency cycle.
-- `summary` and `description` must be strings.
-- `required` must be a boolean.
-- `type` must be one of: `topic`, `subtopic`, `lesson`, `concept`, `challenge`, `interview_question`, `question`, `exercise`, `drill`, `coding_task`, `project`, `simulation`, `research_task`, `checkpoint`, `reflection`, `practical_task`, `reading`, `video`, `quiz`, `field_practice`, `review`, `other`.
-- `content` must always be an object, even when no extra content is needed; use `{}` rather than null or an array.
-- `resources` and `completionCriteria` must always be arrays. A required topic must have at least one completion criterion.
+Rules enforced by the V7 validator:
+
+- Every module, Main Section, activity and Task Section ID must be a valid UUID. Every ID is unique across the entire curriculum.
+- Every module, Main Section, activity and Task Section key must be globally unique and match `^[a-z0-9]+(-[a-z0-9]+)*$`. Keys are semantic and stable; never derive them from array positions.
+- Positions are zero-based and contiguous within each module, Main Section, activity list and Task Section list.
+- Every module has exactly one Main Section. No additional category sections are allowed.
+- Every activity is authored once in Main Section. Task Sections only reference activity keys.
+- Every Task Section reference must resolve to an activity in the same module. No repeated key inside one Task Section. Reuse across different Task Sections is allowed.
+- Module, Main Section and Task Section estimated minutes are non-negative integers.
+- `prerequisiteModuleKeys`, `prerequisiteSectionKeys`, and `dependsOnKeys` are arrays of strings. Every reference must resolve to a key at the correct hierarchy level. Never create self-dependencies or dependency cycles.
+- `summary` and `description` must be strings. `required` must be boolean.
+- Activity `type` must be one of: `topic`, `subtopic`, `lesson`, `concept`, `challenge`, `interview_question`, `question`, `exercise`, `drill`, `coding_task`, `project`, `simulation`, `research_task`, `checkpoint`, `reflection`, `practical_task`, `reading`, `video`, `quiz`, `field_practice`, `review`, `other`.
+- `content` must always be an object. `resources` and `completionCriteria` must always be arrays. Every required activity must have at least one completion criterion.
+
+**Progress rule:** the learner completes an activity once, by its canonical activity ID. Completing it updates the Main Section and every Task Section that references it. Never create Task-Section-specific progress rows, duplicated activity records or duplicate XP events.
 
 ### Resource contract — important database constraint
 
@@ -3921,18 +3927,23 @@ Do not use the research-stage fields `supportsCapabilities`, `whatItTeaches`, or
 
 ### Persistence mapping — understand the boundary, do not output database records
 
-The canonical learner creation path is `create_my_ai_track_v4(p_curriculum)`; privileged imports use `create_ai_track_v4(p_curriculum)`. Both validate the V3 curriculum payload and persist storage schema V4:
+The canonical learner creation path is `create_my_ai_track_v7(p_curriculum)`; edits use `save_ai_track_v7`; reads and exports use `export_track_v7`.
 
-- Track metadata and curriculum-level metadata are stored in `public.learning_tracks` with `schema_version = 4`.
-- Every module, section and activity is stored as a row in `public.track_items`. `parent_item_id` represents the module -> section -> activity hierarchy. `item_key`, `position`, `estimated_minutes`, `is_required`, `completion_criteria`, `content`, `resources`, and `dependencies` are stored on the canonical node.
-- Learner progress for every activity type is stored in `public.track_item_progress`, keyed by canonical item ID and learner. Progress writes go through `set_track_item_progress`; reads come from the same canonical table.
-- The dashboard, resume logic, XP, streaks, module completion, progress sharing and reward eligibility must derive from these canonical records. Never create a parallel topic/question/task progress store.
+- Track metadata remains in `public.learning_tracks`; new V7 tracks use `schema_version = 7`.
+- Each module is one `track_items` row with `item_type = module`.
+- Each module's Main Section is one `track_items` row with `item_type = main_section`.
+- Each canonical activity is one `track_items` row, parented to its Main Section. Its real activity type is retained in `item_type`.
+- Each Task Section is one `track_items` row with `item_type = task_section`, parented to the module.
+- `public.track_task_section_activity_refs` stores ordered links from Task Sections to canonical activity IDs. It stores references, not activity copies.
+- All learner progress is stored once in `public.track_item_progress`, keyed by learner and canonical activity ID. A Task Section never owns progress.
+- Dashboard views, category filters, resume logic, XP, streaks, module completion, progress sharing and rewards derive from those canonical activity records and their references.
+- Never use legacy normalized content/progress tables or browser-local storage as the source of truth for signed-in account tracks.
 
-The application/database owns IDs for track rows and user membership. Curriculum IDs identify module/section/topic nodes. Do not put SQL, table names, RLS details, RPC payload wrappers, or database insert objects into learner-facing curriculum JSON.
+The application/database owns track IDs and user membership. Curriculum IDs identify modules, Main Sections, activities and Task Sections. Do not put SQL, table names, RLS details, RPC wrappers or database insert objects into learner-facing curriculum JSON.
 
 ### Final self-audit before returning GENERATE or EDIT
 
-Before returning the curriculum, silently verify every rule in this contract. In particular, check resource objects, exam target objects, globally unique IDs and keys, exact positions, array/object types, dependency references and cycles. If any blocking requirement fails, repair the curriculum before returning it. Never emit a plausible-looking payload that will be rejected by `validate_ai_curriculum_v3`.
+Before returning the curriculum, silently verify every rule in this contract. In particular, check resource objects, exam target objects, globally unique IDs and keys, exact positions, array/object types, dependency references and cycles. If any blocking requirement fails, repair the curriculum before returning it. Never emit a plausible-looking payload that will be rejected by `validate_ai_curriculum_v7`.
 
 <!-- END PACK:db-compat -->
 
@@ -5438,7 +5449,7 @@ if (window.FollowPath) return; // initialise once
 const FPValidator = (() => {
  const CFG = { maxBytes: 5*1024*1024 };
  const STAGES = [['file','File integrity'],['format','Format detection'],['schema','Schema validation'],['integrity','Curriculum integrity'],['quality','Quality assessment']];
- const TYPES = 'lesson concept reading video exercise drill coding_task research_task project quiz reflection simulation field_practice review checkpoint other'.split(' ');
+ const TYPES = 'topic subtopic lesson concept challenge interview_question question exercise drill coding_task project simulation research_task checkpoint reflection practical_task reading video quiz field_practice review other'.split(' ');
  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), text = v => typeof v === 'string' && v.trim() !== '', int = v => Number.isInteger(v) && v >= 0;
  const list = v => Array.isArray(v) ? v : [], norm = v => String(v).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
@@ -5539,7 +5550,7 @@ const FPValidator = (() => {
    each(d.modules,'modules',(x,p) => { cap(list(x.sections).length,60,`${p}.sections`);
     each(x.sections,`${p}.sections`,(s,sp) => { cap(list(s.topics).length,100,`${sp}.topics`);
      each(s.topics,`${sp}.topics`,(t,tp) => resources(t.resources,`${tp}.resources`)); }); });
-   const ids = new Map(), keys = new Map(), nodes = {module:[],section:[],topic:[]};
+   const ids = new Map(), keys = new Map(), nodes = {module:[],section:[],topic:[],taskSection:[]};
    const node = (o, p, i, kind, spec) => {
     need(o, p, {id:'string',key:'string',title:'text',position:'int',estimatedMinutes:'int',...spec});
     if (typeof o.id === 'string') { const id = o.id.toLowerCase();
@@ -5571,6 +5582,29 @@ const FPValidator = (() => {
     });
     shape(count,mp); short(m.summary,`${mp}.summary`);
     if (int(m.estimatedMinutes)) { S.totalEstimatedMinutes += m.estimatedMinutes; if (mins && Math.abs(mins - m.estimatedMinutes) > m.estimatedMinutes*0.5) W('DURATION_MISMATCH',mp,'Module and topic duration estimates differ by more than 50%.'); }
+   });
+
+   // V7 Task Sections are ordered references into the one canonical Main Section.
+   each(d.modules,'modules',(m,mp) => {
+    const sections = list(m.sections);
+    if (sections.length !== 1 || String(sections[0]?.title || '').trim().toLowerCase() !== 'main section') {
+     E('schema','INVALID_MAIN_SECTION',`${mp}.sections`,'Each module must contain exactly one section titled Main Section.','Keep one Main Section per module.');
+    }
+    const activityKeys = new Set(list(sections[0]?.topics).map(x => x?.key).filter(text));
+    each(m.taskSections,`${mp}.taskSections`,(ts,tp,i) => {
+     node(ts,tp,i,'taskSection',{summary:'string',activityKeys:'list'});
+     short(ts.summary,`${tp}.summary`);
+     if ('activities' in ts || 'topics' in ts || 'progress' in ts) {
+      E('schema','DUPLICATED_TASK_CONTENT',tp,'Task Sections may contain activity keys only, not copied activities or progress.','Remove copied content and use activityKeys.');
+     }
+     const seenRefs = new Set();
+     list(ts.activityKeys).forEach((key,ki) => {
+      const at = `${tp}.activityKeys[${ki}]`;
+      if (!activityKeys.has(key)) E('integrity','BROKEN_TASK_REFERENCE',at,`"${key}" is not an activity in this module Main Section.`,'Reference an activity key from this module.');
+      if (seenRefs.has(key)) E('integrity','DUPLICATE_TASK_REFERENCE',at,`"${key}" is repeated in this Task Section.`,'Keep each activity once per Task Section.');
+      seenRefs.add(key);
+     });
+    });
    });
 
    // Dependencies: correct level, no self-reference, no cycles
