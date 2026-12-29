@@ -13,7 +13,7 @@ declare
   v_link public.track_share_links%rowtype; v_track public.learning_tracks%rowtype;
   v_profile public.profiles%rowtype; v_enrolled timestamptz;
   v_modules jsonb; v_activity jsonb:='[]'::jsonb; v_updated timestamptz;
-  v_global jsonb; v_sessions jsonb:=jsonb_build_object('count',0,'totalSeconds',0); v_current_focus jsonb;
+  v_global jsonb; v_sessions jsonb:=jsonb_build_object('count',0,'totalSeconds',0); v_achievements_count integer:=0;
 begin
   if p_code is null or p_code !~ '^[0-9A-Za-z]{8}$' then return null; end if;
   select sl.* into v_link
@@ -104,24 +104,31 @@ begin
   where m.track_id=v_link.track_id and m.parent_item_id is null and m.item_type='module';
 
   if v_link.show_activity then
-    select coalesce(jsonb_agg(jsonb_build_object(
-      'day',d.day,'topicsCompleted',d.topics_completed,
-      'practiceCompleted',d.practice_completed,'interviewCompleted',d.interview_completed,
-      'studySeconds',0,'xpEarned',0
-    ) order by d.day),'[]'::jsonb)
-    into v_activity
-    from (
-      select (p.completed_at at time zone coalesce(nullif(v_profile.timezone,''),'UTC'))::date::text as day,
+    with progress_days as (
+      select (p.completed_at at time zone coalesce(nullif(v_profile.timezone,''),'UTC'))::date as day,
         count(*) filter(where i.item_type in ('topic','subtopic','lesson','concept','reading','video'))::integer topics_completed,
         count(*) filter(where i.item_type not in ('topic','subtopic','lesson','concept','reading','video','challenge','interview_question','question','quiz'))::integer practice_completed,
-        count(*) filter(where i.item_type in ('challenge','interview_question','question'))::integer interview_completed
+        count(*) filter(where i.item_type in ('challenge','interview_question','question','quiz'))::integer interview_completed
       from public.track_item_progress p join public.track_items i on i.id=p.item_id
       where i.track_id=v_link.track_id and p.user_id=v_link.user_id
         and p.status='completed' and p.completed_at is not null
       group by 1
-    ) d;
+    ), daily_days as (
+      select day,topics_completed,practice_completed,interview_completed,study_seconds,xp_earned
+      from public.user_activity_daily
+      where user_id=v_link.user_id and track_id=v_link.track_id
+    )
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'day',coalesce(p.day,d.day)::text,
+      'topicsCompleted',greatest(coalesce(p.topics_completed,0),coalesce(d.topics_completed,0)),
+      'practiceCompleted',greatest(coalesce(p.practice_completed,0),coalesce(d.practice_completed,0)),
+      'interviewCompleted',greatest(coalesce(p.interview_completed,0),coalesce(d.interview_completed,0)),
+      'studySeconds',coalesce(d.study_seconds,0),
+      'xpEarned',coalesce(d.xp_earned,0)
+    ) order by coalesce(p.day,d.day)),'[]'::jsonb)
+    into v_activity
+    from progress_days p full outer join daily_days d on d.day=p.day;
   end if;
-
   select max(p.updated_at) into v_updated
   from public.track_item_progress p join public.track_items i on i.id=p.item_id
   where i.track_id=v_link.track_id and p.user_id=v_link.user_id;
@@ -142,20 +149,13 @@ begin
       and exists(select 1 from public.league_seasons ls where ls.id=lm.season_id and ls.is_active)
     left join public.league_tiers lt on lt.id=lm.league_tier_id
     where us.user_id=v_link.user_id;
+    select count(*)::integer into v_achievements_count from public.user_achievements where user_id=v_link.user_id;
   end if;
 
   if v_link.show_activity then
     select jsonb_build_object('count',count(*)::integer,'totalSeconds',coalesce(sum(duration_seconds),0)::integer)
     into v_sessions from public.focus_sessions
     where user_id=v_link.user_id and track_id=v_link.track_id and status='finished';
-  end if;
-
-  if v_link.show_current_focus then
-    select jsonb_build_object('title',coalesce(title,'Focus session'),'startedAt',started_at,
-      'pausedAt',paused_at,'configuredDurationSeconds',configured_duration_seconds,'status',status)
-    into v_current_focus from public.focus_sessions
-    where user_id=v_link.user_id and track_id=v_link.track_id and status='active'
-    order by started_at desc limit 1;
   end if;
 
   return jsonb_build_object(
@@ -166,7 +166,7 @@ begin
     'track',jsonb_build_object('id',v_track.id,'name',v_track.name,'subtitle',v_track.subtitle,'enrolledAt',v_enrolled),
     'flags',jsonb_build_object('showGlobalStats',v_link.show_global_stats,'showActivity',v_link.show_activity,'showCurrentFocus',v_link.show_current_focus),
     'modules',v_modules,'activity',v_activity,'sessions',v_sessions,
-    'global',v_global,'currentFocus',v_current_focus,'achievementsCount',0,'updatedAt',coalesce(v_updated,v_enrolled,now())
+    'global',v_global,'achievementsCount',v_achievements_count,'updatedAt',coalesce(v_updated,v_enrolled,now())
   );
 end;
 $function$
