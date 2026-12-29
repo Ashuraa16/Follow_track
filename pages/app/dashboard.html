@@ -5998,7 +5998,30 @@ input,select,textarea{min-width:0}
 }
 </style>
 <link rel="stylesheet" href="../../assets/css/pages/focus-session.css?v=20261229-ux">
-<style id="canonical-activity-compact-overrides">
+<style id="canonical-activity-clean-ux">
+  .canonical-route-section{margin-top:14px}
+  .canonical-route-section>.module-section-intro{margin-bottom:12px}
+  .canonical-route-section>.module-section-intro p{max-width:580px}
+  .module-tabs{display:flex;gap:7px;padding:5px;background:#0a111c;border:1px solid #263448;border-radius:12px;width:max-content;max-width:100%;margin:12px 0}
+  .module-tabs .mtab{min-width:100px;padding:9px 14px;border:1px solid transparent;border-radius:8px;background:transparent;color:#9eabc0;font-size:11px;font-weight:750}
+  .module-tabs .mtab.active{background:#202c40;border-color:#52617b;color:#f4f6fb}
+  .canonical-route-list{display:grid;gap:7px}
+  .canonical-activity{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid #29384d;border-radius:10px;background:#111b29}
+  .canonical-activity-main{min-width:0}
+  .canonical-activity-meta{display:flex;gap:7px;align-items:center;color:#8f9eb4;font-size:9px}
+  .canonical-activity-main h5{margin:4px 0 0;font:700 12px/1.45 Manrope,sans-serif}
+  .canonical-activity-actions{display:flex;align-items:center;gap:8px}
+  .canonical-copy-button{min-height:34px;padding:0 12px;border:1px solid #394a63;border-radius:8px;background:#182538;color:#c6d4e8;font-size:10px;font-weight:750}
+  .canonical-copy-button:hover{border-color:#a18bff;color:#fff;background:#242440}
+  .canonical-activity-status{width:138px;min-width:138px;min-height:36px;padding:0 30px 0 10px;border:1px solid #3a4b63;border-radius:8px;background:#172438;color:#e5edf8;font-size:10px;font-weight:700;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a9b8ce' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
+  .canonical-activity-status:focus-visible,.canonical-copy-button:focus-visible,.module-tabs .mtab:focus-visible{outline:2px solid #a18bff;outline-offset:2px}
+  .canonical-activity-status option{background:#111b29;color:#edf2fa}
+  .canonical-activity-status.status-completed{border-color:#397c68;color:#8ce0bf}
+  .canonical-activity-status.status-review{border-color:#92723d;color:#f1ca83}
+  .canonical-activity-status.status-blocked{border-color:#874b5a;color:#f0a2ad}
+  .canonical-activity-number{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#a18bff16;color:#c9bdff;font:800 10px Manrope,sans-serif}
+  @media(max-width:680px){.canonical-activity{grid-template-columns:26px minmax(0,1fr);gap:9px}.canonical-activity-actions{grid-column:2;display:grid;grid-template-columns:1fr 1.4fr}.canonical-activity-status{width:100%;min-width:0}.canonical-copy-button{width:100%}.module-tabs{width:100%}.module-tabs .mtab{flex:1;min-width:0;padding:9px 6px}}
+</style>\n<style id="canonical-activity-compact-overrides">
   /* Keep the learning route scannable; full lesson copy is available on demand. */
   .canonical-route-list{display:grid;gap:8px}
   .canonical-activity{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid #29384d;border-radius:11px;background:#101a28;min-width:0}
@@ -7465,7 +7488,7 @@ input,select,textarea{min-width:0}
         const time = date && Number.isFinite(date.getTime()) ? date.toLocaleString("en-IN", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "";
         const detail = event.metadata && typeof event.metadata === "object"
           ? (event.metadata.title || event.metadata.description || event.metadata.track_name || "")
-          : "";
+          : "";*/
         return `<div class="activity-item"><div class="activity-icon">${pair[0]}</div><div class="activity-copy"><b>${esc(pair[1])}</b><small>${esc(detail || "Learning progress updated")}</small></div><span class="activity-time">${esc(time)}</span></div>`;
       }).join("");
     }
@@ -11028,20 +11051,25 @@ input,select,textarea{min-width:0}
           const stateInfo = getCanonicalActivityState(moduleIndex, activity);
           const status = stateInfo.status;
           const typeLabel = String(activity.type || "activity").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
-          const detailParts = [];
-          // Long curriculum descriptions belong in the optional details drawer, never in the default activity list.
-          if (activity.description) detailParts.push('<p class="canonical-activity-description">' + esc(activity.description) + '</p>');
-          if (activity.content?.instructions) detailParts.push("<p><b>Instructions:</b> " + esc(activity.content.instructions) + "</p>");
-          if (activity.content?.expectedOutput) detailParts.push("<p><b>Expected outcome:</b> " + esc(activity.content.expectedOutput) + "</p>");
-          const criteria = Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [];
-          if (criteria.length) detailParts.push("<ul>" + criteria.map(item => "<li>" + esc(item) + "</li>").join("") + "</ul>");
-          const resources = (Array.isArray(activity.resources) ? activity.resources : []).map(resource => {
-            const url = String(resource.url || "");
-            if (!/^https:\/\//i.test(url)) return "";
-            return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(resource.title || resource.label || "Open resource") + "</a>";
-          }).filter(Boolean);
-          if (resources.length) detailParts.push('<div class="canonical-resources">' + resources.join("") + "</div>");
-          const details = detailParts.length ? '<details class="canonical-activity-details"><summary>View lesson details &amp; resources</summary><div class="canonical-activity-detail-content">' + detailParts.join("") + "</div></details>" : "";
+          const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
+          const minutes = Number(activity.estimatedMinutes || 0);
+          const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
+          const copyText = [activity.title, activity.description, activity.content?.instructions, activity.content?.expectedOutput, ...(Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [])].filter(Boolean).join("\\n\\n");
+          return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '">' +
+            '<span class="canonical-activity-number">' + String(visibleIndex + 1).padStart(2,"0") + '</span>' +
+            '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
+            '<h5><button type="button" class="canonical-activity-title" data-canonical-toggle="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '">' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</button></h5></div>' +
+            '<div class="canonical-activity-actions"><button type="button" class="canonical-copy-button" data-copy-activity="' + esc(activity.id) + '" data-copy-text="' + esc(copyText) + '" aria-label="Copy ' + esc(activity.title) + '">Copy</button>' +
+            '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
+            '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
+            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
+            '<option value="review"' + (status === "review" ? " selected" : "") + '>Needs review</option>' +
+            '<option value="completed"' + (status === "completed" ? " selected" : "") + '>Completed</option>' +
+            '<option value="skipped"' + (status === "skipped" ? " selected" : "") + '>Skipped</option>' +
+            '<option value="blocked"' + (status === "blocked" ? " selected" : "") + '>Blocked</option>' +
+            '</select></div></article>';
+        }).join("");
+
           const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
           const minutes = Number(activity.estimatedMinutes || 0);
           const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
@@ -11086,11 +11114,11 @@ input,select,textarea{min-width:0}
           (cleared ? '<span class="chip good">✓ Module cleared</span>' : '') + '</div>' +
           '<span class="module-completion-count"><b>' + done + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div>' +
           '<div class="module-tabs" role="tablist" aria-label="Filter the same learning route">' +
-          '<button class="mtab ' + (categoryFilter === "all" ? "active" : "") + '" data-route-filter="all" role="tab" aria-selected="' + (categoryFilter === "all") + '">Main Section <span class="tab-count">' + allActivities.length + '</span></button>' +
+          '<button class="mtab ' + (categoryFilter === "all" ? "active" : "") + '" data-route-filter="all" role="tab" aria-selected="' + (categoryFilter === "all") + '">Learn <span class="tab-count">' + allActivities.length + '</span></button>' +
           '<button class="mtab ' + (categoryFilter === "topics" ? "active" : "") + '" data-route-filter="topics" role="tab" aria-selected="' + (categoryFilter === "topics") + '">Topics <span class="tab-count">' + categoryCounts.topics + '</span></button>' +
-          '<button class="mtab ' + (categoryFilter === "questions" ? "active" : "") + '" data-route-filter="questions" role="tab" aria-selected="' + (categoryFilter === "questions") + '">Challenge Lab <span class="tab-count">' + categoryCounts.questions + '</span></button>' +
-          '<button class="mtab ' + (categoryFilter === "practical" ? "active" : "") + '" data-route-filter="practical" role="tab" aria-selected="' + (categoryFilter === "practical") + '">Build &amp; Apply <span class="tab-count">' + categoryCounts.practical + '</span></button></div>' +
-          '<section class="module-route-section canonical-route-section"><div class="module-section-intro"><div><span class="module-section-kicker">ONE ORDERED LEARNING JOURNEY</span><h4>Main Section</h4><p>The canonical learning journey. Task Sections below reference these same activities without duplicating progress.</p></div><span class="module-section-count">' + activities.length + ' STEPS</span></div>' +
+          '<button class="mtab ' + (categoryFilter === "questions" ? "active" : "") + '" data-route-filter="questions" role="tab" aria-selected="' + (categoryFilter === "questions") + '">Challenge <span class="tab-count">' + categoryCounts.questions + '</span></button>' +
+          '<button class="mtab ' + (categoryFilter === "practical" ? "active" : "") + '" data-route-filter="practical" role="tab" aria-selected="' + (categoryFilter === "practical") + '">Build <span class="tab-count">' + categoryCounts.practical + '</span></button></div>' +
+          '<section class="module-route-section canonical-route-section"><div class="module-section-intro"><div><span class="module-section-kicker">ONE ORDERED LEARNING JOURNEY</span><h4>Learning activities</h4><p>Choose an item, update its status, or copy its content.</p></div><span class="module-section-count">' + activities.length + ' STEPS</span></div>' +
           '<div class="canonical-route-list">' + (activityMarkup || '<div class="section-empty">No activities match this view.</div>') + '</div></section>' + taskSectionsHtml +
           '<div class="module-bottom"><small class="' + (cleared ? "done-text" : "") + '">' + (cleared ? "✓ Module complete · XP recorded" : done + " / " + progress.total_required_items + " required activities complete") + '</small>' + rewardHtml + '</div></div>';
 
@@ -11132,6 +11160,16 @@ input,select,textarea{min-width:0}
           if (target) {
             target.scrollIntoView({ behavior: "smooth", block: "center" });
             target.classList.add("task-jump-target");
+          }
+        }));
+        card.querySelectorAll("[data-copy-activity]").forEach(button => button.addEventListener("click", async () => {
+          const text = button.dataset.copyText || button.dataset.copyActivity || "";
+          try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = "Copied";
+            setTimeout(() => { button.textContent = "Copy"; }, 1400);
+          } catch (error) {
+            toast("Clipboard access was blocked by the browser. Select the item text to copy it.");
           }
         }));
         card.querySelectorAll("[data-canonical-status]").forEach(select => select.addEventListener("change", () => {
