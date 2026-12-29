@@ -1117,6 +1117,11 @@
     pages.users = 0;
     void loadUsers();
   });
+  let userFilterTimer = 0;
+  const userFilterForm = document.querySelector("[data-user-filters]");
+  const applyUserFilters = () => { window.clearTimeout(userFilterTimer); userFilterTimer = window.setTimeout(() => userFilterForm.requestSubmit(), 220); };
+  userFilterForm.querySelector('input[name="search"]').addEventListener("input", applyUserFilters);
+  userFilterForm.querySelectorAll('select[name="status"],select[name="role"]').forEach(select => select.addEventListener("change", applyUserFilters));
   document.querySelector("[data-track-filters]").addEventListener("submit", event => {
     event.preventDefault();
     filters.tracks.search = String(new FormData(event.currentTarget).get("search") || "").trim();
@@ -1256,7 +1261,7 @@
     catch(error){showRpcError("Could not create user",error);}
     finally{setButtonBusy(button,false);}
   });
-  document.querySelector("[data-focus-create-user]").addEventListener("click",()=>openUserDialog());
+  document.querySelectorAll("[data-focus-create-user]").forEach(button => button.addEventListener("click", () => openUserDialog()));
   document.querySelector("[data-close-user-modal]").addEventListener("click",()=>userDialog.close());
   document.querySelector("[data-reset-user-form]").addEventListener("click",()=>userForm.reset());
   document.querySelector("[data-user-csv-file]").addEventListener("change",async event=>{
