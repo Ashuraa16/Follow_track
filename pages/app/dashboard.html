@@ -11096,12 +11096,8 @@ input,select,textarea{min-width:0}
             : '<span class="chip">🔒 Module reward waiting</span>')
           : "";
         const taskSections = Array.isArray(module.taskSections) ? module.taskSections : [];
-        const taskSectionsHtml = taskSections.length
-          ? '<section class="task-sections-panel"><div class="task-sections-intro"><div><span class="module-section-kicker">FOCUSED LEARNING VIEWS</span><h4>Task Sections</h4><p>Each view reuses canonical Main Section activities. Progress is shared, never duplicated.</p></div><span class="module-section-count">' + taskSections.length + ' VIEWS</span></div><div class="task-sections-grid">' +
-            taskSections.map(taskSection => '<article class="task-section-card"><div class="task-section-head"><div><h5>' + esc(taskSection.title || "Task Section") + '</h5><p>' + esc(taskSection.summary || "") + '</p></div><span>' + (taskSection.activities || []).length + ' linked</span></div><div class="task-section-links">' +
-              (taskSection.activities || []).map((activity, index) => '<button type="button" class="task-section-link" data-task-jump="' + esc(activity.id) + '"><span>' + String(index + 1).padStart(2,"0") + '</span>' + esc(activity.title || "Open activity") + '</button>').join("") +
-            '</div></article>').join("") + '</div></section>'
-          : "";
+        const taskSectionsHtml = ""; // Removed duplicate nested task panels; canonical activity tabs are the single learning surface.
+
         const done = Number(progress?.completed_required_items || 0);
         const pct = Number(progress?.module_progress || 0);
         card.innerHTML = '<div class="module-top"><div class="module-num">' + String(moduleIndex + 1).padStart(2,"0") + '</div>' +
