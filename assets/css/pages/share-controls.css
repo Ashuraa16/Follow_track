@@ -357,9 +357,3 @@
   .share-visibility i,
   .share-visibility i::after { animation: none !important; transition: none !important; }
 }
-
-/* Keep the copy action legible in both enabled and disabled sharing states. */
-.share-link-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch}
-.share-link-row .share-copy{display:inline-flex;align-items:center;justify-content:center;min-width:76px;min-height:42px;visibility:visible;opacity:1}
-.share-link-row .share-copy:disabled{opacity:.55;cursor:not-allowed}
-.share-link-row input::placeholder{color:#8795aa;opacity:1}
