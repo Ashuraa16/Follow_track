@@ -12267,20 +12267,39 @@ input,select,textarea{min-width:0}
         if (!trackId || typeof trackId !== "string") {
           throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
         }
-        // The RPC transaction creates the track, its curriculum items, ownership and progress.
-        // Refresh the library, then open the new track so its full structure can be inspected immediately.
-        try {
-          await refreshAvailableTracks();
-          if (availableTracks.some(row => row.track_id === trackId)) {
-            await selectTrackById(trackId);
-          } else {
-            toast("Track added. Open it from My Tracks to review the syllabus.");
-          }
-        } catch (refreshError) {
-          console.warn("Track saved, but the library could not refresh:", refreshError);
-          toast("Track saved. My Tracks could not refresh; try opening it from your library.");
-        }
+        // The RPC transaction is the save boundary. Confirm success immediately after
+        // receiving its committed track ID; library refresh and opening the track are
+        // follow-up UI work and must never turn a successful save into a timeout.
         resolve(trackId);
+        const savedTrack = {
+          track_id: trackId, role: "owner", archived_at: null,
+          track: {
+            id: trackId,
+            name: curriculum.track?.name || "New learning track",
+            subtitle: curriculum.track?.subtitle || "",
+            description: curriculum.track?.description || ""
+          }
+        };
+        availableTracks = [savedTrack, ...availableTracks.filter(row => row.track_id !== trackId)];
+        renderTrackHome(availableTracks);
+        syncTrackActions();
+        void (async () => {
+          try {
+            await Promise.race([
+              refreshAvailableTracks(),
+              new Promise((_, reject) => setTimeout(() => reject(new Error("Library refresh timed out")), 15000))
+            ]);
+            if (availableTracks.some(row => row.track_id === trackId)) {
+              await Promise.race([
+                selectTrackById(trackId),
+                new Promise((_, reject) => setTimeout(() => reject(new Error("Opening the saved track timed out")), 15000))
+              ]);
+            }
+          } catch (refreshError) {
+            console.warn("Track was saved; background library refresh/open did not finish:", refreshError);
+            toast("Track saved. If it hasn't opened, select it from My Tracks.");
+          }
+        })();
       } catch (error) {
         console.error("Direct V3 track save failed:", error);
         reject(error instanceof Error ? error : new Error(String(error)));
