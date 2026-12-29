@@ -8651,10 +8651,11 @@ input,select,textarea{min-width:0}
 
       if (!activeRows.length) {
         clearActiveTrack();
-        await refreshGlobalStats();
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
         setSyncStatus("saved", "No active track selected");
         setAuthLifecycleState("authenticated-empty");
+        // Dashboard analytics are supplementary; never block the learner's library on them.
+        void refreshGlobalStats().catch(error => console.error("Dashboard stats refresh failed:", error));
         return true;
       } else {
         const requestedIsActive = requestedTrackId && activeRows.some(row => row.track_id === requestedTrackId);
@@ -8805,9 +8806,11 @@ input,select,textarea{min-width:0}
       if (removeButton) removeButton.hidden = true;
       renderTrackHome(activeRows);
       syncTrackActions();
-      await refreshGlobalStats();
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       setAuthLifecycleState("ready");
+      // The track content and progress are already loaded. Stats must not hold the
+      // app boot screen or prevent My Tracks from opening after successful data reads.
+      void refreshGlobalStats().catch(error => console.error("Dashboard stats refresh failed:", error));
       return true;
     }
     function stopUserTracksRealtime() {
