@@ -1117,6 +1117,11 @@
     pages.users = 0;
     void loadUsers();
   });
+  let userFilterTimer = 0;
+  const userFilterForm = document.querySelector("[data-user-filters]");
+  const applyUserFilters = () => { window.clearTimeout(userFilterTimer); userFilterTimer = window.setTimeout(() => userFilterForm.requestSubmit(), 220); };
+  userFilterForm.querySelector('input[name="search"]').addEventListener("input", applyUserFilters);
+  userFilterForm.querySelectorAll('select[name="status"],select[name="role"]').forEach(select => select.addEventListener("change", applyUserFilters));
   document.querySelector("[data-track-filters]").addEventListener("submit", event => {
     event.preventDefault();
     filters.tracks.search = String(new FormData(event.currentTarget).get("search") || "").trim();
