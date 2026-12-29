@@ -11151,13 +11151,17 @@ input,select,textarea{min-width:0}
         }));
         card.querySelectorAll("[data-canonical-status]").forEach(select => select.addEventListener("change", () => {
           const activity = module.activities.find(item => String(item.id) === String(select.dataset.canonicalStatus));
-          if (activity) setCanonicalActivityStatus(moduleIndex, activity, select.value);
+          if (activity) {
+            setCanonicalActivityStatus(moduleIndex, activity, select.value);
+            if (!$("focusSyllabusPanel").hidden) renderFocusSyllabus();
+          }
         }));
         card.querySelectorAll("[data-canonical-toggle]").forEach(button => button.addEventListener("click", () => {
           const activity = module.activities.find(item => String(item.id) === String(button.dataset.canonicalToggle));
           if (!activity) return;
           const current = getCanonicalActivityState(moduleIndex, activity).status;
           setCanonicalActivityStatus(moduleIndex, activity, current === "completed" ? "not_started" : "completed");
+          if (!$("focusSyllabusPanel").hidden) renderFocusSyllabus();
         }));
         card.querySelectorAll("[data-reward]").forEach(button => button.addEventListener("click", () => openReward(Number(button.dataset.reward))));
       });
@@ -12244,11 +12248,18 @@ input,select,textarea{min-width:0}
           throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
         }
         // The RPC transaction creates the track, its curriculum items, ownership and progress.
-        // Refresh the library after the confirmed save; do not hold the popup open for this read.
-        void refreshAvailableTracks().catch(refreshError => {
-          console.warn("Track saved, but My Tracks refresh failed:", refreshError);
-        });
-        toast("Track added to My Tracks.");
+        // Refresh the library, then open the new track so its full structure can be inspected immediately.
+        try {
+          await refreshAvailableTracks();
+          if (availableTracks.some(row => row.track_id === trackId)) {
+            await selectTrackById(trackId);
+          } else {
+            toast("Track added. Open it from My Tracks to review the syllabus.");
+          }
+        } catch (refreshError) {
+          console.warn("Track saved, but the library could not refresh:", refreshError);
+          toast("Track saved. My Tracks could not refresh; try opening it from your library.");
+        }
         resolve(trackId);
       } catch (error) {
         console.error("Direct V3 track save failed:", error);
