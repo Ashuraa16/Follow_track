@@ -8633,6 +8633,28 @@ input,select,textarea{min-width:0}
       else openBuilder("import");
     });
     $("returnToTrack")?.addEventListener("click", closeTrackHome);
+    async function preloadTrackLibrary(userId, generation) {
+      // Fetch the signed-in user's RLS-protected memberships in parallel with
+      // profile/role validation. The track list is the landing page; it must
+      // not wait for secondary account metadata before becoming visible.
+      const { data, error } = await supabaseClient
+        .from("user_tracks")
+        .select("track_id, role, archived_at, track:learning_tracks!inner(*)")
+        .eq("user_id", userId)
+        .order("enrolled_at");
+      if (error) throw error;
+      if (!isCurrentAuthGeneration(userId, generation)) return false;
+      availableTracks = (data || []).filter(row => row && !row.archived_at);
+      renderTrackHome(availableTracks);
+      $("trackHomePage").hidden = false;
+      document.querySelector(".shell")?.classList.add("track-home-active");
+      // Keep protected controls inert until the account access check completes.
+      // Only remove the branded boot screen; RLS still protects the data request.
+      $("authOverlay").hidden = true;
+      appBootReady = true;
+      dismissAppBoot();
+      return true;
+    }
     function revealTrackLibrary(rows) {
       renderTrackHome(rows);
       $("trackHomePage").hidden = false;
@@ -9041,6 +9063,13 @@ input,select,textarea{min-width:0}
         status: "profile-loading",
         title: "Checking your account",
         message: "Validating your sign-in and loading your profile."
+      });
+      // Start the RLS-protected library read immediately. Do not serialize it
+      // behind getUser(), the access RPC, and profile recovery.
+      void preloadTrackLibrary(sessionUserId, generation).catch(error => {
+        if (isCurrentAuthGeneration(sessionUserId, generation)) {
+          console.warn("Early track library preload did not complete; continuing normal account bootstrap:", error);
+        }
       });
 
       const initialization = (async () => {
@@ -12777,6 +12806,24 @@ input,select,textarea{min-width:0}
       appBootReady = true;
       dismissAppBoot();
     });
+    // Never leave the branded splash on screen indefinitely if auth/session
+    // restoration or an account RPC stalls. The account panel exposes Retry.
+    window.setTimeout(() => {
+      if (appBootDismissed) return;
+      console.error("Application bootstrap exceeded the 12-second startup limit.");
+      appBootReady = true;
+      dismissAppBoot();
+      if (authLifecycle.status === "initializing" || authLifecycle.status === "profile-loading") {
+        showAuthStatusPanel({
+          status: "recoverable-error",
+          title: "Your learning space is taking too long to load",
+          message: "The account connection has not completed. Your saved tracks have not been changed. Retry the connection.",
+          retryAction: () => retryAuthBootstrap(),
+          retryLabel: "Retry connection",
+          allowSignOut: Boolean(authUser)
+        });
+      }
+    }, 12000);
     setInterval(() => { if (state.activeSession) renderSession() }, 30000);
 
 
