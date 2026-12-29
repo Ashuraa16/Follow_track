@@ -4,10 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080b13">
-  <meta name="google-site-verification" content="GeebwbDzhFQ43ibajNxCB5OuY0e_3trCfaMVmoW1E8A">
+  <meta name="description" content="Turn ambitious learning goals into a clear path. Build a learning track, practice consistently, and see your progress take shape with Follow Path.">
   <link rel="icon" type="image/png" href="./assets/images/app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/css/pages/public.css">
-  <title>Follow Path — Personal Learning Tracker</title>
+  <title>Follow Path — Make progress visible</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./assets/js/core/config.js"></script>
   <script src="./assets/js/core/supabase-client.js"></script>
@@ -22,28 +25,107 @@
         <img src="./assets/images/app-icon.png" alt="">
         <span><strong>FOLLOW PATH</strong><small>YOUR PERSONAL LEARNING SPACE</small></span>
       </a>
-      <nav class="public-nav" data-public-nav aria-label="Public navigation"></nav>
+      <nav class="public-nav" data-public-nav aria-label="Public navigation">
+        <a class="ft-button" href="./pages/auth/login.html">Sign in</a>
+        <a class="ft-button primary" href="./pages/auth/signup.html">Get started</a>
+      </nav>
     </header>
+
     <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <div style="color:#74dce5;font-size:12px;font-weight:800;letter-spacing:1.5px">LEARN WITH DIRECTION</div>
-        <h1 id="hero-title">Turn goals into steady progress.</h1>
-        <p>Build a learning track, practice consistently, and see the work behind your progress.</p>
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-pulse"></span> A CLEARER WAY TO GROW</div>
+        <h1 id="hero-title">Big goals.<br><span class="gradient-text">A path forward.</span></h1>
+        <p class="hero-lede">Turn what you want to learn into a journey you can actually follow. One focused step, one milestone, one real win at a time.</p>
         <div class="hero-actions">
-          <a class="ft-button primary" href="./pages/auth/signup.html">Create account</a>
-          <a class="ft-button" href="./pages/auth/login.html">Sign in</a>
+          <a class="ft-button primary hero-primary" data-hero-primary href="./pages/auth/signup.html">Build your path <span aria-hidden="true">↗</span></a>
+          <a class="hero-secondary" href="#how-it-works">See how it works <span aria-hidden="true">↓</span></a>
         </div>
+        <div class="hero-proof"><span class="proof-mark">✦</span><span>Less guessing. More meaningful progress.</span></div>
       </div>
-      <div class="hero-card" aria-hidden="true">
-        <strong>YOUR LEARNING TRACK</strong>
-        <div class="hero-card-row" style="width:92%;margin-top:28px"></div>
-        <div class="hero-card-row" style="width:72%"></div>
-        <div class="hero-card-row" style="width:84%"></div>
-        <div class="hero-card-row" style="width:58%"></div>
+
+      <div class="journey-stage" data-journey-stage aria-label="Interactive illustration of a learning journey">
+        <div class="stage-orbit orbit-one"></div><div class="stage-orbit orbit-two"></div>
+        <div class="stage-glow"></div>
+        <div class="stage-topline"><span><i></i> YOUR NEXT CHAPTER</span><span class="stage-live">IN MOTION</span></div>
+        <div class="journey-art-wrap">
+          <svg class="journey-art" viewBox="0 0 720 590" role="img" aria-labelledby="journey-art-title journey-art-desc">
+            <title id="journey-art-title">A glowing path through five milestones</title>
+            <desc id="journey-art-desc">An illuminated winding trail connects five interactive milestones and leads to a bright destination.</desc>
+            <defs>
+              <linearGradient id="trailGradient" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8b78ff"/><stop offset=".48" stop-color="#69d9d2"/><stop offset="1" stop-color="#d4f7c8"/></linearGradient>
+              <linearGradient id="trailCore" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#b5a8ff"/><stop offset=".55" stop-color="#9cf2e2"/><stop offset="1" stop-color="#f2ffd8"/></linearGradient>
+              <radialGradient id="destinationGlow"><stop offset="0" stop-color="#eaffd9" stop-opacity=".9"/><stop offset=".35" stop-color="#b8f6d7" stop-opacity=".25"/><stop offset="1" stop-color="#b8f6d7" stop-opacity="0"/></radialGradient>
+              <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="9"/></filter>
+              <filter id="smallGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
+              <pattern id="starGrid" width="42" height="42" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#8fa5c9" opacity=".22"/></pattern>
+            </defs>
+            <rect x="0" y="0" width="720" height="590" fill="url(#starGrid)" opacity=".42"/>
+            <g class="constellation" fill="none" stroke="#7b8cae" stroke-opacity=".2" stroke-width="1">
+              <path d="M72 115 116 82 162 104 201 62M502 88 548 119 604 91 650 129M78 408 122 438 166 410"/>
+              <path d="M116 82 116 58M548 119 565 153"/>
+            </g>
+            <g class="ambient-stars" fill="#c9f6eb">
+              <circle cx="84" cy="180" r="2"/><circle cx="608" cy="210" r="1.7"/><circle cx="520" cy="40" r="1.4"/><circle cx="228" cy="488" r="1.8"/><circle cx="648" cy="388" r="1.5"/><circle cx="318" cy="80" r="1.2"/>
+            </g>
+            <path class="trail-shadow" d="M92 490 C155 474 178 424 222 402 S290 378 302 318 S372 252 428 268 S500 255 512 194 S579 133 634 103"/>
+            <path class="trail-base" d="M92 490 C155 474 178 424 222 402 S290 378 302 318 S372 252 428 268 S500 255 512 194 S579 133 634 103"/>
+            <path class="trail-line" pathLength="1" d="M92 490 C155 474 178 424 222 402 S290 378 302 318 S372 252 428 268 S500 255 512 194 S579 133 634 103"/>
+            <path class="trail-dash" d="M92 490 C155 474 178 424 222 402 S290 378 302 318 S372 252 428 268 S500 255 512 194 S579 133 634 103"/>
+            <g class="journey-node is-complete" data-node="0" tabindex="0" role="button" aria-label="Milestone 1: Set your direction" transform="translate(104 486)">
+              <circle class="node-halo" r="35"/><circle class="node-ring" r="19"/><circle class="node-core" r="12"/><path d="m-5 0 4 4 8-9" class="node-check"/>
+            </g>
+            <g class="journey-node is-complete" data-node="1" tabindex="0" role="button" aria-label="Milestone 2: Build your foundation" transform="translate(222 402)">
+              <circle class="node-halo" r="32"/><circle class="node-ring" r="17"/><circle class="node-core" r="10"/><path d="m-4 0 3 3 6-7" class="node-check"/>
+            </g>
+            <g class="journey-node is-active" data-node="2" tabindex="0" role="button" aria-label="Milestone 3: Practice with purpose" transform="translate(302 318)">
+              <circle class="node-halo" r="44"/><circle class="node-ring" r="23"/><circle class="node-core" r="13"/><path d="M-6 0h12M0-6v12" class="node-plus"/>
+            </g>
+            <g class="journey-node" data-node="3" tabindex="0" role="button" aria-label="Milestone 4: Put your skills to work" transform="translate(512 194)">
+              <circle class="node-halo" r="32"/><circle class="node-ring" r="17"/><circle class="node-core" r="10"/><path d="M-5 0h10M0-5v10" class="node-plus"/>
+            </g>
+            <g class="journey-node is-destination" data-node="4" tabindex="0" role="button" aria-label="Milestone 5: Reach your destination" transform="translate(634 103)">
+              <circle class="destination-aura" r="68" fill="url(#destinationGlow)"/><circle class="node-halo" r="39"/><circle class="node-ring" r="23"/><circle class="node-core" r="12"/><path d="m-7 1 5 5 10-12" class="node-check"/>
+            </g>
+            <g class="explorer" transform="translate(302 318)">
+              <circle r="30" class="explorer-shadow"/><circle r="17" class="explorer-orbit"/><circle r="8" class="explorer-core"/><circle cx="-2" cy="-2" r="2.5" fill="#fff"/>
+            </g>
+            <g class="node-label" transform="translate(54 535)"><text>START</text><text y="17" class="node-sub">Choose your direction</text></g>
+            <g class="node-label" transform="translate(252 270)"><text>IN PROGRESS</text><text y="17" class="node-sub">Your next milestone</text></g>
+            <g class="node-label destination-label" transform="translate(535 42)"><text>YOUR DESTINATION</text><text y="17" class="node-sub">Make it real</text></g>
+            <g class="floating-spark" fill="#d8fff1"><path d="M400 132v10m-5-5h10"/><path d="M160 275v8m-4-4h8"/><path d="M590 335v8m-4-4h8"/></g>
+          </svg>
+          <canvas class="rive-canvas" data-rive-canvas aria-hidden="true"></canvas>
+          <div class="milestone-popover" data-milestone-popover aria-live="polite">
+            <span class="popover-index" data-popover-index>03 / 05</span>
+            <strong data-popover-title>Practice with purpose</strong>
+            <span data-popover-copy>Turn what you learn into a repeatable habit.</span>
+          </div>
+        </div>
+        <div class="stage-bottomline"><span><b class="stage-dot"></b> Every step counts</span><span>EXPLORE THE PATH <span aria-hidden="true">↗</span></span></div>
       </div>
+      <a class="scroll-cue" href="#how-it-works" aria-label="Scroll to how it works"><span></span> SCROLL TO EXPLORE</a>
     </section>
+
+    <section class="intro-strip" id="how-it-works">
+      <div class="section-kicker">THE IDEA IS SIMPLE</div>
+      <h2>Make progress <span class="gradient-text">visible.</span></h2>
+      <p>Follow Path gives your ambition a structure — so you always know what to do next and why it matters.</p>
+    </section>
+
+    <section class="feature-grid" aria-label="How Follow Path helps">
+      <article class="feature-card"><span class="feature-icon">↗</span><h3>Start with a goal</h3><p>Turn a big, vague ambition into a clear learning direction.</p><span class="feature-number">01</span></article>
+      <article class="feature-card"><span class="feature-icon">⌁</span><h3>Follow your steps</h3><p>Move through focused modules with a practical next step always in sight.</p><span class="feature-number">02</span></article>
+      <article class="feature-card"><span class="feature-icon">✦</span><h3>See how far you go</h3><p>Track completed work, revisit what matters, and make every win count.</p><span class="feature-number">03</span></article>
+    </section>
+
+    <section class="closing-cta">
+      <div><div class="section-kicker">YOUR NEXT STEP IS WAITING</div><h2>Stop collecting plans.<br><span class="gradient-text">Start moving.</span></h2></div>
+      <a class="ft-button primary" data-bottom-cta href="./pages/auth/signup.html">Create your learning path <span aria-hidden="true">↗</span></a>
+    </section>
+    <footer class="public-footer"><a class="public-brand footer-brand" href="./index.html"><img src="./assets/images/app-icon.png" alt=""><span><strong>FOLLOW PATH</strong><small>MAKE PROGRESS VISIBLE</small></span></a><span>One step at a time. Keep going.</span></footer>
   </main>
   <script src="./assets/js/components/notifications.js"></script>
-  <script src="./assets/js/components/public-nav.js?v=20261222-access-states"></script>
+  <script src="./assets/js/components/public-nav.js?v=20261229-journey-home"></script>
+  <script src="./assets/js/pages/landing-journey.js?v=20261229-journey-home"></script>
 </body>
 </html>
