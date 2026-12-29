@@ -5998,6 +5998,25 @@ input,select,textarea{min-width:0}
 }
 </style>
 <link rel="stylesheet" href="../../assets/css/pages/focus-session.css?v=20261229-ux">
+<style id="canonical-activity-compact-overrides">
+  /* Keep the learning route scannable; full lesson copy is available on demand. */
+  .canonical-route-list{display:grid;gap:8px}
+  .canonical-activity{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid #29384d;border-radius:11px;background:#101a28;min-width:0}
+  .canonical-activity-number{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#a18bff16;color:#c9bdff;font:800 10px Manrope,sans-serif}
+  .canonical-activity-main{min-width:0}
+  .canonical-activity-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;color:#8f9eb4;font-size:9px}
+  .canonical-activity-main h5{margin:4px 0 0;font:700 12px/1.45 Manrope,sans-serif}
+  .canonical-activity-title{font:inherit}
+  .canonical-activity-status{max-width:130px;min-width:112px}
+  .canonical-activity-details{margin-top:7px;color:#aebbd0;font-size:10px;line-height:1.6}
+  .canonical-activity-details summary{width:max-content;max-width:100%;cursor:pointer;color:#a99af5;font-size:9px;font-weight:750}
+  .canonical-activity-detail-content{max-width:850px;padding:8px 10px;margin-top:7px;border-left:2px solid #8174cb;background:#0b1420;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+  .canonical-activity-detail-content p{margin:5px 0;white-space:pre-wrap}
+  .canonical-activity-detail-content ul{margin:6px 0;padding-left:18px}
+  .canonical-resources{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .canonical-resources a{color:#8fdde3}
+  @media(max-width:640px){.canonical-activity{grid-template-columns:26px minmax(0,1fr);gap:9px;padding:10px}.canonical-activity-status{grid-column:2;max-width:none;width:100%}}
+</style>
 </head>
 
 <body>
@@ -11010,6 +11029,8 @@ input,select,textarea{min-width:0}
           const status = stateInfo.status;
           const typeLabel = String(activity.type || "activity").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
           const detailParts = [];
+          // Long curriculum descriptions belong in the optional details drawer, never in the default activity list.
+          if (activity.description) detailParts.push('<p class="canonical-activity-description">' + esc(activity.description) + '</p>');
           if (activity.content?.instructions) detailParts.push("<p><b>Instructions:</b> " + esc(activity.content.instructions) + "</p>");
           if (activity.content?.expectedOutput) detailParts.push("<p><b>Expected outcome:</b> " + esc(activity.content.expectedOutput) + "</p>");
           const criteria = Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [];
@@ -11020,7 +11041,7 @@ input,select,textarea{min-width:0}
             return '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(resource.title || resource.label || "Open resource") + "</a>";
           }).filter(Boolean);
           if (resources.length) detailParts.push('<div class="canonical-resources">' + resources.join("") + "</div>");
-          const details = detailParts.length ? '<details class="canonical-activity-details"><summary>Activity details and resources</summary>' + detailParts.join("") + "</details>" : "";
+          const details = detailParts.length ? '<details class="canonical-activity-details"><summary>View lesson details &amp; resources</summary><div class="canonical-activity-detail-content">' + detailParts.join("") + "</div></details>" : "";
           const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
           const minutes = Number(activity.estimatedMinutes || 0);
           const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
@@ -11028,7 +11049,7 @@ input,select,textarea{min-width:0}
             '<span class="canonical-activity-number">' + String(visibleIndex + 1).padStart(2,"0") + '</span>' +
             '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
             '<h5><button type="button" class="canonical-activity-title" data-canonical-toggle="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Toggle completion for ' + esc(activity.title) + '">' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</button></h5>' +
-            (activity.description ? '<p class="canonical-activity-summary">' + esc(activity.description) + '</p>' : '') + details + '</div>' +
+            details + '</div>' +
             '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
             '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
             '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
