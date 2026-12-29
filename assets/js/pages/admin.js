@@ -1256,7 +1256,7 @@
     catch(error){showRpcError("Could not create user",error);}
     finally{setButtonBusy(button,false);}
   });
-  document.querySelector("[data-focus-create-user]").addEventListener("click",()=>openUserDialog());
+  document.querySelectorAll("[data-focus-create-user]").forEach(button => button.addEventListener("click", () => openUserDialog()));
   document.querySelector("[data-close-user-modal]").addEventListener("click",()=>userDialog.close());
   document.querySelector("[data-reset-user-form]").addEventListener("click",()=>userForm.reset());
   document.querySelector("[data-user-csv-file]").addEventListener("change",async event=>{
