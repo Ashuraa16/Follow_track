@@ -5458,12 +5458,58 @@ const FPValidator = (() => {
  const RULES = { string:[v=>typeof v==='string','be a string'], text:[text,'be a non-empty string'], array:[Array.isArray,'be an array'], list:[v=>Array.isArray(v)&&v.length>0,'be a non-empty array'], object:[isObj,'be an object'], int:[int,'be a non-negative integer'], bool:[v=>typeof v==='boolean','be true or false'] };
 
  // A .md file may wrap the track JSON in a code fence or a few lines of text
+ function normalizeV7(d) {
+  if (d?.format !== 'follow-track-curriculum' || d.schemaVersion !== 3 || !Array.isArray(d.modules)) return d;
+  const usedKeys = new Set();
+  d.modules.forEach(module => {
+   [module.key,...(module.sections||[]).flatMap(section => [section.key,...(section.topics||[]).map(topic => topic.key)])]
+    .filter(Boolean).forEach(key => usedKeys.add(key));
+  });
+  const uniqueKey = base => {
+   let key=String(base||'learning-sequence').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'learning-sequence';
+   const stem=key;let suffix=2;
+   while(usedKeys.has(key))key=stem+'-'+suffix++;
+   usedKeys.add(key);return key;
+  };
+  d.modules.forEach((module,moduleIndex)=>{
+   const sections=Array.isArray(module.sections)?module.sections:[];
+   if(sections.length===1&&String(sections[0]?.title||'').trim().toLowerCase()==='main section'){
+    module.taskSections=Array.isArray(module.taskSections)?module.taskSections:[];return;
+   }
+   const source=sections.filter(section=>section&&Array.isArray(section.topics));
+   const activities=source.flatMap(section=>section.topics);
+   if(!activities.length)return;
+   const main=source.find(section=>String(section.title||'').trim().toLowerCase()==='main section')||source[0];
+   const oldSectionKeys=new Set(source.map(section=>section.key).filter(Boolean));
+   const taskSections=source.map((section,index)=>({
+    id:crypto.randomUUID(),
+    key:uniqueKey((module.key||'module-'+(moduleIndex+1))+'-task-section-'+(index+1)),
+    title:String(section.title||'').trim().toLowerCase()==='main section'?'Learning sequence '+(index+1):(section.title||'Learning sequence '+(index+1)),
+    summary:typeof section.summary==='string'?section.summary:'A focused view of canonical activities.',
+    position:index,
+    estimatedMinutes:Number.isInteger(section.estimatedMinutes)&&section.estimatedMinutes>=0?section.estimatedMinutes:section.topics.reduce((sum,topic)=>sum+Math.max(0,Number(topic.estimatedMinutes)||0),0),
+    activityKeys:section.topics.map(topic=>topic.key).filter(Boolean)
+   })).filter(section=>section.activityKeys.length);
+   module.sections=[{
+    id:main.id||crypto.randomUUID(),key:main.key||uniqueKey((module.key||'module-'+(moduleIndex+1))+'-main-section'),
+    title:'Main Section',summary:typeof main.summary==='string'?main.summary:(module.summary||'Canonical learning activities'),
+    position:0,estimatedMinutes:activities.reduce((sum,topic)=>sum+Math.max(0,Number(topic.estimatedMinutes)||0),0),
+    prerequisiteSectionKeys:[],
+    topics:activities.map((topic,index)=>({...topic,position:index,dependsOnKeys:(Array.isArray(topic.dependsOnKeys)?topic.dependsOnKeys:[]).filter(key=>!oldSectionKeys.has(key))}))
+   }];
+   module.taskSections=taskSections;
+  });
+  return d;
+ }
  function parse(raw) {
-  const s = String(raw).replace(/^\uFEFF/, '');
-  try { return JSON.parse(s); } catch (first) {
-   const tries = [...s.matchAll(/^[ \t]*```[^\n]*\n([\s\S]*?)^[ \t]*```/gm)].map(m => m[1]);
-   tries.push(s.slice(s.indexOf('{'), s.lastIndexOf('}') + 1));
-   for (const t of tries) { try { const d = JSON.parse(t); if (d && d.format) return d; } catch {} }
+  const source=String(raw).replace(/^\uFEFF/,'');
+  try { return normalizeV7(JSON.parse(source)); } catch(first) {
+   const fence=String.fromCharCode(96);
+   const fenced=new RegExp('^[ \\t]*'+fence+'{3}[^\\n]*\\n([\\s\\S]*?)^[ \\t]*'+fence+'{3}','gm');
+   const candidates=[...source.matchAll(fenced)].map(match=>match[1]);
+   const start=source.indexOf('{'),end=source.lastIndexOf('}');
+   if(start>=0&&end>start)candidates.push(source.slice(start,end+1));
+   for(const candidate of candidates){try{return normalizeV7(JSON.parse(candidate));}catch{}}
    throw first;
   }
  }
@@ -5493,7 +5539,7 @@ const FPValidator = (() => {
   if (typeof raw !== 'string') return F('UNREADABLE_FILE', 'The file could not be read.', 'Choose the file again.');
   if (!raw.trim()) return F('EMPTY_FILE', 'The file only contains whitespace.', 'Export the curriculum again.');
   let d;
-  try { d = ext === '.md' ? parse(raw) : JSON.parse(raw); } catch (x) { return F('INVALID_JSON', x.message, 'Remove code fences, comments, trailing commas or text around the JSON.'); }
+  try { d = parse(raw); } catch (x) { return F('INVALID_JSON', x.message, 'Remove comments, trailing commas or unrelated text around the JSON.'); }
   if (!isObj(d)) return F('ROOT_NOT_OBJECT', 'The root must be one JSON object.', 'Wrap the curriculum in { }.');
   if (file.type && !/json|octet-stream|text\/plain/.test(file.type)) W('UNEXPECTED_MIME', '(file)', `The browser reports the type as ${file.type}.`);
   reached = 1;

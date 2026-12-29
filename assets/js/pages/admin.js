@@ -1210,6 +1210,7 @@
   const userDialog = document.querySelector("[data-user-create-dialog]");
   const userForm = document.querySelector("[data-create-user-form]");
   let bulkUserRows = [];
+  let bulkUserRowErrors = [];
   function openUserDialog(seed) {
     userForm.reset();
     if (seed) {
@@ -1261,12 +1262,12 @@
   document.querySelector("[data-user-csv-file]").addEventListener("change",async event=>{
     bulkUserRows=[];const button=document.querySelector("[data-bulk-create-users]");button.disabled=true;
     const file=event.target.files?.[0];if(!file)return;
-    try{if(file.size>2*1024*1024)throw new Error("CSV must be under 2 MB.");bulkUserRows=parseUserCsv(await file.text());bulkUserRows.forEach(validateUserInput);if(!bulkUserRows.length)throw new Error("CSV has no user rows.");button.disabled=false;document.querySelector("[data-user-bulk-status]").textContent=bulkUserRows.length+" valid rows ready.";}
+    try{if(file.size>2*1024*1024)throw new Error("CSV must be under 2 MB.");const parsed=parseUserCsv(await file.text());bulkUserRows=[];bulkUserRowErrors=[];parsed.forEach(row=>{try{validateUserInput(row);bulkUserRows.push(row);}catch(error){bulkUserRowErrors.push("Row "+row._row+": "+error.message);}});if(!parsed.length)throw new Error("CSV has no user rows.");button.disabled=bulkUserRows.length===0;document.querySelector("[data-user-bulk-status]").textContent=bulkUserRows.length+" valid rows ready; "+bulkUserRowErrors.length+" invalid rows will be skipped.";}
     catch(error){bulkUserRows=[];document.querySelector("[data-user-bulk-status]").textContent=error.message;showMessage("CSV validation failed: "+error.message,"error");}
   });
   document.querySelector("[data-bulk-create-users]").addEventListener("click",async event=>{
     if(!bulkUserRows.length)return;const button=event.currentTarget;setButtonBusy(button,true,"Creating users…");
-    const failed=[];let created=0;
+    const failed=bulkUserRowErrors.slice();let created=0;
     try{for(const row of bulkUserRows){try{await createAdminUser(row);created++;}catch(error){failed.push("Row "+row._row+" ("+row.email+"): "+(error.message||"failed"));}}
       document.querySelector("[data-user-bulk-status]").textContent=created+" created; "+failed.length+" failed. "+failed.join(" | ");
       showMessage("Bulk upload: "+created+" created, "+failed.length+" failed.",failed.length?"error":"success");
