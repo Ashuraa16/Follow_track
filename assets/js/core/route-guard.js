@@ -5,21 +5,11 @@
   const auth = window.FollowTrackAuth;
   const access = window.FollowTrackAccess;
   if (!page) return;
-
-  function redirect(url) {
-    window.location.replace(url);
-  }
-
+  function redirect(url) { window.location.replace(url); }
   function hasPendingShareImport() {
-    return (page === "login" || page === "signup")
-      && window.FollowTrackShareImport
-      && Boolean(window.FollowTrackShareImport.getPendingCode());
+    return (page === "login" || page === "signup") && window.FollowTrackShareImport && Boolean(window.FollowTrackShareImport.getPendingCode());
   }
-
-  function markAuthenticated() {
-    document.documentElement.dataset.ftAuthResolved = "ready";
-  }
-
+  function markAuthenticated() { document.documentElement.dataset.ftAuthResolved = "ready"; }
   function markUnauthenticated(message) {
     if (message && page === "login") {
       const params = new URLSearchParams(window.location.search);
@@ -30,7 +20,6 @@
     document.documentElement.classList.remove("ft-loading");
     if (document.body) document.body.classList.remove("ft-loading");
   }
-
   async function resolveSignedInDestination() {
     const currentAccess = await access.getCurrentAccess();
     if (currentAccess.available === false) return config.dashboardUrl;
@@ -53,10 +42,10 @@
     }
     return access.destinationFor(currentAccess, config);
   }
-
   auth.init().then(async ({ data, error }) => {
     if (error) {
       if (page === "dashboard" || page === "admin") redirect(`${config.loginUrl}?message=${encodeURIComponent("Sign in again to continue.")}`);
+      else if (page === "landing") markUnauthenticated();
       return;
     }
     const session = data.session;
@@ -66,23 +55,17 @@
         const guestCode = params.get("import") || "";
         const validOfflineRoute = page === "dashboard" && params.get("offline") === "1";
         const validGuestRoute = page === "dashboard" && params.get("guest") === "1" && /^[0-9A-Za-z]{8}$/.test(guestCode);
-        const validLocalRoute = validOfflineRoute || validGuestRoute;
-        if (validLocalRoute) {
+        if (validOfflineRoute || validGuestRoute) {
           markAuthenticated();
           document.documentElement.dataset.authState = validOfflineRoute ? "offline" : "guest";
           return;
         }
-        const intended = page === "dashboard"
-          ? `${window.location.pathname}${window.location.search}${window.location.hash}`
-          : null;
+        const intended = page === "dashboard" ? `${window.location.pathname}${window.location.search}${window.location.hash}` : null;
         redirect(intended ? `${config.loginUrl}?return=${encodeURIComponent(intended)}` : config.loginUrl);
       } else {
         const destination = await resolveSignedInDestination();
         if (!destination) return;
-        if (page === "admin" && destination !== config.adminUrl) {
-          redirect(config.dashboardUrl);
-          return;
-        }
+        if (page === "admin" && destination !== config.adminUrl) { redirect(config.dashboardUrl); return; }
         markAuthenticated();
         if (page === "dashboard" && session.user?.id && auth?.client) {
           const noticeClient = auth.client;
@@ -106,6 +89,13 @@
     } else if (page === "landing" || page === "login" || page === "signup" || page === "forgot") {
       const recoveryMarker = `${window.location.search}${window.location.hash}`;
       const isRecovery = page === "login" && /(?:^|[&#?&])(?:type=recovery|error_description=recovery)/.test(recoveryMarker);
+      if (page === "landing") {
+        document.documentElement.dataset.authState = session ? "authenticated" : "unauthenticated";
+        if (session) markAuthenticated();
+        document.documentElement.classList.remove("ft-loading");
+        if (document.body) document.body.classList.remove("ft-loading");
+        return;
+      }
       if (session && !isRecovery) {
         const destination = await resolveSignedInDestination();
         if (destination && hasPendingShareImport()) {
@@ -122,18 +112,12 @@
       }
     }
   }).catch(() => {
-    if (page === "dashboard" || page === "admin") {
-      redirect(`${config.loginUrl}?message=${encodeURIComponent("Could not verify account access. Try again.")}`);
-    } else {
-      markUnauthenticated(page === "login"
-        ? "Could not verify account access. Please sign in again."
-        : null);
-    }
+    if (page === "dashboard" || page === "admin") redirect(`${config.loginUrl}?message=${encodeURIComponent("Could not verify account access. Try again.")}`);
+    else markUnauthenticated(page === "login" ? "Could not verify account access. Please sign in again." : null);
   });
-
   window.addEventListener("followtrack:auth", event => {
     const { event: authEvent, session } = event.detail;
-    if (!session && ["SIGNED_OUT", "USER_DELETED"].includes(authEvent)) {
+    if (!session && ["SIGNED_OUT","USER_DELETED"].includes(authEvent)) {
       if (page === "dashboard") {
         if (new URLSearchParams(window.location.search).get("offline") !== "1") redirect(config.dashboardUrl + "?offline=1");
         return;
@@ -141,7 +125,6 @@
       if (page === "admin") redirect(config.loginUrl);
     }
   });
-
   if (page === "dashboard" || page === "admin") {
     window.setInterval(async () => {
       if (document.hidden || document.documentElement.dataset.ftAuthResolved !== "ready") return;
@@ -151,12 +134,8 @@
         if (currentAccess.is_active !== true) {
           await auth.signOut();
           redirect(`${config.loginUrl}?message=${encodeURIComponent(currentAccess.reason || "This account is currently unable to sign in.")}`);
-        } else if (page === "admin" && currentAccess.role !== "super_admin") {
-          redirect(config.dashboardUrl);
-        }
+        } else if (page === "admin" && currentAccess.role !== "super_admin") redirect(config.dashboardUrl);
       } catch (error) {
-        // A temporary network failure is not evidence that the session is invalid.
-        // Keep the current workspace/session and retry on the next scheduled check.
         console.warn("Could not revalidate account access; retaining the current session:", error);
       }
     }, 60000);
