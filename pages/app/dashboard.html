@@ -12259,8 +12259,9 @@ input,select,textarea{min-width:0}
         if (errors.length) throw new Error(errors[0]);
         if (guestMode) throw new Error("Sign in with an approved account to import this curriculum.");
         if (!supabaseClient || !authUser) throw new Error("Your authenticated Supabase session is unavailable. Sign in again and retry.");
-        const { error: validationError } = await supabaseClient.rpc("validate_ai_curriculum_v7", { p_curriculum: curriculum });
-        if (validationError) throw validationError;
+        // V7 validation is intentionally not executable by authenticated clients.
+        // create_my_ai_track_v7 runs validate_ai_curriculum_v7 inside its SECURITY DEFINER
+        // transaction, so keep validation and persistence in one trusted backend call.
         const { data: trackId, error } = await FollowPathApi.tracks.createFromCurriculum(curriculum);
         if (error) throw error;
         if (!trackId || typeof trackId !== "string") {
