@@ -11072,24 +11072,6 @@ input,select,textarea{min-width:0}
             '</select></div></article>';
         }).join("");
 
-          const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
-          const minutes = Number(activity.estimatedMinutes || 0);
-          const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
-          return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '">' +
-            '<span class="canonical-activity-number">' + String(visibleIndex + 1).padStart(2,"0") + '</span>' +
-            '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
-            '<h5><button type="button" class="canonical-activity-title" data-canonical-toggle="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Toggle completion for ' + esc(activity.title) + '">' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</button></h5>' +
-            details + '</div>' +
-            '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
-            '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
-            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
-            '<option value="review"' + (status === "review" ? " selected" : "") + '>Needs review</option>' +
-            '<option value="completed"' + (status === "completed" ? " selected" : "") + '>Completed</option>' +
-            '<option value="skipped"' + (status === "skipped" ? " selected" : "") + '>Skipped</option>' +
-            '<option value="blocked"' + (status === "blocked" ? " selected" : "") + '>Blocked</option>' +
-            '</select></article>';
-        }).join("");
-
         const rewardIndex = findReward("module", moduleIndex);
         const reward = rewardIndex >= 0 ? rewards[rewardIndex] : null;
         const rewardHtml = reward
