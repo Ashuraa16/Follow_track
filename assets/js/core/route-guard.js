@@ -77,13 +77,21 @@
           : null;
         redirect(intended ? `${config.loginUrl}?return=${encodeURIComponent(intended)}` : config.loginUrl);
       } else {
-        const destination = await resolveSignedInDestination();
-        if (!destination) return;
-        if (page === "admin" && destination !== config.adminUrl) {
-          redirect(config.dashboardUrl);
-          return;
+        // The dashboard performs its own account validation and RLS-protected
+        // data bootstrap. Do not hold the entire page behind a second access RPC
+        // here; that duplicates the dashboard bootstrap and can leave ft-loading
+        // visible while the actual app is already able to render.
+        if (page === "dashboard") {
+          markAuthenticated();
+        } else {
+          const destination = await resolveSignedInDestination();
+          if (!destination) return;
+          if (destination !== config.adminUrl) {
+            redirect(config.dashboardUrl);
+            return;
+          }
+          markAuthenticated();
         }
-        markAuthenticated();
         if (page === "dashboard" && session.user?.id && auth?.client) {
           const noticeClient = auth.client;
           noticeClient.channel("follow-track-account-decision-" + session.user.id)
