@@ -12,8 +12,7 @@
   
   <title>Follow Path — Personal Learning Tracker</title>
   <style>
-    .shell { visibility: hidden; }
-    html[data-ft-auth-resolved="ready"] .shell { visibility: visible; }
+    /* Keep the app shell rendered during auth bootstrap; protected controls are locked by the auth lifecycle. */
     :root {
       --bg: #080b13;
       --panel: #101621;
