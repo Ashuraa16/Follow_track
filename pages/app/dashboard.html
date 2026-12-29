@@ -7177,6 +7177,7 @@ input,select,textarea{min-width:0}
       subscription: null,
       signOutPromise: null
     };
+    let trackLibraryBootstrapReady = false;
     let cropContext = "profile";
     let pendingSignupAvatar = null;
     let cropImage = null;
@@ -8632,6 +8633,18 @@ input,select,textarea{min-width:0}
       else openBuilder("import");
     });
     $("returnToTrack")?.addEventListener("click", closeTrackHome);
+    function revealTrackLibrary(rows) {
+      renderTrackHome(rows);
+      $("trackHomePage").hidden = false;
+      document.querySelector(".shell")?.classList.add("track-home-active");
+      $("authOverlay").hidden = true;
+      $("authStatusActions").hidden = true;
+      syncMoreMenuActions();
+      trackLibraryBootstrapReady = true;
+      setAuthLifecycleState(rows.length ? "ready" : "authenticated-empty");
+      appBootReady = true;
+      dismissAppBoot();
+    }
     async function loadCloudData(requestedTrackId = null, expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
       if (guestMode) return true;
       if (!expectedUserId || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
@@ -8645,26 +8658,30 @@ input,select,textarea{min-width:0}
       if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
       let activeRows = (trackRows || []).filter(row => !row.archived_at);
       availableTracks = activeRows;
-      const shareLinksLoaded = await loadShareLinks(expectedUserId, expectedGeneration);
-      if (!shareLinksLoaded || !isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+      if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
 
+      // The library is the signed-in user's landing page. Reveal it as soon as
+      // memberships are available; sharing metadata and the selected track's
+      // curriculum/progress are secondary hydration and must not hold the boot UI.
+      void loadShareLinks(expectedUserId, expectedGeneration);
       if (!activeRows.length) {
         clearActiveTrack();
         if (!isCurrentAuthGeneration(expectedUserId, expectedGeneration)) return false;
+        revealTrackLibrary(activeRows);
         setSyncStatus("saved", "No active track selected");
-        setAuthLifecycleState("authenticated-empty");
         // Dashboard analytics are supplementary; never block the learner's library on them.
         void refreshGlobalStats().catch(error => console.error("Dashboard stats refresh failed:", error));
         return true;
-      } else {
-        const requestedIsActive = requestedTrackId && activeRows.some(row => row.track_id === requestedTrackId);
-        activeTrackId = requestedIsActive
-          ? requestedTrackId
-          : authProfile?.active_track_id && activeRows.some(row => row.track_id === authProfile.active_track_id)
-            ? authProfile.active_track_id
-            : activeRows[0].track_id;
-        moduleTabSelection.clear();
       }
+
+      const requestedIsActive = requestedTrackId && activeRows.some(row => row.track_id === requestedTrackId);
+      activeTrackId = requestedIsActive
+        ? requestedTrackId
+        : authProfile?.active_track_id && activeRows.some(row => row.track_id === authProfile.active_track_id)
+          ? authProfile.active_track_id
+          : activeRows[0].track_id;
+      moduleTabSelection.clear();
+      revealTrackLibrary(activeRows);
 
       const { error: rewardEnsureError } = await supabaseClient.rpc("ensure_track_rewards_v4", { p_track: activeTrackId });
       if (rewardEnsureError) throw rewardEnsureError;
@@ -8855,6 +8872,7 @@ input,select,textarea{min-width:0}
       failedProfileAvatarUrl = "";
       pendingSignupAvatar = null;
       availableTracks = [];
+      trackLibraryBootstrapReady = false;
       shareLinksByTrack = new Map();
       shareLoadError = null;
       shareTrackId = null;
@@ -9151,6 +9169,16 @@ input,select,textarea{min-width:0}
               retryLabel: "Retry profile recovery",
               allowSignOut: true
             });
+            return;
+          }
+          if (trackLibraryBootstrapReady) {
+            // Keep the working library visible if optional/selected-track hydration fails.
+            // A curriculum request must never put the user back behind the full-screen boot loader.
+            $("authOverlay").hidden = true;
+            $("authStatusActions").hidden = true;
+            setAuthLifecycleState(availableTracks.length ? "ready" : "authenticated-empty");
+            setSyncStatus("error", "Track details could not be refreshed");
+            $("questLibraryNote").textContent = "Your library is available, but some track details could not be refreshed. Refresh the page to retry.";
             return;
           }
           setSyncStatus("error", "Account initialization failed");
