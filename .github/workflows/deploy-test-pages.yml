@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - development
+      - ui/dynamic-module-course-experience-test
   workflow_dispatch:
 
 permissions:
