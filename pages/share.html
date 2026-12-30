@@ -1153,7 +1153,7 @@ html{scrollbar-gutter:stable}
 window.SHARE_CONFIG = {
   provider: 'supabase',
 
-  rpcName: 'get_track_share',
+  rpcName: 'get_track_share_v8',
   refreshIntervalMs: 30000,
   getClient: () => window.FollowTrackSupabase.client,
 
@@ -1293,6 +1293,12 @@ window.SHARE_CONFIG = {
         tk: `${m.completed_practical_tasks} / ${m.total_practical_tasks}`,
         p: m.module_progress,
         items: { topics: T, interviewQuestions: Q, tasks: K },
+        learningSections: (m.learningSections || []).map(section => {
+          const activities = Array.isArray(section.activities) ? section.activities : [];
+          const completed = activities.filter(activity => window.FollowTrackModuleStatus.isComplete(activity)).length;
+          return { title: String(section.title || 'Learning Section'), summary: String(section.summary || ''),
+            total: activities.length, completed, percent: activities.length ? Math.round(completed * 100 / activities.length) : 0 };
+        }),
         study: m.studySeconds > 0 ? fmtDur(m.studySeconds) : '—', days: '—' };
     });
     mods.forEach((m, i) => {
@@ -1444,7 +1450,8 @@ function body(m){
     .map((f,i)=>`<div class="fact ${i===0?'lead':''}">${I(f[0])}<div><small>${f[1]}</small><strong>${esc(f[2])}</strong></div></div>`).join('');
   const fr=v=>v.replace(/ /g,''),full=v=>{const a=v.split(' / ');return a[0]===a[1]&&a[0]!=='0'};
   const ovp=`<aside class="ovp" aria-label="Module overview"><h4>${I('layers')}Module Overview</h4><div class="ob"><div class="bar"><i class="${done?'g':''}" style="width:${m.p}%;${done?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><b>${m.p}%</b></div><div class="ot">${[['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<div>${I(x[0])}<div><b>${fr(x[1])}${full(x[1])?`<i>${I('check')}</i>`:''}</b><span>${x[2]}</span></div></div>`).join('')}</div><div class="of"><div>${I('clock')}<div><small>Study Time</small><strong>${st}</strong></div></div><div>${I('cal')}<div><small>${done?'Time Taken':'Time Taken (So Far)'}</small><strong>${tt}</strong></div></div></div>${!done&&next&&FOC?`<div class="nxr">${I('play')}<span>Next up</span><b>${esc(next)}</b></div>`:''}</aside>`;
-  return `<div class="mb"><div class="facts">${facts}</div>${ovp}
+  const learningSections = (m.learningSections || []).length ? `<section class="ovp" style="margin-top:16px"><h4>${I('layers')}Learning Sections</h4><div class="simple">${m.learningSections.map(section => `<div class="li"><span class="nmx">${esc(section.title)}</span><span class="dt">${section.completed}/${section.total} · ${section.percent}%</span></div>`).join('')}</div></section>` : '';
+  return `<div class="mb"><div class="facts">${facts}</div>${ovp}${learningSections}
   <div class="ctabs seg" role="tablist" style="--n:3;--k:${k}"><i class="seg-thumb"></i>${tabs}</div>
   <div class="ltool"><span class="cnt"><b>${dn}</b> of ${data.length} completed</span>${reviewed?`<span class="review-summary">${reviewIcon()}${reviewed} to review</span>`:''}<div class="chips">${chips}</div></div>
   <div class="tl">${rows}</div></div>`;
