@@ -12087,7 +12087,7 @@ input,select,textarea{min-width:0}
       curriculum.modules.forEach((module,index)=>{
         const sections=Array.isArray(module.sections)?module.sections:[];
         if(sections.length===1&&String(sections[0].title||"").trim().toLowerCase()==="main section"){
-          module.learningSections=Array.isArray(module.learningSections)?module.learningSections:[];return;
+          module.learningSections=Array.isArray(module.learningSections)?module.learningSections:(Array.isArray(module.taskSections)?module.taskSections:[]);delete module.taskSections;return;
         }
         const source=sections.filter(section=>Array.isArray(section.topics));
         const topics=source.flatMap(section=>section.topics);
@@ -18054,7 +18054,7 @@ const FPValidator = (() => {
   d.modules.forEach((module,moduleIndex)=>{
    const sections=Array.isArray(module.sections)?module.sections:[];
    if(sections.length===1&&String(sections[0]?.title||'').trim().toLowerCase()==='main section'){
-    module.learningSections=Array.isArray(module.learningSections)?module.learningSections:[];return;
+    module.learningSections=Array.isArray(module.learningSections)?module.learningSections:(Array.isArray(module.taskSections)?module.taskSections:[]);delete module.taskSections;return;
    }
    const source=sections.filter(section=>section&&Array.isArray(section.topics));
    const activities=source.flatMap(section=>section.topics);
