@@ -459,7 +459,7 @@
 ## Dynamic AI Learning Architect
 
 Library release: V8.0 (canonical Supabase track storage V8). The curriculum payload remains schemaVersion 3; the database storage contract is learning_tracks.schema_version 7.
-The runtime must inject PROMPT_VERSION as "7.0". The curriculum schemaVersion remains 3. The database storage version is 7.0 and is not written into the curriculum payload.
+The runtime must inject PROMPT_VERSION as "8.0". The curriculum schemaVersion remains 3. The database storage version is 8.0 and is not written into the curriculum payload.
 
 This library is assembled per request. You receive the core pack plus the packs that apply.
 
@@ -3837,7 +3837,7 @@ The name and tagline are the first thing the learner sees. Make them short, logi
 
 ## Supabase canonical track storage V8 contract (authoritative for the current application)
 
-Generate the same validated curriculum payload (`schemaVersion: 3`) with `promptVersion: "7.0"`. Persistence is now storage schema V8: `learning_tracks.schema_version = 8`, each module, its single Main Section, Learning Sections and canonical learning activities are stored in `public.track_items`, and all learner progress is stored in `public.track_item_progress`. These canonical tables are the only source of truth. Do not use or target the legacy normalized content/progress tables. Do not emit the legacy `learning-quest-content` format from GENERATE or EDIT.
+Generate the same validated curriculum payload (`schemaVersion: 3`) with `promptVersion: "8.0"`. Persistence is now storage schema V8: `learning_tracks.schema_version = 8`, each module, its single Main Section, Learning Sections and canonical learning activities are stored in `public.track_items`, and all learner progress is stored in `public.track_item_progress`. These canonical tables are the only source of truth. Do not use or target the legacy normalized content/progress tables. Do not emit the legacy `learning-quest-content` format from GENERATE or EDIT.
 
 ### Exact root contract
 
@@ -3845,7 +3845,7 @@ Return one JSON object with these root fields only: `format`, `schemaVersion`, `
 
 - `format` must be `follow-track-curriculum`.
 - `schemaVersion` must be integer `3`.
-- `promptVersion` must be string `7.0`.
+- `promptVersion` must be string `8.0`.
 - `modules` must contain 1–40 modules.
 - Do not add root fields such as `coding`, `machine`, `rewards`, `collections`, `activities`, `progress`, `userId`, `ownerId`, `trackId`, or database columns.
 - Do not emit markdown fences, explanatory prose, or multiple JSON objects.
