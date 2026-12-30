@@ -1478,7 +1478,7 @@ function body(m){
   const fr=v=>v.replace(/ /g,''),full=v=>{const a=v.split(' / ');return a[0]===a[1]&&a[0]!=='0'};
   const ovp=`<aside class="ovp" aria-label="Module overview"><h4>${I('layers')}Module Overview</h4><div class="ob"><div class="bar"><i class="${done?'g':''}" style="width:${m.p}%;${done?'background:linear-gradient(90deg,#00e676,#00c853)':''}"></i></div><b>${m.p}%</b></div><div class="ot">${[['book',m.tp,'Learning Topics'],['target',m.tq,'Interview Questions'],['code',m.tk,'Practical Tasks']].map(x=>`<div>${I(x[0])}<div><b>${fr(x[1])}${full(x[1])?`<i>${I('check')}</i>`:''}</b><span>${x[2]}</span></div></div>`).join('')}</div><div class="of"><div>${I('clock')}<div><small>Study Time</small><strong>${st}</strong></div></div><div>${I('cal')}<div><small>${done?'Time Taken':'Time Taken (So Far)'}</small><strong>${tt}</strong></div></div></div>${!done&&next&&FOC?`<div class="nxr">${I('play')}<span>Next up</span><b>${esc(next)}</b></div>`:''}</aside>`;
   return `<div class="mb"><div class="facts">${facts}</div>${ovp}
-  <div class="ctabs seg" role="tablist" style="--n:3;--k:${k}"><i class="seg-thumb"></i>${tabs}</div>
+  <div class="ctabs seg" role="tablist" style="--n:${sections.length};--k:${k}"><i class="seg-thumb"></i>${tabs}</div>
   <div class="ltool"><span class="cnt"><b>${dn}</b> of ${data.length} completed</span>${reviewed?`<span class="review-summary">${reviewIcon()}${reviewed} to review</span>`:''}<div class="chips">${chips}</div></div>
   <div class="tl">${rows}</div></div>`;
 }
