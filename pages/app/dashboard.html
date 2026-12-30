@@ -5728,6 +5728,9 @@ input,select,textarea{min-width:0}
     .track-home-remove:focus-visible { outline:2px solid #fca5a5; outline-offset:3px; }
     .track-home-remove:disabled { opacity:.55; cursor:wait; }
     .sr-only { position:absolute!important; width:1px!important; height:1px!important; padding:0!important; margin:-1px!important; overflow:hidden!important; clip:rect(0,0,0,0)!important; white-space:nowrap!important; border:0!important; }
+    .track-home-review-chip{display:inline-flex;align-items:center;min-height:20px;padding:3px 7px;border:1px solid;border-radius:999px;font-size:8px;font-weight:850;letter-spacing:.55px}
+    .track-home-review-chip.pending{border-color:#9a7444;background:rgba(181,133,59,.13);color:#f0c77f}
+    .track-home-review-chip.rejected{border-color:#9a5361;background:rgba(174,71,91,.13);color:#f2a6b0}
     @media(max-width:640px) {
       .quest-library-item { min-width:0; }
       .quest-library-item-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:stretch; width:100%; }
@@ -8300,17 +8303,21 @@ input,select,textarea{min-width:0}
             const removeButton = trackId && !guestMode && !guestMode
               ? `<button class="track-home-remove" type="button" data-remove-track="${esc(trackId)}" aria-label="${esc(removeAriaLabel)}" title="Remove from My Tracks"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="sr-only">Remove</span></button>`
               : "";
+            const approvalStatus = String(track.approval_status || "approved").toLowerCase();
+            const reviewChip = approvalStatus === "pending"
+              ? '<span class="track-home-review-chip pending" title="Awaiting Super Admin review">PENDING REVIEW</span>'
+              : approvalStatus === "rejected"
+                ? '<span class="track-home-review-chip rejected" title="Review administrator feedback before resubmitting.">REVIEW NEEDED</span>'
+                : "";
             const shareLink = shareLinksByTrack.get(trackId);
             const shareChip = shareLink ? '<span class="track-home-shared-chip">SHARED</span>' : "";
             const shareButton = canShare && trackId
               ? `<button class="btn subtle track-home-share" type="button" data-share-track="${esc(trackId)}">${shareLink ? "Manage sharing" : "Share progress"}</button>`
               : "";
-            return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
+            return `<article class="quest-library-item ${isActive ? "active" : ""}" role="listitem"><div class="track-home-item-labels"><span>${esc(ownership)}</span>${isActive ? '<span class="track-home-active-label">CURRENT</span>' : ""}${reviewChip}${shareChip}</div><div class="quest-library-item-copy"><b>${esc(name)}</b><small>${esc(detail)}</small></div><div class="quest-library-item-actions"><button class="btn primary" type="button" data-open-quest="${esc(trackId)}" ${trackId ? "" : "disabled"}>${isActive ? "Continue track" : "Open track"}</button>${shareButton}${removeButton}</div></article>`;
           }).join("");
       $("questLibraryNote").textContent = authUser
-        ? (isSpecialUser
-          ? "Your assigned tracks and progress are saved to your account. Your new tracks are approved automatically."
-          : "Your assigned tracks and progress are saved to your account. New submissions appear after Super Admin approval and assignment.")
+        ? "Your created tracks are linked to your account and appear here immediately. Tracks awaiting review are labelled; you can open and work on your own submissions."
         : "Sign in to save tracks and progress to your account.";
     }
     async function refreshAvailableTracks(expectedUserId = authUser?.id, expectedGeneration = authLifecycle.generation) {
@@ -8331,6 +8338,17 @@ input,select,textarea{min-width:0}
       renderTrackHome(availableTracks);
       syncTrackActions();
       return true;
+    }
+    async function readTrackReviewState(trackId) {
+      const { data, error } = await supabaseClient.from("learning_tracks").select("approval_status,review_note").eq("id", trackId).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("The track was created, but its review status could not be confirmed. Refresh My Tracks before retrying.");
+      return { approval_status: String(data.approval_status || "approved").toLowerCase(), review_note: data.review_note || null };
+    }
+    function trackAddedMessage(status) {
+      if (status === "pending") return "Track added to My Tracks. It is awaiting Super Admin review; you can open it now.";
+      if (status === "rejected") return "Track is in My Tracks but needs changes. Check the review feedback.";
+      return "Track approved and added to My Tracks. You can open it and start learning.";
     }
     function openTrackHome() {
       if (guestMode) return;
@@ -12148,6 +12166,8 @@ input,select,textarea{min-width:0}
         } else if (kind === "curriculum-v3") {
           if (guestMode) throw new Error("Sign in to import a V7 curriculum. This track needs the canonical V4 cloud importer.");
           if (!supabaseClient || !authUser) throw new Error("Sign in before importing a learning track.");
+          const { error: validationError } = await supabaseClient.rpc("validate_ai_curriculum_v7", { p_curriculum: x });
+          if (validationError) throw validationError;
           const saveRequest = FollowPathApi.tracks.createFromCurriculum(x);
           const { data: trackId, error: importError } = await Promise.race([
             saveRequest,
@@ -12156,8 +12176,8 @@ input,select,textarea{min-width:0}
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this curriculum. Please try again.");
           importedTrackId = trackId;
-          // The RPC commits both the track and user_tracks ownership in one transaction.
-          // Render the confirmed result immediately; library refresh must not hold the popup at 92%.
+          const reviewState = await readTrackReviewState(trackId);
+          // The RPC commits the track, owner membership and progress atomically.
           const savedTrack = {
             track_id: trackId,
             role: "owner",
@@ -12166,7 +12186,8 @@ input,select,textarea{min-width:0}
               id: trackId,
               name: x.track?.name || "New learning track",
               subtitle: x.track?.subtitle || "",
-              description: x.track?.description || ""
+              description: x.track?.description || "",
+              ...reviewState
             }
           };
           availableTracks = [savedTrack, ...availableTracks.filter(row => row.track_id !== trackId)];
@@ -12184,13 +12205,15 @@ input,select,textarea{min-width:0}
           if (importError) throw importError;
           if (!trackId || typeof trackId !== "string") throw new Error("We couldn’t finish importing this track. Please try again.");
           importedTrackId = trackId;
+          const reviewState = await readTrackReviewState(trackId);
+          const existing = availableTracks.find(row => row.track_id === trackId);
+          if (existing?.track) Object.assign(existing.track, reviewState);
         }
         $("builderLoading").hidden = true;
         if (kind === "content-v4" || kind === "curriculum-v3") {
           openTrackHome();
-          toast(kind === "curriculum-v3"
-            ? "Track added to My Tracks. No approval required."
-            : "Track submitted. It will appear after a Super Admin approves it.");
+          const created = availableTracks.find(row => row.track_id === importedTrackId);
+          toast(trackAddedMessage(created?.track?.approval_status || "approved"));
         } else {
           toast("Progress restored successfully");
         }
@@ -12288,11 +12311,17 @@ input,select,textarea{min-width:0}
           throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
         }
         // The RPC transaction creates the track, its curriculum items, ownership and progress.
-        // Refresh the library after the confirmed save; do not hold the popup open for this read.
-        void refreshAvailableTracks().catch(refreshError => {
-          console.warn("Track saved, but My Tracks refresh failed:", refreshError);
-        });
-        toast("Track added to My Tracks.");
+        // Confirm the database review state and render the new membership immediately.
+        const reviewState = await readTrackReviewState(trackId);
+        const savedTrack = {
+          track_id: trackId, role: "owner", archived_at: null,
+          track: { id: trackId, name: curriculum.track?.name || "New learning track", subtitle: curriculum.track?.subtitle || "", description: curriculum.track?.description || "", ...reviewState }
+        };
+        availableTracks = [savedTrack, ...availableTracks.filter(row => row.track_id !== trackId)];
+        renderTrackHome(availableTracks);
+        syncTrackActions();
+        void refreshAvailableTracks().catch(refreshError => console.warn("Track saved; My Tracks refresh will retry when opened:", refreshError));
+        toast(trackAddedMessage(reviewState.approval_status));
         resolve(trackId);
       } catch (error) {
         console.error("Direct V3 track save failed:", error);
