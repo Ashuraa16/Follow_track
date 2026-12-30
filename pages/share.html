@@ -1248,7 +1248,33 @@ window.SHARE_CONFIG = {
     const normalizedModules = sortedModules.map((module) => ({
       ...module,
       interviewQuestions: Array.isArray(module.interviewQuestions) ? module.interviewQuestions : (module.challenges || []),
-      practicalTasks: Array.isArray(module.practicalTasks) ? module.practicalTasks : (module.tasks || [])
+      practicalTasks: Array.isArray(module.practicalTasks) ? module.practicalTasks : (module.tasks || []),
+      /* V7 share payloads carry the current section structure. Keep each section
+         as its own option; activity references remain grouped by their section. */
+      shareSections: Array.isArray(module.sections) ? module.sections.map((section, sectionIndex) => {
+        const source = Array.isArray(section.activities) ? section.activities :
+          (Array.isArray(section.topics) ? section.topics : []);
+        const unique = new Map();
+        source.forEach((item, itemIndex) => {
+          const id = String(item.id || item.key || itemIndex);
+          if (!unique.has(id)) unique.set(id, item);
+        });
+        const items = [...unique.values()].sort((a, b) =>
+          (Number(a.position) || 0) - (Number(b.position) || 0) || String(a.title || '').localeCompare(String(b.title || ''))
+        ).map((item) => {
+          const status = String(item.status || item.state || '').toLowerCase();
+          const complete = status === 'completed' || status === 'done' ||
+            window.FollowTrackModuleStatus.isComplete(item);
+          const reviewed = status === 'review' || status === 'in_review' ||
+            String(item.mastery || '').toLowerCase() === 'review' ||
+            window.FollowTrackModuleStatus.isReviewed(item);
+          const stamp = item.completedAt || item.reviewedAt || item.updatedAt;
+          return [item.title || item.name || 'Untitled activity',
+            complete ? (stamp ? fmtDate(stamp, tz) : reviewed ? 'Review' : 'Done') : null,
+            reviewed];
+        });
+        return { id: String(section.id || section.key || sectionIndex), title: section.title || section.name || 'Section ' + (sectionIndex + 1), items };
+      }).filter((section) => section.items.length) : []
     }));
     const statuses = window.FollowTrackModuleStatus.resolveModuleStatuses(normalizedModules);
     let totalReviews = 0;
@@ -1431,10 +1457,17 @@ const rowsHtml=(arr)=>arr.map(x=>`<div class="li ${x[1]?'is-done':''}"><span cla
 function body(m){
   const cur=m.s==='cur',done=m.s==='done';
   const T=m.items.topics,Q=m.items.interviewQuestions,K=m.items.tasks;
-  const CT=[['topics','book','Learning Topics','Topics',T.length],['questions','target','Interview Questions','Questions',Q.length],['tasks','code','Practical Tasks','Tasks',K.length]];
-  const k=Math.max(0,CT.findIndex(t=>t[0]===tab));
-  const tabs=CT.map(t=>`<button class="ct ${tab===t[0]?'on':''}" data-ct="${t[0]}" role="tab" aria-selected="${tab===t[0]}" aria-label="${t[2]}">${I(t[1])}<span class="l">${t[2]}</span><span class="s">${t[3]}</span><b class="n">${t[4]}</b></button>`).join('');
-  const data=tab==='topics'?T:tab==='questions'?Q:K,dn=data.filter(x=>x[1]).length,reviewed=data.filter(x=>x[2]).length;
+  const dynamicSections=Array.isArray(m.shareSections)?m.shareSections:[];
+  const sections=dynamicSections.length?dynamicSections:[
+    {id:'topics',title:'Learning Topics',items:T},
+    {id:'questions',title:'Interview Questions',items:Q},
+    {id:'tasks',title:'Practical Tasks',items:K}
+  ];
+  const activeSection=sections.find(s=>s.id===tab)||sections[0];
+  const selectedKey=activeSection?activeSection.id:'topics';
+  const k=Math.max(0,sections.findIndex(s=>s.id===selectedKey));
+  const tabs=sections.map((section,index)=>`<button class="ct ${selectedKey===section.id?'on':''}" data-ct="${esc(section.id)}" role="tab" aria-selected="${selectedKey===section.id}" aria-label="${esc(section.title)}">${I(index===0?'book':'layers')}<span class="l">${esc(section.title)}</span><span class="s">${esc(section.title)}</span><b class="n">${section.items.length}</b></button>`).join('');
+  const data=activeSection?activeSection.items:[],dn=data.filter(x=>x[1]).length,reviewed=data.filter(x=>x[2]).length;
   const chips=[['all','All',data.length],['done','Done',dn],['todo','To do',data.length-dn],['review','Review',reviewed]].map(c=>`<button class="chip ${flt===c[0]?'on':''}" data-f="${c[0]}">${c[1]}<i>${c[2]}</i></button>`).join('');
   const shown=flt==='done'?data.filter(x=>x[1]):flt==='todo'?data.filter(x=>!x[1]):flt==='review'?data.filter(x=>x[2]):data;
   const rows=shown.length?shown.map((x,j)=>`<div class="ti ${x[1]?'is-done':''} ${!x[1]&&j===shown.findIndex(y=>!y[1])&&!done?'nx':''}" style="--j:${j}"><span class="ck ${x[1]?'y':'n'}" aria-label="${x[1]?'Completed':'Not started'}">${x[1]?I('check'):''}</span><div class="tx"><span class="nmx">${esc(x[0])}</span>${x[1]?`<span class="td">${esc(x[1])}</span>`:''}${x[2]?`<span class="review-mark">${reviewIcon()}Review</span>`:''}</div></div>`).join(''):`<div class="empty">${flt==='done'?'Nothing completed here yet':flt==='todo'?'All caught up — nothing left to do':flt==='review'?'Nothing needs review here yet':'Nothing here yet'}</div>`;
@@ -1646,7 +1679,7 @@ function toggle(i){
   clearTimeout(revealTimer);
   revealTimer=0;
   lockAnchor(cards[i].querySelector('.hdr'),DUR+40);
-  openIdx=prev===i?-1:i;tab='topics';flt='all';
+  openIdx=prev===i?-1:i;tab=mods[i].shareSections&&mods[i].shareSections[0]?mods[i].shareSections[0].id:'topics';flt='all';
   if(prev>=0&&cards[prev]){const c=cards[prev],bi=c.querySelector('.bwi');c.classList.remove('open');c.querySelector('.hdr').setAttribute('aria-expanded','false');
     setTimeout(()=>{if(!c.classList.contains('open'))bi.innerHTML=''},DUR+60)}
   if(openIdx>=0){const c=cards[openIdx];c.querySelector('.bwi').innerHTML=`<div class="body fresh">${body(mods[openIdx])}</div>`;bindScroll();
