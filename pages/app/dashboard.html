@@ -3899,6 +3899,81 @@
     @media(max-width:760px){.session-card-featured{grid-template-columns:minmax(0,1fr);gap:18px;padding:21px;min-height:0}.session-feature-side{gap:11px}.session-feature-title{font-size:24px}.session-btn.session-primary{width:100%;min-height:54px}.module-top{min-height:86px;padding:16px;gap:12px}.module-body{padding:0 15px 17px}.module-summary{align-items:flex-start}.module-completion-count{width:100%}}
     @media(max-width:520px){.session-strip-featured{margin-bottom:16px}.session-card-featured{padding:18px;border-radius:17px}.session-feature-title{font-size:22px}.session-feature-detail{font-size:12px}.session-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}.session-actions .session-primary{grid-column:1/-1}.session-actions .session-btn:not(.session-primary){justify-content:center}.module-top{padding:14px 12px;gap:9px}.module-num{width:39px;height:39px;flex-basis:39px;border-radius:12px}.module-title h3{font-size:14px}.module-title small{font-size:10px}.module-right{min-width:48px}.module-right .mini-track{width:48px}.module-arrow{margin-left:0}.module-body{padding:0 12px 14px}.module-tabs{gap:2px;overflow-x:auto}.mtab{padding:11px 9px;font-size:10px}.module-section-intro{align-items:flex-start;padding:13px;gap:8px}.module-section-intro h4{font-size:14px}.module-section-intro p{font-size:10px}.module-section-count{font-size:9px;padding:6px 8px}.topic-row{padding:11px 10px;gap:8px;flex-wrap:wrap}.topic-row label{flex:1 1 calc(100% - 42px);font-size:11px}.topic-row .mastery-select{margin-left:30px}}
     @media(max-width:360px){.session-feature-title{font-size:20px}.module-right{display:block}.module-right .mini-track{width:38px}.module-section-count{display:none}}
+
+    /* Canonical V7 activity list: readable rows, direct completion, responsive status control. */
+    .canonical-route-section{min-width:0;width:100%;margin:0 0 18px}
+    .canonical-route-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;width:100%}
+    .canonical-activity{display:grid;grid-template-columns:34px 34px minmax(0,1fr) minmax(132px,154px);align-items:center;gap:12px;min-width:0;padding:14px 15px;border:1px solid #2b3b50;border-radius:14px;background:linear-gradient(112deg,#111d2b,#0d1723);transition:border-color .16s ease,background .16s ease,box-shadow .16s ease;cursor:pointer}
+    .canonical-activity:hover{border-color:#526b88;background:linear-gradient(112deg,#152337,#101d2b)}
+    .canonical-activity:focus-within{border-color:#8e82d7;box-shadow:0 0 0 2px #a18bff18}
+    .canonical-activity[data-progress-state="completed"]{border-color:#39745f;background:linear-gradient(112deg,#10251f,#101d24)}
+    .canonical-activity[data-progress-state="review"]{border-color:#715a36;background:linear-gradient(112deg,#282316,#171b20)}
+    .canonical-activity[data-progress-state="blocked"]{border-color:#754451;background:linear-gradient(112deg,#291a23,#171923)}
+    .canonical-activity-number{display:grid;place-items:center;width:32px;height:32px;border:1px solid #35465e;border-radius:10px;background:#172436;color:#9eacc1;font:750 10px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+    .canonical-activity-toggle{display:grid;place-items:center;width:32px;height:32px;min-width:32px;padding:0;border:1.5px solid #61738a;border-radius:50%;background:#101a27;color:#0b2119;font-size:16px;font-weight:900;line-height:1;cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
+    .canonical-activity-toggle:hover{border-color:#8de0bf;transform:scale(1.05)}
+    .canonical-activity[data-progress-state="completed"] .canonical-activity-toggle{border-color:#75d9b1;background:#75d9b1;color:#09221a}
+    .canonical-activity-main{min-width:0;overflow-wrap:anywhere}
+    .canonical-activity-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 5px;color:#91a2b8;font-size:10px;line-height:1.35}
+    .canonical-type{display:inline-flex;align-items:center;min-height:21px;padding:3px 7px;border:1px solid #40516b;border-radius:6px;background:#1a293b;color:#b9c7da;font-size:9px;font-weight:750;letter-spacing:.25px}
+    .canonical-section-label{color:#9b8ee0;font-size:10px}
+    .canonical-activity-meta>span:last-child{color:#8fa0b5}
+    .canonical-activity-main h5{margin:0;color:#e8eef8;font:700 13px/1.45 Manrope,sans-serif;letter-spacing:-.1px;overflow-wrap:anywhere}
+    .canonical-activity-summary{margin:4px 0 0;color:#9eacc0;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+    .canonical-activity[data-progress-state="completed"] .canonical-activity-main h5{color:#b9e6d2}
+    .canonical-activity-details{margin-top:8px;color:#aab8ca;font-size:11px;line-height:1.55;cursor:default}
+    .canonical-activity-details summary{display:inline-flex;align-items:center;gap:6px;color:#9ed8df;font-size:10px;font-weight:700;cursor:pointer}
+    .canonical-activity-details p{margin:8px 0}
+    .canonical-activity-details ul{margin:7px 0;padding-left:18px}
+    .canonical-activity-details li{margin:3px 0}
+    .canonical-resources{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+    .canonical-resources a{display:inline-flex;max-width:100%;padding:6px 9px;border:1px solid #344b62;border-radius:7px;color:#a9dfe3;background:#132332;text-decoration:none;overflow-wrap:anywhere}
+    .canonical-resources a:hover{border-color:#6bcbd2;background:#183044}
+    .canonical-activity-status{width:100%;min-width:0;min-height:39px;padding:8px 28px 8px 10px;border:1px solid #3a4b62;border-radius:9px;background-color:#172334;color:#d3deed;font:650 11px/1.2 inherit;cursor:pointer;outline:none}
+    .canonical-activity-status:focus-visible{border-color:#a99af5;box-shadow:0 0 0 3px #a18bff22}
+    .canonical-activity-status.status-completed{border-color:#39745f;background-color:#142b22;color:#9ce2c1}
+    .canonical-activity-status.status-in_progress{border-color:#4c5680;background-color:#1b2035;color:#c3baff}
+    .canonical-activity-status.status-review{border-color:#715a36;background-color:#2a2418;color:#f0ce8d}
+    .canonical-activity-status.status-skipped{border-color:#485366;background-color:#1b2430;color:#aab6c6}
+    .canonical-activity-status.status-blocked{border-color:#754451;background-color:#2a1b24;color:#efabb9}
+    .task-sections-panel{margin-top:22px;padding-top:19px;border-top:1px solid #2a3a50}
+    .task-sections-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:12px}
+    .task-sections-intro h4{margin:5px 0;color:#edf3ff;font:750 15px Manrope,sans-serif}
+    .task-sections-intro p{margin:0;color:#9baec4;font-size:11px;line-height:1.5}
+    .task-sections-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+    .task-section-card{min-width:0;padding:13px;border:1px solid #2d4056;border-radius:12px;background:#101b29}
+    .task-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+    .task-section-head h5{margin:0;color:#e5edf8;font-size:12px;line-height:1.4}
+    .task-section-head p{margin:4px 0 0;color:#95a5ba;font-size:10px;line-height:1.45}
+    .task-section-head>span{flex:0 0 auto;color:#9fafe0;font-size:9px;font-weight:700}
+    .task-section-links{display:grid;gap:5px}
+    .task-section-link{display:flex;align-items:flex-start;gap:9px;width:100%;padding:8px 9px;border:1px solid #28394e;border-radius:8px;background:#0d1723;color:#cbd7e6;text-align:left;font-size:10px;line-height:1.45;cursor:pointer;overflow-wrap:anywhere}
+    .task-section-link:hover{border-color:#627697;background:#142235}
+    .task-section-link span{flex:0 0 auto;color:#9d91e6;font-size:9px;font-weight:800}
+    @media(max-width:760px){
+      .canonical-activity{grid-template-columns:30px 32px minmax(0,1fr);gap:9px;padding:12px}
+      .canonical-activity-number{width:29px;height:29px}
+      .canonical-activity-toggle{width:30px;height:30px;min-width:30px}
+      .canonical-activity-status{grid-column:3;justify-self:start;width:min(100%,220px);min-height:37px;margin-top:2px}
+      .task-sections-intro{gap:8px}
+    }
+    @media(max-width:480px){
+      .canonical-route-list{gap:7px}
+      .canonical-activity{grid-template-columns:26px 30px minmax(0,1fr);gap:7px;padding:10px;border-radius:11px}
+      .canonical-activity-number{width:25px;height:25px;border-radius:8px;font-size:9px}
+      .canonical-activity-toggle{width:29px;height:29px;min-width:29px}
+      .canonical-activity-main h5{font-size:12px;line-height:1.45}
+      .canonical-activity-summary{font-size:10px}
+      .canonical-activity-status{grid-column:1/-1;width:100%;margin-top:3px}
+      .canonical-activity-meta{gap:5px;font-size:9px}
+      .canonical-type{font-size:8px}
+      .task-sections-intro{display:block}
+      .task-sections-intro .module-section-count{display:inline-flex;margin-top:8px}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .canonical-activity,.canonical-activity-toggle{transition:none}
+      .canonical-activity-toggle:hover{transform:none}
+    }
   </style>
 
   
@@ -10951,14 +11026,14 @@ input,select,textarea{min-width:0}
           const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
           const minutes = Number(activity.estimatedMinutes || 0);
           const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
-          return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '">' +
+          return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '" data-progress-state="' + status + '">' +
             '<span class="canonical-activity-number">' + String(visibleIndex + 1).padStart(2,"0") + '</span>' +
+            '<button type="button" class="canonical-activity-toggle" data-canonical-toggle="' + esc(activity.id) + '" aria-pressed="' + (status === "completed") + '" aria-label="' + (status === "completed" ? "Mark incomplete: " : "Mark complete: ") + esc(activity.title) + '"><span aria-hidden="true">' + (status === "completed" ? "✓" : "") + '</span></button>' +
             '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
             '<h5>' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</h5>' +
             (activity.description ? '<p class="canonical-activity-summary">' + esc(activity.description) + '</p>' : '') + details + '</div>' +
             '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
             '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
-            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
             '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
             '<option value="review"' + (status === "review" ? " selected" : "") + '>Needs review</option>' +
             '<option value="completed"' + (status === "completed" ? " selected" : "") + '>Completed</option>' +
@@ -11041,6 +11116,22 @@ input,select,textarea{min-width:0}
             target.classList.add("task-jump-target");
           }
         }));
+        card.querySelectorAll("[data-canonical-activity]").forEach(row => {
+          const activity = module.activities.find(item => String(item.id) === String(row.dataset.activityId));
+          if (!activity) return;
+          const toggleCompletion = () => {
+            const current = getCanonicalActivityState(moduleIndex, activity).status;
+            setCanonicalActivityStatus(moduleIndex, activity, current === "completed" ? "not_started" : "completed");
+          };
+          row.addEventListener("click", event => {
+            if (event.target.closest("select,button,a,summary,details,input,textarea")) return;
+            toggleCompletion();
+          });
+          row.querySelector("[data-canonical-toggle]")?.addEventListener("click", event => {
+            event.stopPropagation();
+            toggleCompletion();
+          });
+        });
         card.querySelectorAll("[data-canonical-status]").forEach(select => select.addEventListener("change", () => {
           const activity = module.activities.find(item => String(item.id) === String(select.dataset.canonicalStatus));
           if (activity) setCanonicalActivityStatus(moduleIndex, activity, select.value);
