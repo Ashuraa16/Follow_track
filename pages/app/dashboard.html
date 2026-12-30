@@ -10992,21 +10992,22 @@ input,select,textarea{min-width:0}
           '<span class="chip" data-progress-category="practical">' + progress.completed_practical_tasks + '/' + progress.total_practical_tasks + ' Practical</span>' +
           (cleared ? '<span class="chip good">✓ Module cleared</span>' : '') + '</div>' +
           '<span class="module-completion-count"><b>' + done + '</b><span> / ' + progress.total_required_items + ' required activities completed</span><i style="--progress:' + pct + '%"></i></span></div>' +
-          '<div class="module-tabs" role="tablist" aria-label="Filter the same learning route">' +
+          '<div class="module-tabs" role="tablist" aria-label="AI-defined learning sections">' +
           '<button class="mtab ' + (categoryFilter === "all" ? "active" : "") + '" data-route-filter="all" role="tab" aria-selected="' + (categoryFilter === "all") + '">Main Section <span class="tab-count">' + allActivities.length + '</span></button>' +
-          '<button class="mtab ' + (categoryFilter === "topics" ? "active" : "") + '" data-route-filter="topics" role="tab" aria-selected="' + (categoryFilter === "topics") + '">Topics <span class="tab-count">' + categoryCounts.topics + '</span></button>' +
-          '<button class="mtab ' + (categoryFilter === "questions" ? "active" : "") + '" data-route-filter="questions" role="tab" aria-selected="' + (categoryFilter === "questions") + '">Challenge Lab <span class="tab-count">' + categoryCounts.questions + '</span></button>' +
-          '<button class="mtab ' + (categoryFilter === "practical" ? "active" : "") + '" data-route-filter="practical" role="tab" aria-selected="' + (categoryFilter === "practical") + '">Build &amp; Apply <span class="tab-count">' + categoryCounts.practical + '</span></button></div>' +
+          learningSections.map(section => '<button class="mtab ' + (categoryFilter === "section:" + section.id ? "active" : "") + '" data-route-filter="section:' + esc(section.id) + '" role="tab" aria-selected="' + (categoryFilter === "section:" + section.id) + '">' + esc(section.title) + ' <span class="tab-count">' + (section.activities || []).length + '</span></button>').join("") + '</div>' +
           '<section class="module-route-section canonical-route-section"><div class="module-section-intro"><div><span class="module-section-kicker">ONE ORDERED LEARNING JOURNEY</span><h4>Main Section</h4><p>The canonical learning journey. Learning Sections below reference these same activities without duplicating progress.</p></div><span class="module-section-count">' + activities.length + ' STEPS</span></div>' +
           '<div class="canonical-route-list">' + (activityMarkup || '<div class="section-empty">No activities match this view.</div>') + '</div></section>' + learningSectionsHtml +
           '<div class="module-bottom"><small class="' + (cleared ? "done-text" : "") + '">' + (cleared ? "✓ Module complete · XP recorded" : done + " / " + progress.total_required_items + " required activities complete") + '</small>' + rewardHtml + '</div></div>';
 
         root.appendChild(card);
-        if (categoryFilter !== "all") {
+        const applyLearningSectionFilter = filter => {
+          const section = filter.startsWith("section:") ? learningSections.find(item => "section:" + item.id === filter) : null;
+          const allowed = section ? new Set((section.activities || []).map(activity => String(activity.id))) : null;
           card.querySelectorAll("[data-canonical-activity]").forEach(item => {
-            item.hidden = item.dataset.category !== categoryFilter;
+            item.hidden = filter === "all" ? false : allowed ? !allowed.has(String(item.dataset.activityId || "")) : item.dataset.category !== filter;
           });
-        }
+        };
+        if (categoryFilter !== "all") applyLearningSectionFilter(categoryFilter);
         updateModuleProgressCard(card, progress);
         card.querySelector(".module-top").addEventListener("click", () => {
           activeModule = activeModule === moduleIndex ? -1 : moduleIndex;
@@ -11022,9 +11023,7 @@ input,select,textarea{min-width:0}
             item.classList.toggle("active", active);
             item.setAttribute("aria-selected", String(active));
           });
-          card.querySelectorAll("[data-canonical-activity]").forEach(item => {
-            item.hidden = filter !== "all" && item.dataset.category !== filter;
-          });
+          applyLearningSectionFilter(filter);
         }));
         card.querySelectorAll("[data-task-jump]").forEach(button => button.addEventListener("click", () => {
           const activityId = String(button.dataset.taskJump || "");
@@ -11650,7 +11649,7 @@ input,select,textarea{min-width:0}
       });
       const totalMinutes = modules.reduce((sum, module) => sum + module.estimatedMinutes, 0);
       return {
-        format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "7.0",
+        format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "8.0",
         track: {
           name: String(trackMeta.name || "Learning track"), subtitle: String(trackMeta.subtitle || ""),
           description: String(trackMeta.description || ""), domain: String(trackMeta.domain || "Existing learning track"),
