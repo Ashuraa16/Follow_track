@@ -8345,6 +8345,40 @@ input,select,textarea{min-width:0}
       if (!data) throw new Error("The track was created, but its review status could not be confirmed. Refresh My Tracks before retrying.");
       return { approval_status: String(data.approval_status || "approved").toLowerCase(), review_note: data.review_note || null };
     }
+    async function verifyCreatedTrackIntegrity(trackId, curriculum) {
+      const userId = authUser?.id;
+      if (!userId) throw new Error("Your Supabase session ended before the saved track could be verified. Sign in and check My Tracks.");
+      const [{ data: membership, error: membershipError }, { data: items, error: itemsError }, { data: progress, error: progressError }, { count: refCount, error: refsError }] = await Promise.all([
+        supabaseClient.from("user_tracks").select("track_id,role,archived_at,admin_removed_at").eq("user_id", userId).eq("track_id", trackId).maybeSingle(),
+        supabaseClient.from("track_items").select("id,item_type").eq("track_id", trackId),
+        supabaseClient.from("track_progress").select("track_id").eq("user_id", userId).eq("track_id", trackId).maybeSingle(),
+        supabaseClient.from("track_task_section_activity_refs").select("id", { count: "exact", head: true }).eq("track_id", trackId)
+      ]);
+      if (membershipError) throw membershipError;
+      if (itemsError) throw itemsError;
+      if (progressError) throw progressError;
+      if (refsError) throw refsError;
+      if (!membership || membership.archived_at || membership.admin_removed_at) {
+        throw new Error("Supabase created the track but did not return an active owner membership. The track is not confirmed in your library.");
+      }
+      if (!progress) throw new Error("The track was saved, but its learner progress record is missing. The import was not marked complete.");
+      const rows = Array.isArray(items) ? items : [];
+      const count = type => rows.filter(item => item.item_type === type).length;
+      const activityCount = rows.filter(item => !["module", "section", "main_section", "task_section"].includes(item.item_type)).length;
+      const expectedModules = curriculum.modules.length;
+      const expectedMainSections = expectedModules;
+      const expectedTasks = curriculum.modules.reduce((sum, module) => sum + (module.taskSections || []).length, 0);
+      const expectedActivities = curriculum.modules.reduce((sum, module) => sum + (module.sections || []).reduce((inner, section) => inner + (section.topics || []).length, 0), 0);
+      const expectedRefs = curriculum.modules.reduce((sum, module) => sum + (module.taskSections || []).reduce((inner, task) => inner + (task.activityKeys || []).length, 0), 0);
+      const actual = { modules: count("module"), mainSections: count("main_section"), taskSections: count("task_section"), activities: activityCount, taskReferences: Number(refCount || 0) };
+      const expected = { modules: expectedModules, mainSections: expectedMainSections, taskSections: expectedTasks, activities: expectedActivities, taskReferences: expectedRefs };
+      for (const key of Object.keys(expected)) {
+        if (actual[key] !== expected[key]) {
+          throw new Error("The track was saved, but its backend structure is incomplete (" + key + ": expected " + expected[key] + ", found " + actual[key] + "). It was not marked as successfully imported.");
+        }
+      }
+      return actual;
+    }
     function trackAddedMessage(status) {
       if (status === "pending") return "Track added to My Tracks. It is awaiting Super Admin review; you can open it now.";
       if (status === "rejected") return "Track is in My Tracks but needs changes. Check the review feedback.";
@@ -12315,8 +12349,9 @@ input,select,textarea{min-width:0}
         if (!trackId || typeof trackId !== "string") {
           throw new Error("Supabase did not return a track ID. The save could not be confirmed.");
         }
-        // The RPC transaction creates the track, its curriculum items, ownership and progress.
-        // Confirm the database review state and render the new membership immediately.
+        // The RPC transaction creates canonical items, task references, ownership and the learner progress root.
+        // Verify the committed rows before reporting success or rendering the track as saved.
+        await verifyCreatedTrackIntegrity(trackId, curriculum);
         const reviewState = await readTrackReviewState(trackId);
         const savedTrack = {
           track_id: trackId, role: "owner", archived_at: null,
