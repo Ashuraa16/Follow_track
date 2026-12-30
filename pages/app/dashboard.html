@@ -12208,6 +12208,7 @@ input,select,textarea{min-width:0}
           const reviewState = await readTrackReviewState(trackId);
           const existing = availableTracks.find(row => row.track_id === trackId);
           if (existing?.track) Object.assign(existing.track, reviewState);
+          else await refreshAvailableTracks();
         }
         $("builderLoading").hidden = true;
         if (kind === "content-v4" || kind === "curriculum-v3") {
