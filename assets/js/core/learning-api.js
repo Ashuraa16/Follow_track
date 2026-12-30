@@ -39,11 +39,11 @@
   };
   const v8ThenV7 = async (v8Name, v7Name, params, fallbackParams, mapResult) => {
     const first = await rpc(v8Name, params);
-    if (!first.error) return mapResult ? mapResult(first.data) : first.data;
+    if (!first.error) return { data: mapResult ? mapResult(first.data) : first.data, error: null };
     if (!missingFunction(first.error)) return first;
     const fallback = await rpc(v7Name, fallbackParams);
     if (fallback.error) return fallback;
-    return mapResult ? mapResult(fallback.data) : fallback.data;
+    return { data: mapResult ? mapResult(fallback.data) : fallback.data, error: null };
   };
 
   window.FollowPathApi = Object.freeze({
