@@ -11030,8 +11030,8 @@ input,select,textarea{min-width:0}
           const details = detailParts.length ? '<details class="canonical-activity-details"><summary>Activity details and resources</summary>' + detailParts.join("") + "</details>" : "";
           const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
           const studyPrompt = [activity.title, activity.description, activity.content?.instructions, activity.content?.expectedOutput,
-            ...(Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [])].filter(Boolean).join("\\n");
-          const studyQuery = encodeURIComponent("Explain this learning topic clearly with examples and a practical learning path:\\n\\n" + studyPrompt);
+            ...(Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [])].filter(Boolean).join("\n");
+          const studyQuery = encodeURIComponent("Explain this learning topic clearly with examples and a practical learning path:\n\n" + studyPrompt);
           const youtubeQuery = encodeURIComponent(activity.title + (activity.description ? " " + activity.description : ""));
           const minutes = Number(activity.estimatedMinutes || 0);
           const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
@@ -11152,7 +11152,7 @@ input,select,textarea{min-width:0}
                 ? ["Completion criteria:", ...activity.completionCriteria.map(item => "• " + item)] : []),
               ...(Array.isArray(activity.resources) && activity.resources.length
                 ? ["Resources:", ...activity.resources.map(resource => [resource.title || resource.label, resource.url].filter(Boolean).join(": "))] : [])
-            ].filter(Boolean).join("\\n\\n");
+            ].filter(Boolean).join("\n\n");
             try {
               if (navigator.clipboard?.writeText && window.isSecureContext) await navigator.clipboard.writeText(content);
               else {
