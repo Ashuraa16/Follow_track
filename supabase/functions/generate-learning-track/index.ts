@@ -86,7 +86,7 @@ function validateCurriculum(value: unknown): string[] {
     graph.set(mk, moduleDeps);
     const sections = Array.isArray(rawModule.sections) ? rawModule.sections : [];
     if (sections.length !== 1 || String(sections[0]?.title ?? "").trim().toLowerCase() !== "main section") errors.push("Module " + (mi + 1) + " must contain exactly one Main Section.");
-    if (!Array.isArray(rawModule.taskSections)) errors.push("Module " + (mi + 1) + " must include taskSections (an array, possibly empty).");
+    if (!Array.isArray(rawModule.learningSections)) errors.push("Module " + (mi + 1) + " must include learningSections (an array, possibly empty).");
     for (const [si, rawSection] of sections.entries()) {
       totalSections++;
       if (totalSections > 600) errors.push("Curriculum contains too many sections.");
@@ -133,23 +133,24 @@ function validateCurriculum(value: unknown): string[] {
       (Array.isArray(sections[0]?.topics) ? sections[0].topics : [])
         .filter(isRecord).map(topic => String(topic.key ?? ""))
     );
-    const taskSections = Array.isArray(rawModule.taskSections) ? rawModule.taskSections : [];
-    for (const [ti, rawTaskSection] of taskSections.entries()) {
-      if (!isRecord(rawTaskSection)) { errors.push("Task Section " + (mi + 1) + "." + (ti + 1) + " must be an object."); continue; }
-      const taskKey = addIdentity(rawTaskSection, "Task Section " + (mi + 1) + "." + (ti + 1));
-      if (!String(rawTaskSection.title ?? "").trim() || typeof rawTaskSection.summary !== "string") errors.push("Task Section " + taskKey + " needs a title and summary.");
-      if (rawTaskSection.position !== ti) errors.push("Task Section " + taskKey + " has a non-contiguous position.");
-      if (!validMinutes(rawTaskSection.estimatedMinutes)) errors.push("Task Section " + taskKey + " has invalid estimated minutes.");
-      if (!Array.isArray(rawTaskSection.activityKeys) || !rawTaskSection.activityKeys.length) errors.push("Task Section " + taskKey + " must reference at least one Main Section activity.");
+    const learningSections = Array.isArray(rawModule.learningSections) ? rawModule.learningSections : [];
+    if (learningSections.length > 40) errors.push("Module " + (mi + 1) + " contains too many learning sections.");
+    for (const [li, rawLearningSection] of learningSections.entries()) {
+      if (!isRecord(rawLearningSection)) { errors.push("Learning Section " + (mi + 1) + "." + (li + 1) + " must be an object."); continue; }
+      const sectionKey = addIdentity(rawLearningSection, "Learning Section " + (mi + 1) + "." + (li + 1));
+      if (!String(rawLearningSection.title ?? "").trim() || typeof rawLearningSection.summary !== "string") errors.push("Learning Section " + sectionKey + " needs a title and summary.");
+      if (rawLearningSection.position !== li) errors.push("Learning Section " + sectionKey + " has a non-contiguous position.");
+      if (!validMinutes(rawLearningSection.estimatedMinutes)) errors.push("Learning Section " + sectionKey + " has invalid estimated minutes.");
+      if (!Array.isArray(rawLearningSection.activityKeys) || !rawLearningSection.activityKeys.length) errors.push("Learning Section " + sectionKey + " must reference at least one Main Section activity.");
       const seenRefs = new Set<string>();
-      for (const rawKey of (Array.isArray(rawTaskSection.activityKeys) ? rawTaskSection.activityKeys : [])) {
+      for (const rawKey of (Array.isArray(rawLearningSection.activityKeys) ? rawLearningSection.activityKeys : [])) {
         const activityKey = String(rawKey);
-        if (!localActivityKeys.has(activityKey)) errors.push("Task Section " + taskKey + " references an activity outside this module.");
-        if (seenRefs.has(activityKey)) errors.push("Task Section " + taskKey + " repeats activity " + activityKey + ".");
+        if (!localActivityKeys.has(activityKey)) errors.push("Learning Section " + sectionKey + " references an activity outside this module.");
+        if (seenRefs.has(activityKey)) errors.push("Learning Section " + sectionKey + " repeats activity " + activityKey + ".");
         seenRefs.add(activityKey);
       }
-      if ("activities" in rawTaskSection || "topics" in rawTaskSection || "progress" in rawTaskSection) {
-        errors.push("Task Section " + taskKey + " must contain references only, not duplicated content or progress.");
+      if ("activities" in rawLearningSection || "topics" in rawLearningSection || "progress" in rawLearningSection) {
+        errors.push("Learning Section " + sectionKey + " must contain references only, not duplicated content or progress.");
       }
     }
   }
