@@ -5958,6 +5958,64 @@ input,select,textarea{min-width:0}
 </style>
 
 
+
+  /* V8 canonical learning journey — polished, type-aware activity cards. */
+  .canonical-route-section{margin-top:0!important}
+  .canonical-route-list{display:grid;gap:10px;margin-top:12px}
+  .canonical-activity{display:grid;grid-template-columns:46px minmax(0,1fr) 142px;align-items:center;gap:14px;min-width:0;padding:15px 16px;border:1px solid #2a3a50;border-radius:14px;background:linear-gradient(112deg,#121e2d 0%,#0e1724 100%);box-shadow:inset 0 1px #ffffff08;transition:border-color .18s,background .18s,transform .18s}
+  .canonical-activity:hover{border-color:#536b88;background:linear-gradient(112deg,#17263a,#111d2b);transform:translateY(-1px)}
+  .canonical-activity[hidden]{display:none!important}
+  .canonical-activity-number{width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border:1px solid #4b5876;border-radius:12px;background:linear-gradient(145deg,#252b49,#172236);color:#c9c0ff}
+  .activity-type-icon{font-size:17px;line-height:1.1;font-weight:800}
+  .canonical-activity-number small{font-size:8px;letter-spacing:1px;color:#91a2ba;font-weight:800}
+  .canonical-activity-main{min-width:0}
+  .canonical-activity-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
+  .canonical-type{display:inline-flex;align-items:center;padding:4px 8px;border-radius:6px;background:#a18bff16;border:1px solid #a18bff35;color:#c9bdff;font-size:9px;font-weight:800;letter-spacing:.65px;text-transform:uppercase}
+  .canonical-section-label{font-size:9px;color:#8edce2;font-weight:700}
+  .canonical-activity-meta>span:last-child{font-size:10px;color:#9aabc0}
+  .canonical-activity-main h5{margin:0;color:#edf3fc;font:750 14px/1.4 Manrope,sans-serif;letter-spacing:-.1px}
+  .canonical-activity-summary{margin:5px 0 0;color:#9eafc4;font-size:11px;line-height:1.55}
+  .canonical-activity-details{margin-top:8px;color:#aebbd0;font-size:10px}
+  .canonical-activity-details summary{width:max-content;max-width:100%;cursor:pointer;color:#8edce2;font-weight:700;list-style:none}
+  .canonical-activity-details summary:before{content:"＋";display:inline-grid;place-items:center;width:17px;height:17px;margin-right:6px;border-radius:5px;background:#72dce515;color:#8edce2}
+  .canonical-activity-details[open] summary:before{content:"−"}
+  .canonical-activity-details p{margin:8px 0;line-height:1.6}
+  .canonical-activity-details ul{margin:8px 0;padding-left:18px;line-height:1.7}
+  .canonical-resources{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+  .canonical-resources a{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border:1px solid #365a68;border-radius:8px;background:#10252c;color:#9de4e8;text-decoration:none;font-weight:700}
+  .canonical-resources a:before{content:"↗";font-size:12px}
+  .canonical-resources a:hover{border-color:#72dce5;background:#15323a}
+  .activity-status-control{display:block;min-width:0}
+  .canonical-activity-status{width:100%;min-height:38px;padding:0 10px;border:1px solid #35475e;border-radius:9px;background:#111c2a;color:#cbd6e5;font-size:10px;font-weight:700;cursor:pointer}
+  .canonical-activity-status:focus-visible,.module-tabs .mtab:focus-visible,.learning-section-link:focus-visible{outline:2px solid #8cdbeb;outline-offset:3px}
+  .canonical-activity.status-card-in_progress .canonical-activity-number{border-color:#4e83a5;background:#142d40;color:#9ddcf3}
+  .canonical-activity.status-card-completed{border-color:#326c5a;background:linear-gradient(112deg,#10271f,#101d25)}
+  .canonical-activity.status-card-completed .canonical-activity-number{border-color:#4b987d;background:#153b30;color:#a6edcf}
+  .canonical-activity.status-card-review .canonical-activity-number{border-color:#987044;background:#352919;color:#f4d39a}
+  .canonical-activity.status-card-blocked .canonical-activity-number{border-color:#87505b;background:#351e29;color:#f0a9b4}
+  .canonical-activity.status-card-completed .canonical-type{background:#72d9b114;border-color:#72d9b144;color:#9de7c5}
+  .module-tabs{align-items:stretch;gap:7px;padding:12px 0 0;scrollbar-width:thin}
+  .module-tabs .mtab{display:inline-flex;align-items:center;gap:8px;padding:11px 13px;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:9px 9px 0 0;color:#aab8ca;font-size:11px;font-weight:750}
+  .module-tabs .mtab .tab-count{display:inline-grid;place-items:center;min-width:21px;height:19px;padding:0 5px;border-radius:6px;background:#27364a;color:#b9c9db;font-size:9px}
+  .module-tabs .mtab.active{border-color:#34465d;border-bottom-color:#72dce5;background:linear-gradient(180deg,#1a3040,#13202c);color:#e8faff}
+  .module-tabs .mtab.active .tab-count{background:#22515b;color:#b5f2f3}
+  .learning-sections-panel{margin-top:20px;padding:16px;border:1px solid #2b4053;border-radius:15px;background:linear-gradient(145deg,#111e2c,#0d1723)}
+  .learning-sections-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}
+  .learning-sections-intro h4{margin:4px 0;color:#eaf2fb;font:750 15px Manrope,sans-serif}
+  .learning-sections-intro p{margin:0;color:#94a8bc;font-size:10px;line-height:1.5}
+  .learning-sections-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .learning-section-card{min-width:0;padding:13px;border:1px solid #2b3d52;border-radius:12px;background:#111d2b}
+  .learning-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .learning-section-head h5{margin:0;color:#e6effb;font:750 12px/1.4 Manrope,sans-serif}
+  .learning-section-head p{margin:4px 0 0;color:#91a3b8;font-size:10px;line-height:1.45}
+  .learning-section-head>span{flex:0 0 auto;padding:5px 7px;border-radius:7px;background:#1b3340;color:#9bdce3;font-size:9px;font-weight:800}
+  .learning-section-links{display:grid;gap:5px}
+  .learning-section-link{display:flex;align-items:center;gap:9px;width:100%;padding:8px 9px;border:1px solid #27384c;border-radius:8px;background:#0e1824;color:#c5d1df;text-align:left;font-size:10px;line-height:1.4;transition:background .16s,border-color .16s}
+  .learning-section-link:hover{border-color:#4a7180;background:#142936}
+  .learning-section-link>span{display:grid;place-items:center;flex:0 0 21px;height:21px;border-radius:6px;background:#223246;color:#9ce1e6;font-size:8px;font-weight:800}
+  @media(max-width:700px){.canonical-activity{grid-template-columns:38px minmax(0,1fr);gap:10px;padding:12px}.canonical-activity-number{width:38px;height:38px}.activity-status-control{grid-column:2;max-width:180px}.learning-sections-grid{grid-template-columns:1fr}.learning-sections-panel{padding:12px}.module-tabs .mtab{padding:9px 10px}}
+  @media(prefers-reduced-motion:reduce){.canonical-activity,.learning-section-link{transition:none}}
+
 </head>
 
 <body>
@@ -10945,7 +11003,9 @@ input,select,textarea{min-width:0}
         const activityMarkup = activities.map((activity, visibleIndex) => {
           const stateInfo = getCanonicalActivityState(moduleIndex, activity);
           const status = stateInfo.status;
-          const typeLabel = String(activity.type || "activity").replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+          const rawType = String(activity.type || "activity").toLowerCase();
+          const typeLabel = rawType.replace(/_/g, " ").replace(/\b\w/g, char => char.toUpperCase());
+          const typeIcon = ({topic:"◈",subtopic:"◈",lesson:"▤",concept:"✦",reading:"▧",video:"▶",challenge:"⚡",interview_question:"？",question:"？",quiz:"✓",project:"⬡",coding_task:"⌘",exercise:"✎",drill:"◎",simulation:"◉",research:"⌕",practical:"⚒",reflection:"✧"})[rawType] || "◇";
           const detailParts = [];
           if (activity.content?.instructions) detailParts.push("<p><b>Instructions:</b> " + esc(activity.content.instructions) + "</p>");
           if (activity.content?.expectedOutput) detailParts.push("<p><b>Expected outcome:</b> " + esc(activity.content.expectedOutput) + "</p>");
@@ -10961,20 +11021,19 @@ input,select,textarea{min-width:0}
           const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
           const minutes = Number(activity.estimatedMinutes || 0);
           const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
-          return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '">' +
-            '<span class="canonical-activity-number">' + String(visibleIndex + 1).padStart(2,"0") + '</span>' +
+          return '<article class="canonical-activity status-card-' + status + '" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '">' +
+            '<span class="canonical-activity-number" aria-hidden="true"><span class="activity-type-icon">' + typeIcon + '</span><small>' + String(visibleIndex + 1).padStart(2,"0") + '</small></span>' +
             '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
             '<h5>' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</h5>' +
             (activity.description ? '<p class="canonical-activity-summary">' + esc(activity.description) + '</p>' : '') + details + '</div>' +
-            '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
-            '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
-            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
-            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
+            '<label class="activity-status-control"><span class="sr-only">Progress status</span><select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
+            '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>○ Not started</option>' +
+            '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>◒ In progress</option>' +
             '<option value="review"' + (status === "review" ? " selected" : "") + '>Needs review</option>' +
             '<option value="completed"' + (status === "completed" ? " selected" : "") + '>Completed</option>' +
             '<option value="skipped"' + (status === "skipped" ? " selected" : "") + '>Skipped</option>' +
-            '<option value="blocked"' + (status === "blocked" ? " selected" : "") + '>Blocked</option>' +
-            '</select></article>';
+            '<option value="blocked"' + (status === "blocked" ? " selected" : "") + '>⊘ Blocked</option>' +
+            '</select></label></article>';
         }).join("");
 
         const rewardIndex = findReward("module", moduleIndex);
