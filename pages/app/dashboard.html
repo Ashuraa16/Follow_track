@@ -3922,11 +3922,11 @@
     .canonical-activity-summary{margin:4px 0 0;color:#9eacc0;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
     .canonical-activity[data-progress-state="completed"] .canonical-activity-main h5{color:#b9e6d2}
     .canonical-activity-details{margin-top:8px;color:#aab8ca;font-size:11px;line-height:1.55;cursor:default}
-    .canonical-study-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
-    .canonical-study-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:30px;padding:6px 9px;border:1px solid #344b62;border-radius:8px;background:#142234;color:#b9dce5;font:650 10px/1.2 "DM Sans",sans-serif;text-decoration:none;cursor:pointer;transition:border-color .16s ease,background .16s ease,color .16s ease}
-    .canonical-study-action:hover,.canonical-study-action:focus-visible{border-color:#70cbd2;background:#1a3042;color:#e4fbff;outline:none}
-    .canonical-study-action.copy{color:#c8c0ff;border-color:#4b4770}
-    .canonical-study-action.copy:hover{border-color:#a99af5;background:#25223c}
+    .canonical-copy-button{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;padding:0;border:1px solid #34445c;border-radius:9px;background:#111c2a;color:#aebbd0;cursor:pointer;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+    .canonical-copy-button svg{width:15px;height:15px;display:block}
+    .canonical-copy-button:hover,.canonical-copy-button:focus-visible{border-color:#9b8aff;background:#211e37;color:#e4ddff;outline:none}
+    .canonical-copy-button.is-copied{border-color:#4caa88;background:#143328;color:#8ce0b9}
+    .canonical-copy-button.is-copied svg{transform:scale(1.06)}
     .canonical-activity-details summary{display:inline-flex;align-items:center;gap:6px;color:#9ed8df;font-size:10px;font-weight:700;cursor:pointer}
     .canonical-activity-details p{margin:8px 0}
     .canonical-activity-details ul{margin:7px 0;padding-left:18px}
@@ -11029,10 +11029,6 @@ input,select,textarea{min-width:0}
           if (resources.length) detailParts.push('<div class="canonical-resources">' + resources.join("") + "</div>");
           const details = detailParts.length ? '<details class="canonical-activity-details"><summary>Activity details and resources</summary>' + detailParts.join("") + "</details>" : "";
           const description = activity.sectionTitle ? '<small class="canonical-section-label">' + esc(activity.sectionTitle) + '</small>' : "";
-          const studyPrompt = [activity.title, activity.description, activity.content?.instructions, activity.content?.expectedOutput,
-            ...(Array.isArray(activity.completionCriteria) ? activity.completionCriteria : [])].filter(Boolean).join("\n");
-          const studyQuery = encodeURIComponent("Explain this learning topic clearly with examples and a practical learning path:\n\n" + studyPrompt);
-          const youtubeQuery = encodeURIComponent(activity.title + (activity.description ? " " + activity.description : ""));
           const minutes = Number(activity.estimatedMinutes || 0);
           const timeLabel = minutes > 0 ? '<span>' + minutes + ' min</span>' : "";
           return '<article class="canonical-activity" data-canonical-activity data-activity-id="' + esc(activity.id) + '" data-category="' + stateInfo.category + '" data-progress-state="' + status + '">' +
@@ -11041,11 +11037,8 @@ input,select,textarea{min-width:0}
             '<div class="canonical-activity-main"><div class="canonical-activity-meta"><span class="canonical-type">' + esc(typeLabel) + '</span>' + description + timeLabel + '</div>' +
             '<h5>' + (query ? highlightMatch(activity.title) : esc(activity.title)) + '</h5>' +
             (activity.description ? '<p class="canonical-activity-summary">' + esc(activity.description) + '</p>' : '') + details +
-            '<div class="canonical-study-actions">' +
-            '<button type="button" class="canonical-study-action copy" data-copy-canonical="' + esc(activity.id) + '" aria-label="Copy topic content: ' + esc(activity.title) + '">Copy content</button>' +
-            '<a class="canonical-study-action" data-study-search href="https://chatgpt.com/?q=' + studyQuery + '" target="_blank" rel="noopener noreferrer" aria-label="Explore ' + esc(activity.title) + ' with an AI assistant">Ask AI</a>' +
-            '<a class="canonical-study-action" data-study-search href="https://www.youtube.com/results?search_query=' + youtubeQuery + '" target="_blank" rel="noopener noreferrer" aria-label="Find YouTube videos about ' + esc(activity.title) + '">YouTube</a>' +
-            '</div></div>' +
+            '</div>' +
+            '<button type="button" class="canonical-copy-button" data-copy-canonical="' + esc(activity.id) + '" aria-label="Copy topic content: ' + esc(activity.title) + '" title="Copy topic content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>' +
             '<select class="canonical-activity-status status-' + status + '" data-canonical-status="' + esc(activity.id) + '" data-module-index="' + moduleIndex + '" aria-label="Progress for ' + esc(activity.title) + '">' +
             '<option value="not_started"' + (status === "not_started" ? " selected" : "") + '>Not started</option>' +
             '<option value="in_progress"' + (status === "in_progress" ? " selected" : "") + '>In progress</option>' +
@@ -11142,7 +11135,9 @@ input,select,textarea{min-width:0}
             toggleCompletion();
           });
           row.querySelector("[data-copy-canonical]")?.addEventListener("click", async event => {
+            event.preventDefault();
             event.stopPropagation();
+            const button = event.currentTarget;
             const content = [
               activity.title,
               activity.description,
@@ -11153,30 +11148,52 @@ input,select,textarea{min-width:0}
               ...(Array.isArray(activity.resources) && activity.resources.length
                 ? ["Resources:", ...activity.resources.map(resource => [resource.title || resource.label, resource.url].filter(Boolean).join(": "))] : [])
             ].filter(Boolean).join("\n\n");
+            let copied = false;
             try {
-              if (navigator.clipboard?.writeText && window.isSecureContext) await navigator.clipboard.writeText(content);
-              else {
-                const helper = document.createElement("textarea");
-                helper.value = content;
-                helper.setAttribute("readonly", "");
-                helper.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-                document.body.appendChild(helper);
-                try {
-                  helper.select();
-                  helper.setSelectionRange(0, helper.value.length);
-                  if (!document.execCommand("copy")) throw new Error("Clipboard copy was blocked");
-                } finally { helper.remove(); }
+              if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(content);
+                copied = true;
               }
-              const button = event.currentTarget;
-              button.textContent = "✓ Copied";
-              window.setTimeout(() => { if (button.isConnected) button.textContent = "Copy content"; }, 1200);
-              toast("Topic content copied");
             } catch (error) {
-              console.error("Canonical topic copy failed:", error);
-              toast("Could not copy topic content. Check clipboard permissions.");
+              console.warn("Clipboard API unavailable; trying document copy fallback.", error);
+            }
+            if (!copied) {
+              const helper = document.createElement("textarea");
+              helper.value = content;
+              helper.setAttribute("readonly", "");
+              helper.setAttribute("aria-hidden", "true");
+              helper.style.cssText = "position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
+              document.body.appendChild(helper);
+              try {
+                helper.focus({ preventScroll: true });
+                helper.select();
+                helper.setSelectionRange(0, helper.value.length);
+                copied = document.execCommand("copy");
+              } catch (error) {
+                console.error("Clipboard fallback failed:", error);
+              } finally {
+                helper.remove();
+              }
+            }
+            if (copied) {
+              button.classList.add("is-copied");
+              button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
+              button.setAttribute("aria-label", "Copied topic content: " + activity.title);
+              button.title = "Copied";
+              window.clearTimeout(button._copyResetTimer);
+              button._copyResetTimer = window.setTimeout(() => {
+                if (!button.isConnected) return;
+                button.classList.remove("is-copied");
+                button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>';
+                button.setAttribute("aria-label", "Copy topic content: " + activity.title);
+                button.title = "Copy topic content";
+              }, 1500);
+              toast("Topic content copied");
+            } else {
+              button.classList.remove("is-copied");
+              toast("Copy blocked by this browser. Allow clipboard access and try again.");
             }
           });
-          row.querySelectorAll("[data-study-search]").forEach(link => link.addEventListener("click", event => event.stopPropagation()));
           row.querySelector("[data-canonical-toggle]")?.addEventListener("click", event => {
             event.stopPropagation();
             toggleCompletion();
