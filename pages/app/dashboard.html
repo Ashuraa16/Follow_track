@@ -10544,7 +10544,7 @@ input,select,textarea{min-width:0}
       const groups = Array.from({ length: count }, (_, index) => {
         const first = Math.floor(index * DATA.modules.length / count) + 1;
         const last = Math.floor((index + 1) * DATA.modules.length / count);
-        const label = first === last ? `Module ${first}` : `Modules ${first}-${last}`;
+        const label = ["Start here", "Build your skills", "Apply & master"][index] || `Stage ${index + 1}`;
         return `<button class="phase" data-phase="${index + 1}">${String(index + 1).padStart(2, "0")} · ${label}</button>`;
       }).join("");
       $("phases").innerHTML = '<button class="phase active" data-phase="all">All modules</button>' + groups;
