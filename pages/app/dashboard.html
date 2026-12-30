@@ -18618,7 +18618,7 @@ const FPValidator = (() => {
    const wordCount = v ? v.split(/\s+/).length : 0;
    if (v.length > chars || wordCount < minWords || wordCount > maxWords) {
     const wordRule = k === 'name' ? 'exactly 2 or 3 words' : '2 to 5 words';
-    E('schema',code,\`track.\${k}\`,\`"\${v}" does not meet the title limit. It must be \${wordRule} and no more than \${chars} characters.\`,\`Ask ChatGPT to rewrite track.\${k} as \${wordRule}, within \${chars} characters, then return the .FOLLOWTRACK file again.\`);
+    E('schema',code,`track.${k}`,`"${v}" does not meet the title limit. It must be ${wordRule} and no more than ${chars} characters.`,`Ask ChatGPT to rewrite track.${k} as ${wordRule}, within ${chars} characters, then return the .FOLLOWTRACK file again.`);
    }
   }
   repeats(list(d.modules),'REPEATED_MODULE','modules');
