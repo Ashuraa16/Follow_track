@@ -10423,11 +10423,21 @@ input,select,textarea{min-width:0}
       const moduleDone = module.topics.filter((_, ti) => state.topics.includes(starts[focusPanelModule] + ti)).length;
       const modulePercent = module.topics.length ? Math.round(moduleDone / module.topics.length * 100) : 0;
       const topics = module.topics.map((topic, ti) => ({ topic, ti, n: starts[focusPanelModule] + ti })).filter(({ topic }) => !focusPanelQuery || topic.toLowerCase().includes(focusPanelQuery));
+      const sectionViews = (module.learningSections || []).map(section => {
+        const linked = section.activities || [];
+        const completed = linked.filter(activity => getCanonicalActivityState(focusPanelModule, activity).status === "completed").length;
+        const percent = linked.length ? Math.round(completed * 100 / linked.length) : 0;
+        const visible = linked.filter(activity => !focusPanelQuery || String(activity.title || "").toLowerCase().includes(focusPanelQuery));
+        return `<div class="focus-syllabus-module" style="grid-template-columns:1fr auto"><b>${esc(section.title)}</b><small>${percent}% · ${completed}/${linked.length}</small></div>${visible.map(activity => {
+          const status = getCanonicalActivityState(focusPanelModule, activity).status;
+          return `<div class="focus-syllabus-topic ${status === "completed" ? "done" : ""}"><span>${status === "completed" ? "✓" : "•"}</span><span>${esc(activity.title)}</span></div>`;
+        }).join("")}`;
+      }).join("");
       host.innerHTML = `${DATA.modules.map((m, i) => {
         const done = m.topics.filter((_, ti) => state.topics.includes(starts[i] + ti)).length;
         const pct = m.topics.length ? Math.round(done / m.topics.length * 100) : 0;
         return `<button type="button" class="focus-syllabus-module ${i === focusPanelModule ? "active" : ""}" data-focus-module="${i}"><span>${String(i + 1).padStart(2, "0")}</span><b>${esc(m.title)}</b><small>${pct}% · ${done}/${m.topics.length}</small></button>`;
-      }).join("")}<div style="height:10px"></div><div class="focus-syllabus-module active" style="grid-template-columns:30px 1fr auto"><span>${String(focusPanelModule + 1).padStart(2, "0")}</span><b>${esc(module.title)}</b><small>${modulePercent}%</small></div>${topics.map(({ topic, n }) => `<div class="focus-syllabus-topic ${recentTopic === n ? "current" : ""} ${state.topics.includes(n) ? "done" : ""}"><input type="checkbox" id="focusTopic${n}" data-focus-topic="${n}" ${state.topics.includes(n) ? "checked" : ""}><label for="focusTopic${n}" data-focus-select="${n}">${esc(topic)}</label></div>`).join("") || '<div class="section-empty">No matching topics.</div>'}`;
+      }).join("")}<div style="height:10px"></div><div class="focus-syllabus-module active" style="grid-template-columns:30px 1fr auto"><span>${String(focusPanelModule + 1).padStart(2, "0")}</span><b>${esc(module.title)}</b><small>${modulePercent}%</small></div>${topics.map(({ topic, n }) => `<div class="focus-syllabus-topic ${recentTopic === n ? "current" : ""} ${state.topics.includes(n) ? "done" : ""}"><input type="checkbox" id="focusTopic${n}" data-focus-topic="${n}" ${state.topics.includes(n) ? "checked" : ""}><label for="focusTopic${n}" data-focus-select="${n}">${esc(topic)}</label></div>`).join("") || '<div class="section-empty">No matching topics.</div>'}${sectionViews}`;
     }
     function openFocusSyllabus() {
       $("focusSyllabusPanel").hidden = false;
