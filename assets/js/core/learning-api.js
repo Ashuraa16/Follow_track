@@ -30,7 +30,7 @@
     return {
       ...pack,
       promptVersion: "8.0",
-      schemaVersion: 3,
+      schemaVersion: Number(pack.schemaVersion) >= 4 ? Number(pack.schemaVersion) : 7,
       modules: pack.modules.map(module => ({
         ...module,
         learningSections: Array.isArray(module.learningSections) ? module.learningSections : (module.taskSections || [])
