@@ -18613,9 +18613,13 @@ const FPValidator = (() => {
    }
   }
   const tr = isObj(d.track) ? d.track : {};
-  for (const [k,words,chars,code] of [['name',3,30,'LONG_TRACK_NAME'],['subtitle',5,40,'LONG_SUBTITLE']]) {
+  for (const [k,minWords,maxWords,chars,code] of [['name',2,3,30,'LONG_TRACK_NAME'],['subtitle',2,5,40,'LONG_SUBTITLE']]) {
    const v = String(tr[k] || '').trim();
-   if (v.length > chars || v.split(/\s+/).length > words) E('schema',code,`track.${k}`,`"${v}" is too long. The limit is ${words} words and ${chars} characters.`,`Send ChatGPT this: "Shorten track.${k} to at most ${words} words and ${chars} characters, then give me the .FOLLOWTRACK file again."`);
+   const wordCount = v ? v.split(/\s+/).length : 0;
+   if (v.length > chars || wordCount < minWords || wordCount > maxWords) {
+    const wordRule = k === 'name' ? 'exactly 2 or 3 words' : '2 to 5 words';
+    E('schema',code,\`track.\${k}\`,\`"\${v}" does not meet the title limit. It must be \${wordRule} and no more than \${chars} characters.\`,\`Ask ChatGPT to rewrite track.\${k} as \${wordRule}, within \${chars} characters, then return the .FOLLOWTRACK file again.\`);
+   }
   }
   repeats(list(d.modules),'REPEATED_MODULE','modules');
   return done();
