@@ -9130,7 +9130,7 @@ input,select,textarea{min-width:0}
       }
     }
     function authRedirectUrl() {
-      if (window.location.protocol === "file:") return "http://127.0.0.1:5500/pages/app/dashboard.html";
+      if (window.location.protocol === "file:") return "http://128.0.0.1:5500/pages/app/dashboard.html";
       return `${window.location.origin}${window.location.pathname}`;
     }
     function hasPasswordRecoveryUrl() {
@@ -11673,7 +11673,7 @@ input,select,textarea{min-width:0}
       catch (error) { return { error: "JSON syntax error: " + error.message }; }
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "The curriculum must be a JSON object containing a modules array." };
       const pack = {
-        ...raw, format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "7.0",
+        ...raw, format: "follow-track-curriculum", schemaVersion: 3, promptVersion: "8.0",
         track: { ...(raw.track || {}), name: $("builderName").value.trim(), subtitle: $("builderSubtitle").value.trim(), description: $("builderDescription").value.trim() }
       };
       return { pack, errors: validateCurriculumV3(pack) };
@@ -11725,7 +11725,7 @@ input,select,textarea{min-width:0}
       if (!curriculum || typeof curriculum !== "object" || Array.isArray(curriculum)) return ["The file must contain one JSON object."];
       if (curriculum.format !== "follow-track-curriculum") errors.push('format must be "follow-track-curriculum".');
       if (curriculum.schemaVersion !== 3) errors.push("schemaVersion must be 3.");
-      if (curriculum.promptVersion !== "7.0") errors.push('promptVersion must be "8.0".');
+      if (curriculum.promptVersion !== "8.0") errors.push('promptVersion must be "8.0".');
       const track = curriculum.track;
       if (!track || typeof track !== "object" || Array.isArray(track)) errors.push("The track details are missing.");
       else {
@@ -13029,7 +13029,7 @@ input,select,textarea{min-width:0}
 ## Dynamic AI Learning Architect
 
 Library release: V8.0 (canonical Supabase track storage V8). The curriculum payload remains schemaVersion 3; the database storage contract is learning_tracks.schema_version 7.
-The runtime must inject PROMPT_VERSION as "7.0". The curriculum schemaVersion remains 3. The database storage version is 7.0 and is not written into the curriculum payload.
+The runtime must inject PROMPT_VERSION as "8.0". The curriculum schemaVersion remains 3. The database storage version is 8.0 and is not written into the curriculum payload.
 
 This library is assembled per request. You receive the core pack plus the packs that apply.
 
@@ -16407,7 +16407,7 @@ The name and tagline are the first thing the learner sees. Make them short, logi
 
 ## Supabase canonical track storage V8 contract (authoritative for the current application)
 
-Generate the same validated curriculum payload (`schemaVersion: 3`) with `promptVersion: "7.0"`. Persistence is now storage schema V8: `learning_tracks.schema_version = 8`, each module, its single Main Section, Learning Sections and canonical learning activities are stored in `public.track_items`, and all learner progress is stored in `public.track_item_progress`. These canonical tables are the only source of truth. Do not use or target the legacy normalized content/progress tables. Do not emit the legacy `learning-quest-content` format from GENERATE or EDIT.
+Generate the same validated curriculum payload (`schemaVersion: 3`) with `promptVersion: "8.0"`. Persistence is now storage schema V8: `learning_tracks.schema_version = 8`, each module, its single Main Section, Learning Sections and canonical learning activities are stored in `public.track_items`, and all learner progress is stored in `public.track_item_progress`. These canonical tables are the only source of truth. Do not use or target the legacy normalized content/progress tables. Do not emit the legacy `learning-quest-content` format from GENERATE or EDIT.
 
 ### Exact root contract
 
@@ -16415,7 +16415,7 @@ Return one JSON object with these root fields only: `format`, `schemaVersion`, `
 
 - `format` must be `follow-track-curriculum`.
 - `schemaVersion` must be integer `3`.
-- `promptVersion` must be string `7.0`.
+- `promptVersion` must be string `8.0`.
 - `modules` must contain 1–40 modules.
 - Do not add root fields such as `coding`, `machine`, `rewards`, `collections`, `activities`, `progress`, `userId`, `ownerId`, `trackId`, or database columns.
 - Do not emit markdown fences, explanatory prose, or multiple JSON objects.
