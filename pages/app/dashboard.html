@@ -12326,7 +12326,19 @@ input,select,textarea{min-width:0}
         resolve(trackId);
       } catch (error) {
         console.error("Direct V3 track save failed:", error);
-        reject(error instanceof Error ? error : new Error(String(error)));
+        const detail = error && typeof error === "object"
+          ? [error.message, error.details, error.hint, error.code].filter(value => typeof value === "string" && value.trim()).join(" — ")
+          : "";
+        let message = error instanceof Error ? error.message : detail;
+        if (!message || message === "[object Object]") {
+          try {
+            const serialized = JSON.stringify(error);
+            message = serialized && serialized !== "{}" ? serialized : "The track could not be saved. Check the browser console for the detailed error.";
+          } catch {
+            message = "The track could not be saved. Check the browser console for the detailed error.";
+          }
+        }
+        reject(new Error(message));
       } finally {
         pendingCreateTrackImport = false;
       }
