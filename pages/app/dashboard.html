@@ -12368,7 +12368,11 @@ input,select,textarea{min-width:0}
         const detail = error && typeof error === "object"
           ? [error.message, error.details, error.hint, error.code].filter(value => typeof value === "string" && value.trim()).join(" — ")
           : "";
-        let message = error instanceof Error ? error.message : detail;
+        const rawMessage = error instanceof Error ? error.message : detail;
+        const isPermissionFailure = error?.code === "42501" || /permission denied for function|not authorized to execute function/i.test(detail || rawMessage || "");
+        let message = isPermissionFailure
+          ? "We couldn't complete the save because a required validation step is unavailable. Refresh the page and try again. Your file is safe; the track was not imported."
+          : rawMessage;
         if (!message || message === "[object Object]") {
           try {
             const serialized = JSON.stringify(error);
